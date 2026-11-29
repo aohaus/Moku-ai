@@ -1576,8 +1576,83 @@
     var x = b[0] + b[2] / 2 - size / 2, y = b[1] + b[3] / 2 - size / 2;
     return itemSVG(id, x + ' ' + y + ' ' + size + ' ' + size);
   }
+  // Moku Alley's CPU friends (SPEC.md §14, backend/src/alley.js): GET /players
+  // gives them outfit = { look: 'moku-min' | 'devi-moku' }. They are their own
+  // characters, not Moku in clothes, so outfitSVG() draws the whole friend on
+  // the same 100×100 grid and hides the hero <img> next to it (the <style>
+  // inside the SVG, so every page that draws friends gets it, hub CSS or not).
+  // Series style: dark-brown thick outline, few colors (the family's plushies).
+  var ALLEY_O = '#4A2F1D';
+  var ALLEY_ART = {
+    'moku-min': function () {
+      var s = 'stroke="' + ALLEY_O + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
+      return '' +
+        // feathery gills (side fronds)
+        '<g ' + s + ' fill="#FFFDF8">' +
+        '<path d="M27 38 C15 33 9 26 8 18 C15 21 20 26 26 33 C18 26 15 20 16 12 C23 17 27 24 30 31 Z"/>' +
+        '<path d="M73 38 C85 33 91 26 92 18 C85 21 80 26 74 33 C82 26 85 20 84 12 C77 17 73 24 70 31 Z"/>' +
+        '</g>' +
+        '<path d="M10 19 C13 20 15 22 17 24 M17 13 C19 15 21 18 22 21 M90 19 C87 20 85 22 83 24 M83 13 C81 15 79 18 78 21" stroke="#F2B7C3" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        // feather tuft on top
+        '<g ' + s + ' fill="#FFFDF8">' +
+        '<path d="M50 24 C44 18 43 10 47 4 C50 9 51 15 50 24 Z"/>' +
+        '<path d="M50 24 C53 16 58 11 64 10 C61 15 57 20 50 24 Z"/>' +
+        '<path d="M50 24 C46 18 40 15 34 15 C38 20 44 23 50 24 Z"/>' +
+        '</g>' +
+        // feet
+        '<g ' + s + ' fill="#D9A86C"><ellipse cx="38" cy="92" rx="9" ry="5"/><ellipse cx="62" cy="92" rx="9" ry="5"/></g>' +
+        // body
+        '<path d="M50 22 C72 22 82 40 82 60 C82 80 68 92 50 92 C32 92 18 80 18 60 C18 40 28 22 50 22 Z" fill="#FFFDF8" ' + s + '/>' +
+        '<path d="M26 74 C32 84 42 88 50 88 C58 88 68 84 74 74" fill="none" stroke="#EDE4D6" stroke-width="3" stroke-linecap="round"/>' +
+        // little wings
+        '<path d="M20 60 C13 64 12 72 17 76 C20 72 22 67 22 62 Z" fill="#F4EEE4" ' + s + '/>' +
+        '<path d="M80 60 C87 64 88 72 83 76 C80 72 78 67 78 62 Z" fill="#F4EEE4" ' + s + '/>' +
+        // green band + leaf bow
+        '<path d="M19.5 64 C30 70 70 70 80.5 64 L80 71 C70 77 30 77 20 71 Z" fill="#6FB34A" ' + s + '/>' +
+        '<path d="M50 72 C44 66 38 67 37 72 C38 77 44 78 50 72 Z M50 72 C56 66 62 67 63 72 C62 77 56 78 50 72 Z" fill="#8CCB5E" ' + s + '/>' +
+        '<circle cx="50" cy="72" r="2.6" fill="#4E8F33" stroke="' + ALLEY_O + '" stroke-width="2"/>' +
+        // face
+        '<ellipse cx="31" cy="54" rx="5" ry="3.2" fill="#F6C6CF"/><ellipse cx="69" cy="54" rx="5" ry="3.2" fill="#F6C6CF"/>' +
+        '<circle cx="38" cy="45" r="6.5" fill="' + ALLEY_O + '"/><circle cx="62" cy="45" r="6.5" fill="' + ALLEY_O + '"/>' +
+        '<circle cx="40.2" cy="42.6" r="2.3" fill="#fff"/><circle cx="64.2" cy="42.6" r="2.3" fill="#fff"/>' +
+        '<path d="M46 53 L54 53 L50 58.5 Z" fill="#E9A64A" stroke="' + ALLEY_O + '" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M44 61 C47 63.5 53 63.5 56 61" fill="none" stroke="' + ALLEY_O + '" stroke-width="2" stroke-linecap="round"/>';
+    },
+    'devi-moku': function () {
+      var s = 'stroke="' + ALLEY_O + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
+      return '' +
+        // ears
+        '<g ' + s + '><circle cx="21" cy="30" r="15" fill="#9C82CC"/><circle cx="79" cy="30" r="15" fill="#9C82CC"/></g>' +
+        '<circle cx="22" cy="31" r="8.5" fill="#E8DCF6"/><circle cx="78" cy="31" r="8.5" fill="#E8DCF6"/>' +
+        '<path d="M16 26 L19 29 M18 34 L22 33 M84 26 L81 29 M82 34 L78 33" stroke="#B9A3DE" stroke-width="2" stroke-linecap="round"/>' +
+        // leaf on top
+        '<path d="M50 20 C46 12 48 6 55 4 C57 11 55 16 50 20 Z" fill="#6FB34A" ' + s + '/>' +
+        '<path d="M50 20 C51 14 53 9 55 5" fill="none" stroke="#4E8F33" stroke-width="1.6"/>' +
+        // feet
+        '<g ' + s + ' fill="#7E66B0"><ellipse cx="37" cy="92" rx="9.5" ry="5.2"/><ellipse cx="63" cy="92" rx="9.5" ry="5.2"/></g>' +
+        // body
+        '<path d="M50 20 C73 20 84 38 84 59 C84 80 69 92 50 92 C31 92 16 80 16 59 C16 38 27 20 50 20 Z" fill="#9C82CC" ' + s + '/>' +
+        '<path d="M50 60 C63 60 70 70 70 78 C70 86 61 90 50 90 C39 90 30 86 30 78 C30 70 37 60 50 60 Z" fill="#D9C9F0"/>' +
+        '<path d="M44 70 L47 73 M53 72 L56 69 M48 80 L51 83" stroke="#B9A3DE" stroke-width="1.8" stroke-linecap="round"/>' +
+        // arms
+        '<path d="M19 62 C13 66 13 74 18 78 C22 74 24 68 23 63 Z" fill="#8A6FBE" ' + s + '/>' +
+        '<path d="M81 62 C87 66 87 74 82 78 C78 74 76 68 77 63 Z" fill="#8A6FBE" ' + s + '/>' +
+        // face
+        '<ellipse cx="30" cy="54" rx="5" ry="3" fill="#F3A9C6" opacity="0.85"/><ellipse cx="70" cy="54" rx="5" ry="3" fill="#F3A9C6" opacity="0.85"/>' +
+        '<circle cx="36" cy="43" r="4.6" fill="' + ALLEY_O + '"/><circle cx="64" cy="43" r="4.6" fill="' + ALLEY_O + '"/>' +
+        '<circle cx="37.6" cy="41.4" r="1.6" fill="#fff"/><circle cx="65.6" cy="41.4" r="1.6" fill="#fff"/>' +
+        '<path d="M41 47 C41 41 59 41 59 47 C59 55 54 58 50 58 C46 58 41 55 41 47 Z" fill="#4B3A63" ' + s + '/>' +
+        '<ellipse cx="46" cy="46" rx="3" ry="1.8" fill="#8E7BB0"/>';
+    }
+  };
+  var ALLEY_HIDE = '<style>:has(> svg.mm-alley) > img{visibility:hidden}</style>';
+
   // All worn items in one layer, neck → face → head (so a hat sits on top)
   function outfitSVG(equipped) {
+    if (equipped && ALLEY_ART.hasOwnProperty(equipped.look)) {
+      return '<svg class="mm-outfit mm-alley" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" overflow="visible" aria-hidden="true">' +
+        ALLEY_HIDE + ALLEY_ART[equipped.look]() + '</svg>';
+    }
     var inner = '';
     // expression first, so glasses (face) and hats sit on top of it
     ['mood', 'neck', 'hand', 'face', 'head'].forEach(function (s) {

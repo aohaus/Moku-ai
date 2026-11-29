@@ -199,6 +199,7 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 - `card`: `PUT /save` で最後に送られた公開カード(まだなければ `null`)。
 - Player ID(`loginId`)は含めない(ログイン情報の半分のため)。
 - `lastSeenAt` は、認証付きのリクエスト(`/auth/me` `/save` `/players` など)とログイン・新規登録のたびに更新される。書き込みは1人1分に1回まで。
+- **Moku Alley**(2026-11-29〜、`src/alley.js`): 設定 `alley.enabled` が 1 の間、CPU の友達 Moku Min(`#ua11e0`)と Devi Moku(`#ua11e1`)も同じ形で入る。違いは `"alley": true` と、`card.outfit = { "look": "moku-min" | "devi-moku" }`(`MokuMoint.outfitSVG()` がその子の絵を描く)・`records` / `plays` は空。`online` / `lastSeenAt` は時計から決まる(マレーシア時間の `alley.fromHour`〜`alley.toHour` の間、30分ごとに `alley.presencePercent` の確率でいる。夜はいない)。アカウントではないので `MaxUsers` に数えず、`/players/kin` にも入らない。
 
 ## `GET /players/kin`(2026-10-30〜)
 
@@ -351,7 +352,8 @@ PINはどこにも記録しない。DynamoDB の `ttl` で90日後に自動削�
 - **見せるもの**: 表示名と `#u` タグだけ。Player ID・uid は返さない。対局はその2人だけが見られる(ほかの人には `404`)。
 - **データ**: `pk MATCH#<id> / sk STATE`(対局。手の列・FEN・手番・`version`)と、2人それぞれの一覧用 `pk PLAYER#<uid> / sk MATCH#<id>`。指すたびに3つを1つのトランザクションで書く(`version` が読んだ時と同じ時だけ)。プレイヤーは変わらない `uid` で持つ(管理者が Player ID を変えても対局は残る)。
 - **期限**: 最後の手から7日動きがなければ消える(DynamoDB の TTL)。終わった対局は30日。
-- **上限**: 1人が同時に進められる対局は20まで。スロットリングは `template.yaml` の `RouteSettings`(`GET /matches/{id}` 40/秒・瞬間80、ほかは 5〜15/秒)。
+- **Moku Alley の CPU の友達**(2026-11-29〜): `opponentTag` に `ua11e0` / `ua11e1` を渡すと CPU の友達と対局できる(`alley.enabled` が 0 の時は `404 opponent_not_found`)。CPU の手は、だれかがその対局を読んだ時(`GET /matches/{id}`・`GET /matches`)に、前の手から「チェスの考える時間」(`alley.chessMoveSeconds` の 0.5〜1.5 倍)がたっていて、そのあと CPU がいた時だけ、サーバーが `shared/moku-chess-engine.js`(`alley.chessLevel`)で指して保存する。いない間は来るまで待つ。タイマーは使わない。
+- **上限**: 1人が同時に進められる対局は20まで(CPU の友達の側は数えない)。スロットリングは `template.yaml` の `RouteSettings`(`GET /matches/{id}` 40/秒・瞬間80、ほかは 5〜15/秒)。
 
 全エンドポイントで `Authorization: Bearer <token>` が必要(なければ `401 unauthorized`)。
 
@@ -413,6 +415,7 @@ PINはどこにも記録しない。DynamoDB の `ttl` で90日後に自動削�
 - **データ**: `pk CHAL#<id> / sk STATE` と2人それぞれの一覧用 `pk PLAYER#<uid> / sk CHAL#<id>`。結果を書く時は `version` が読んだ時と同じ時だけ書き、2人が同時に送った時は読み直して重ねる(どちらも消えない)。
 - **期限**: 最後の変化から14日で消える(DynamoDB の TTL。期限を過ぎたものは消える前でも `404`)。
 - **上限**: 1人が同時に進められる(`open` の)チャレンジは20まで。
+- **Moku Alley の CPU の友達**(2026-11-29〜): `opponentTag` に `ua11e0` / `ua11e1` を渡せる。CPU は、チャレンジを作ってから「橋を渡るまでの時間」(`alley.bridgeMinutes` の 0.5〜1.5 倍)がたったあと、時間切れの前に CPU がいた時に渡ったことになり、だれかが読んだ時(`GET /challenges`・`GET /challenges/{id}`・結果を送る時)にサーバーが結果を書く。落ちた回数は、各段 50% で1回落ちる「ふつうの子」と同じ(シードから決まる)。いないまま時間切れなら、ふつうの友達と同じく `expired`。
 
 ## チャレンジの形(`challenge`)
 

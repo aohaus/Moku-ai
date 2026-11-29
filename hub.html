@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261127"></script>
-<script src="shared/moku-gate.js?v=20261127"></script>
+<script src="shared/moku-errors.js?v=20261129"></script>
+<script src="shared/moku-gate.js?v=20261129"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Moku Series</title>
 <!-- Icons: made by scripts/make-icons.py. Bump ?v= when they change so browsers refetch. -->
@@ -4401,7 +4401,8 @@ html.me-open #ceoPeek { display: none; }
     var minePlays = myPlays();
     return {
       data: data,
-      people: data.people.map(function (p) {
+      // Moku Alley's CPU friends (SPEC.md §14) are friends to play with, not in the rankings
+      people: data.people.filter(function (p) { return !p.alley; }).map(function (p) {
         return { name: p.name, tag: p.tag, you: p.you, outfit: p.card && p.card.outfit,
                  records: p.you ? mine : (p.card && p.card.records) || {},
                  plays: p.you ? minePlays : (p.card && p.card.plays) || {} };
@@ -4571,7 +4572,7 @@ html.me-open #ceoPeek { display: none; }
     var user = acc && acc.getUser ? acc.getUser() : null;
     var list = acc && acc.getPlayers ? acc.getPlayers() : null;
     var people = (list ? list.players : []).map(function (p) {
-      return { key: p.tag, name: p.displayName, tag: p.tag, online: p.online, lastSeenAt: p.lastSeenAt, you: p.you, card: p.card };
+      return { key: p.tag, name: p.displayName, tag: p.tag, online: p.online, lastSeenAt: p.lastSeenAt, you: p.you, card: p.card, alley: !!p.alley };
     });
     var me = people.filter(function (p) { return p.you; })[0];
     if (!me) {
@@ -5068,8 +5069,8 @@ html.me-open #ceoPeek { display: none; }
   };
 })();
 </script>
-<script src="shared/moku-account.js?v=20261127"></script>
-<script src="shared/moku-moint.js?v=20261127"></script>
+<script src="shared/moku-account.js?v=20261129"></script>
+<script src="shared/moku-moint.js?v=20261129"></script>
 <script>
 // ---------- Invites (SPEC.md §7) ----------
 // Friends waiting for you in a multiplayer game, at the top of the hub:

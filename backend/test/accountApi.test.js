@@ -157,21 +157,22 @@ test("players list: public names only, newest first, online within 5 min", async
   assert.equal((await call("GET", "/players")).status, 401);
   const res = await call("GET", "/players", null, ren);
   assert.equal(res.status, 200);
-  const [first, second] = res.body.players;
+  const humans = res.body.players.filter((p) => !p.alley);   // Moku Alley's CPU friends have their own test
+  const [first, second] = humans;
   assert.equal(first.displayName, "Ren");
   assert.equal(first.you, true);
   assert.equal(first.online, true);
   assert.equal(second.displayName, "Aoi");
   assert.equal(second.online, false); // last seen 10 min ago
   assert.equal(second.you, false);
-  for (const p of res.body.players) {
+  for (const p of humans) {
     assert.deepEqual(Object.keys(p).sort(), ["card", "displayName", "lastSeenAt", "online", "tag", "you"]);
     assert.equal(p.card, null);
   }
 
   // Any authenticated call counts as being seen.
   await call("GET", "/auth/me", null, aoi);
-  const again = (await call("GET", "/players", null, ren)).body.players;
+  const again = (await call("GET", "/players", null, ren)).body.players.filter((p) => !p.alley);
   assert.equal(again[0].displayName, "Aoi");
   assert.equal(again[0].online, true);
 });
@@ -276,7 +277,7 @@ test("admin: only the admin role gets in; kids can't take reserved IDs", async (
   assert.ok(!JSON.stringify(list).includes("pinHash"));
 
   // Hidden from the kids' Players list.
-  const players = (await call("GET", "/players", null, kid)).body.players;
+  const players = (await call("GET", "/players", null, kid)).body.players.filter((p) => !p.alley);
   assert.deepEqual(players.map((p) => p.displayName), ["Aoi"]);
 });
 
