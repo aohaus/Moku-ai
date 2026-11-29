@@ -60,12 +60,13 @@ UMD(ブラウザでは `window.<名前>`、Node では `require`)または IIFE�
 | `moku-scores.js` | `MokuScores` | ランキング(dreamlo-proxy 経由) |
 | `moku-random.js` | `MokuRandom` | シード付き乱数(mulberry32。端末とサーバーで同じ数列) |
 | `moku-chess-rules.js` | `MokuChessRules` | チェスのルール(0x88 盤・FEN・UCI)。サーバーでも使う |
+| `moku-chess-engine.js` | `MokuChessEngine` | チェスの CPU(10段階)。Moku Chess と、サーバーの Moku Alley の CPU の友達 |
 | `moku-riddles.js` | `MokuRiddles` | Word Riddles の問題データと判定。サーバーでも使う |
 | `moku-wolf-words.js` | — | Moku Wolf のお題。サーバーでも使う |
 | `moku-ontology.js` | `MokuOntology` | Hollow の意味ネットワーク。サーバーでも使う |
 
 - 読み込みは `src="shared/moku-xxx.js?v=20261031c"` の形。**`shared/*.js` を変えたら、読み込む全 HTML の `?v=` を同じ値に上げる**(CDN/ブラウザのキャッシュ対策)。
-- サーバーでも使うもの(chess-rules / riddles / wolf-words / ontology)は `backend/src/vendor/` にコピーがある。**`shared/` を直して `cp` する**(差分があると `npm test` が落ちる)。
+- サーバーでも使うもの(chess-rules / chess-engine / riddles / wolf-words / ontology)は `backend/src/vendor/` にコピーがある。**`shared/` を直して `cp` する**(差分があると `npm test` が落ちる)。
 
 ## 3. バックエンド
 

@@ -40,11 +40,14 @@ function makeAuthenticate(store, authSecret, now) {
 }
 
 // A friend to play with: by public tag, never the admin, never yourself.
-async function findOpponent(store, user, opponentTag) {
+// `alley(tag)` (optional, async) finds a Moku Alley CPU friend (alley.js) for
+// the games they can play; without it they can't be picked.
+async function findOpponent(store, user, opponentTag, { alley = null } = {}) {
   if (typeof opponentTag !== "string" || !TAG_RE.test(opponentTag)) {
     return { error: err(400, "invalid_opponent", "Choose a friend to play with.") };
   }
-  const opponent = (await store.listUsers()).find((u) => tagOf(u) === opponentTag && u.role !== "admin");
+  const opponent = (await store.listUsers()).find((u) => tagOf(u) === opponentTag && u.role !== "admin") ||
+    (alley ? await alley(opponentTag) : null);
   if (!opponent) return { error: err(404, "opponent_not_found", "We couldn't find that player.") };
   if (opponent.uid === user.uid) return { error: err(400, "invalid_opponent", "You can't play against yourself.") };
   return { opponent };
