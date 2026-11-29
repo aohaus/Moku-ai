@@ -208,7 +208,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.1.0 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v0.1.1 · Updated Nov 29, 2026</div>
 
 <!-- home: the cross-section of the mall (sketch 1) -->
 <div id="home">
@@ -874,7 +874,7 @@
     if (i % 3 === 0) emojiSprite(body, '🛍️', 0.55, 0.75, 0.7, 0.1);
     addShadow(g, 0.75);
     world.add(g);
-    const f = i % 4;
+    const f = [0, 2, 3, 1][i % 4];   // the first few shoppers spread over different floors
     const s = { g, body, f, x: -20 + (i * 9) % 44, z: -1, path: [], pause: Math.random() * 3, phase: Math.random() * 6 };
     g.position.set(s.x, f * H, s.z);
     shoppers.push(s);
@@ -889,7 +889,9 @@
     if (inShop) s.path.push([tx, -6.5 - Math.random() * 2.5]);
   }
   function updateShoppers(dt, t) {
-    for (const s of shoppers) {
+    const n = shopperCount();
+    shoppers.forEach((s, i) => { s.g.visible = i < n; });
+    for (const s of shoppers.slice(0, n)) {
       if (s.pause > 0) { s.pause -= dt; s.body.position.y = 0; continue; }
       if (!s.path.length) { planShopper(s); }
       const [tx, tz] = s.path[0];
@@ -940,7 +942,11 @@
   buildMall();
   buildBalloon();
   moku = buildMoku();
-  for (let i = 0; i < 10; i++) buildShopper(i);
+  // shoppers: only a few at first, more as the mall gets busier (parent's call, 2026-11-29).
+  // Stage 2 (opening shops) will raise this with how many shops are open; for now it stays at the start value.
+  const SHOPPERS_START = 3, SHOPPERS_MAX = 16;
+  function shopperCount() { return SHOPPERS_START; }
+  for (let i = 0; i < SHOPPERS_MAX; i++) buildShopper(i);
   loadHat();
 
   // ---------- camera poses ----------
