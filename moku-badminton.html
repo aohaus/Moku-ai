@@ -288,7 +288,9 @@ body.playing #hud { display:block; }
 #board { margin:0 auto; width:max-content; display:flex; align-items:center; gap:10px; background:var(--paper);
   border:3px solid var(--ink); border-radius:999px; padding:3px 14px; font-weight:800; font-size:13px;
   box-shadow:0 3px 0 rgba(74,46,26,.35); }
-#board .num { font-size:22px; min-width:28px; text-align:center; }
+#board .num { font-size:22px; min-width:28px; text-align:center; display:inline-block; }
+#board .num.bump { animation:numBump .7s cubic-bezier(.2,1.6,.4,1); }
+@keyframes numBump { 0% { transform:scale(1); color:var(--ink); } 25% { transform:scale(1.7) translateY(-3px); color:#E0A21B; } 100% { transform:scale(1); color:var(--ink); } }
 #board .team { opacity:.8; letter-spacing:.02em; }
 #board .srv { width:14px; text-align:center; font-size:12px; }
 #rally { text-align:center; margin-top:4px; font-size:12px; font-weight:800; color:#fff; text-shadow:0 1px 2px rgba(74,46,26,.8);
@@ -353,7 +355,7 @@ body.playing.serving.you-serve #serves { display:flex; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.10.10 · Updated Nov 28, 2026</div>
+<div id="buildInfo">v0.10.11 · Updated Nov 29, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -545,6 +547,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       for (var i = 0; i < 8 + p * 6; i++) (function (d) { setTimeout(function () { noise(0.025, 0.12, 2500); }, d); })(150 + Math.random() * 900);
     },
     aww: function () { tone(340, 240, 0.6, 0.05, 'triangle'); tone(300, 210, 0.6, 0.04, 'triangle', 0.03); },
+    tick: function () { tone(1180, 1180, 0.07, 0.07, 'triangle'); tone(1570, 1570, 0.1, 0.06, 'triangle', 0.07); }, // スコアの数字が増える音
     perfect: function () { tone(1320, 1760, 0.12, 0.08, 'sine', 0.03); },
     fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.22, 0.14, 'triangle', i * 0.13); }); }
   };
@@ -665,7 +668,7 @@ body.playing.serving.you-serve #serves { display:flex; }
   function notePlayerHit(q) { if (q === 'perfect') { ms.perfectRun++; if (ms.perfectRun > ms.bestPerfect) ms.bestPerfect = ms.perfectRun; } else ms.perfectRun = 0; }
   function resetMatch() {
     score = [0, 0]; servingTeam = 0; rightCourt = [chars[0], chars[2]]; rally = 0; matchBestRally = 0;
-    prevServing = 0; ump.sayT = 0;
+    prevServing = 0; ump.sayT = 0; boardTok++;
     decisions = [];
     ms = { topSmash: 0, perfectRun: 0, bestPerfect: 0, you: 0, moku: 0, rivalErr: 0, maxBehind: 0 };
     server = chars[0];
@@ -1174,21 +1177,31 @@ body.playing.serving.you-serve #serves { display:flex; }
     var pointNo = score[0] + score[1] - 1;
     decisions.forEach(function (d) { if (d.pointNo === pointNo) d.result = w === 0 ? 'won' : 'lost'; });
     if (window.__bdLog) window.__bdLog.push({ point: w, word: word, last: lastHitter && lastHitter.id, rally: rally });
+    var callTxt = null;
     var serviceOver = prevServing !== servingTeam; prevServing = servingTeam;
     // ギャラリー: 自分たちの点はよろこぶ(ジャンプスマッシュ・エース・長いラリーは大よろこび)、相手の点はやさしく「あ〜」
     if (w === 0) crowdReact('cheer', (lastJump && lastHitter === YOU) || word === 'ACE!' || rally >= 10 ? 1.8 : 1);
     else crowdReact(rally >= 12 ? 'clap' : 'aww');
     if (!demo) {
       var gw = winnerOf();
-      umpCall(gw >= 0 ? 'Game! ' + (gw === 0 ? teamName() : pairName(settings.stage)) + ' win' : (serviceOver ? 'Service over. ' : '') + scoreCall() + (gamePoint() ? ', game point' : ''), w === 0 ? -1 : 1);
+      callTxt = (gw >= 0 ? 'Game! ' + (gw === 0 ? teamName() : pairName(settings.stage)) + ' win' : (serviceOver ? 'Service over. ' : '') + scoreCall() + (gamePoint() ? ', game point' : ''));
       if (w === 0 && lastHitter === YOU) ms.you++; else if (w === 0 && lastHitter === MOKU) ms.moku++; else if (w === 0) ms.rivalErr++;
       if (score[1] - score[0] > ms.maxBehind) ms.maxBehind = score[1] - score[0];
       if (w === 0) { progress.pointsWon++; sfx.win(); say(MOKU, ['Yay!', 'We did it!', 'Hoo-hoo!', 'Great teamwork!'][Math.floor(Math.random() * 4)]); }
       else { sfx.lose(); say(MOKU, ['It\'s okay!', 'Next one!', 'We got this!'][Math.floor(Math.random() * 3)]); }
       showBanner(word, w === 0 ? 'Point for ' + teamName() + '!' : 'Point for ' + pairName(settings.stage));
     }
-    updateBoard();
+    // スコアの数字は少しあとで1つ増やす(どちらに入ったかが見えるように。2026-11-29)。主審の読み上げも同じ時に
+    var tok = ++boardTok;
+    setTimeout(function () {
+      if (tok !== boardTok) return;
+      updateBoard(); bumpNum(w);
+      if (callTxt) umpCall(callTxt, w === 0 ? -1 : 1);
+      if (!demo) sfx.tick();
+    }, 900);
   }
+  var boardTok = 0;
+  function bumpNum(w) { var el = document.getElementById('sc' + w); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   function winnerOf() {
     for (var t = 0; t < 2; t++) if ((score[t] >= GAME_TO && score[t] - score[1 - t] >= 2) || score[t] >= GAME_CAP) return t;
     return -1;
