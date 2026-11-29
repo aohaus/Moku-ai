@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script src="shared/moku-errors.js?v=20261129"></script>
+<script src="shared/moku-gate.js?v=20261129"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Moku Mall 3D — Explore the Mall</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!--
+  Moku Mall 3D(2026-11-29〜、第1段階「さわれるモール」。ハブ未公開)
+  子どもたちの下書き2枚から(CLAUDE.md §2):
+  - ホーム画面 = 4階建てのモールを横から切った断面図。右の端にエレベーター(各階に ○○ のボタン)。
+      4F Moku India / Sushi Mokuro(子どもの店)+ Food Court
+      3F 大あたり! Ticket(画面は英語なので「Ōatari! Tickets」)/ Hootflix / Moku Ramen / Tech Nest + ATM Corner(下書きの泥棒の絵の場所)
+      2F Bomb Battle(大きな遊び場)+ Woodland Books(2枚目の下書きの Books)+ Rest Area
+      1F Game / WC(男女)/ Pets + Info Desk
+  - プレイ画面 = 通路を Moku の後ろから見る 3D。片側にお店と縦の看板、反対側は吹き抜け。
+    吹き抜けには王冠の大きな丸いもの(King Moku の風船にした)。突き当たりにエレベーター(←Lift)。
+  第1段階は歩き回る・エレベーターで階を移る・お店をのぞくだけ。お店を開いて稼ぐ・泥棒がエレベーターで
+  逃げる追いかけっこ・WC / Pets / くじ / Bomb Battle の決まりは次の段階。
+  本家の Moku Mall(moku-mall.html)とはセーブも別(moku:moku-mall-3d:*)。
+-->
+<style>
+  :root {
+    --hi: #58B4F0;
+    --lo: #1B4C78;
+    --paper: rgba(255, 248, 234, 0.95);
+    --ink: #4A2C17;
+    --ink-soft: #8A6446;
+    --btn: #F2A63B;
+    --btn-dk: #B8741A;
+    --rose: #FF8A9E;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #F6C58F;
+    font-family: "Fredoka", -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  button { font: inherit; cursor: pointer; border: 0; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  /* ---------- SPEC §4: title frame / hub link / build info (title only) ---------- */
+  #title-frame {
+    position: fixed; inset: 14px; border: 3px solid var(--hi); border-radius: 10px;
+    pointer-events: none; z-index: 50;
+  }
+  #title-frame::after { content: ''; position: absolute; inset: 5px; border: 1px solid var(--lo); border-radius: 8px; }
+  #hub-link {
+    position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); z-index: 60;
+    text-decoration: none; color: var(--hi); font-size: 13.5px; font-weight: 800;
+    padding: 6px 14px; background: rgba(46, 28, 16, 0.72); border: 1px solid var(--hi); border-radius: 999px;
+    animation: hubPulse 2.2s infinite ease-in-out;
+  }
+  @keyframes hubPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(88,180,240,0.3); }
+    50% { transform: scale(1.04); box-shadow: 0 0 20px rgba(88,180,240,0.6); }
+  }
+  #buildInfo {
+    position: fixed; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+    font-size: 10.5px; color: rgba(255,255,255,0.28); pointer-events: none; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  body:not(.on-title) #title-frame, body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo { display: none; }
+
+  /* ---------- home screen (the cross-section of the mall) ---------- */
+  #home { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  body:not(.on-title) #home { display: none; }
+  #logo {
+    position: absolute; left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(12px + env(safe-area-inset-top, 0px));
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 8px 14px 9px;
+    box-shadow: 0 4px 0 rgba(74,44,23,.35); pointer-events: auto; max-width: min(320px, 60vw);
+  }
+  #logo h1 { font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: .02em; }
+  #logo h1 span { color: var(--hi); -webkit-text-stroke: 1px var(--lo); }
+  #logo p { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-top: 3px; }
+  #logo .visits { font-size: 12px; font-weight: 700; margin-top: 4px; color: var(--ink); }
+  #floorPick {
+    position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
+  }
+  .fbtn {
+    display: flex; align-items: center; gap: 7px; text-align: left;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 5px 10px 5px 6px;
+    box-shadow: 0 3px 0 rgba(74,44,23,.35); color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.1;
+  }
+  .fbtn b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--hi); color: #fff; font-size: 14px; font-weight: 700; -webkit-text-stroke: .5px var(--lo); }
+  .fbtn small { display: block; font-size: 10.5px; color: var(--ink-soft); font-weight: 600; }
+  .fbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(74,44,23,.35); }
+  #explore {
+    position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    pointer-events: auto; background: linear-gradient(180deg, #FFC45E, var(--btn)); color: #fff;
+    font-size: 21px; font-weight: 700; padding: 10px 34px 11px; border-radius: 999px;
+    border: 3px solid var(--btn-dk); box-shadow: 0 5px 0 var(--btn-dk); text-shadow: 0 2px 0 rgba(140,80,10,.5);
+    animation: bob 1.8s ease-in-out infinite;
+  }
+  #explore:active { transform: translate(-50%, 3px); box-shadow: 0 2px 0 var(--btn-dk); }
+  @keyframes bob { 0%,100% { margin-bottom: 0; } 50% { margin-bottom: 4px; } }
+  #homeHint {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    font-size: 12.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(74,44,23,.8); white-space: nowrap;
+  }
+  @media (orientation: portrait) {
+    #floorPick {
+      top: auto; transform: none; left: calc(16px + env(safe-area-inset-left, 0px)); right: calc(16px + env(safe-area-inset-right, 0px));
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr 1fr;
+    }
+    #homeHint { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-height: 430px) {
+    #logo h1 { font-size: 19px; } #logo p { display: none; }
+    .fbtn { padding: 3px 8px 3px 4px; font-size: 11.5px; } .fbtn b { width: 26px; height: 26px; font-size: 13px; }
+    .fbtn small { display: none; }
+    #explore { font-size: 18px; padding: 8px 28px 9px; }
+    #homeHint { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+  }
+
+  /* ---------- play HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  body.on-title #hud { display: none; }
+  .pill {
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(74,44,23,.3); font-weight: 700; color: var(--ink);
+  }
+  #backBtn {
+    position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px));
+    pointer-events: auto; font-size: 14px; padding: 6px 13px;
+  }
+  #floorBadge {
+    position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(50px + env(safe-area-inset-top, 0px));
+    font-size: 13px; padding: 4px 11px;
+  }
+  #soundBtn {
+    position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px));
+    pointer-events: auto; font-size: 16px; width: 40px; height: 34px; padding: 0;
+  }
+  #placeCard {
+    position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 6px 14px 7px;
+    box-shadow: 0 4px 0 rgba(74,44,23,.3); text-align: center; max-width: min(360px, 56vw);
+    transition: opacity .25s, transform .25s; opacity: 0;
+  }
+  #placeCard.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #placeCard .nm { font-size: 16px; font-weight: 700; line-height: 1.15; }
+  #placeCard .ln { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.2; margin-top: 2px; }
+  #joyBase {
+    position: absolute; left: calc(env(safe-area-inset-left,0px) + 22px); bottom: calc(env(safe-area-inset-bottom,0px) + 22px);
+    width: clamp(104px, 26vh, 160px); height: clamp(104px, 26vh, 160px); border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, rgba(255,247,230,.5), rgba(255,247,230,.22));
+    border: 3px solid rgba(255,247,230,.85); touch-action: none; pointer-events: auto;
+    box-shadow: 0 4px 0 rgba(74,52,30,.3);
+  }
+  #joyKnob {
+    width: 44%; height: 44%; border-radius: 50%;
+    background: linear-gradient(160deg, #E9C08F, #B8875A); border: 3px solid #fff7e6;
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    box-shadow: 0 4px 8px rgba(74,52,30,.4); pointer-events: none;
+  }
+  #joyHint { position: absolute; top: -18px; width: 100%; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #fff7e6; text-shadow: 0 1px 2px rgba(74,52,30,.6); }
+  #lookHint {
+    position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    font-size: 11.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(74,44,23,.8); transition: opacity .6s;
+  }
+
+  /* lift panel (the ○○ buttons of the sketch) */
+  #liftPanel {
+    position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);
+    pointer-events: auto; background: linear-gradient(180deg, #C9A46A, #9C7444); border: 3px solid var(--ink);
+    border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+    box-shadow: 0 4px 0 rgba(74,44,23,.35);
+  }
+  #liftPanel .ttl { text-align: center; color: #fff7e6; font-size: 12px; font-weight: 700; letter-spacing: .1em; }
+  .lbtn {
+    display: flex; align-items: center; gap: 8px; background: #FFF6E6; border: 2px solid var(--ink); border-radius: 999px;
+    padding: 3px 12px 3px 4px; font-size: 12.5px; font-weight: 600; color: var(--ink); text-align: left;
+  }
+  .lbtn b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #F3E3C6; border: 2px solid #B8875A; font-weight: 700; }
+  .lbtn.here { opacity: .55; }
+  .lbtn.here b { background: #FFD86A; border-color: #D49A1C; }
+  .lbtn:active b { background: #FFD86A; }
+  @media (max-height: 430px) { .lbtn { font-size: 11.5px; padding: 2px 10px 2px 3px; } .lbtn b { width: 24px; height: 24px; } }
+
+  #toast {
+    position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.9); z-index: 40;
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 9px 18px;
+    font-size: 16px; font-weight: 700; box-shadow: 0 5px 0 rgba(74,44,23,.3); opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #toast small { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+  #fade { position: fixed; inset: 0; background: #FCE3C2; z-index: 70; pointer-events: none; transition: opacity .5s; }
+</style>
+<script src="shared/moku-account.js?v=20261129" data-mode="background"></script>
+<script src="shared/moku-moint.js?v=20261129" data-mode="none"></script>
+</head>
+<body class="on-title">
+<canvas id="c"></canvas>
+
+<style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
+<div id="title-frame"></div>
+<a id="hub-link" href="hub.html">🦉 Home ▶</a>
+<div id="buildInfo">v0.1.0 · Updated Nov 29, 2026</div>
+
+<!-- home: the cross-section of the mall (sketch 1) -->
+<div id="home">
+  <div id="logo">
+    <h1>MOKU MALL <span>3D</span></h1>
+    <p>Walk around Moku's 4-floor mall!</p>
+    <div class="visits" id="visits">📍 Places found: 0 / 16</div>
+  </div>
+  <div id="floorPick"></div>
+  <div id="homeHint">Tap a floor to jump in</div>
+  <button id="explore">▶ Explore</button>
+</div>
+
+<!-- play HUD (sketch 2) -->
+<div id="hud">
+  <button id="backBtn" class="pill">◀ Mall</button>
+  <div id="floorBadge" class="pill">1F</div>
+  <button id="soundBtn" class="pill" aria-label="Sound">🔊</button>
+  <div id="placeCard"><div class="nm" id="placeName"></div><div class="ln" id="placeLine"></div></div>
+  <div id="joyBase"><div id="joyKnob"></div><div id="joyHint">MOVE</div></div>
+  <div id="lookHint">Drag here to look around</div>
+  <div id="liftPanel" class="hidden"></div>
+</div>
+<div id="toast"></div>
+<div id="fade"></div>
+
+<script>
+(function () {
+  'use strict';
+  const T = window.THREE;
+  const GAME_ID = 'moku-mall-3d';
+  const SAVE_KEY = 'moku:moku-mall-3d:progress';
+  const SET_KEY = 'moku:moku-mall-3d:settings';
+
+  // ---------- the mall (sketch 1) ----------
+  const H = 7;                // floor height
+  const FLOORS = [            // 0 = 1F
+    { label: '1F', sub: 'Pets & Games' },
+    { label: '2F', sub: 'Bomb Battle & Books' },
+    { label: '3F', sub: 'Movies & Ramen' },
+    { label: '4F', sub: 'Food' },
+  ];
+  const BACK_Z = -12;         // back wall of the shops
+  const FRONT_Z = -4;         // shop fronts (the corridor starts here)
+  const RAIL_Z = 3.4;         // glass railing over the atrium (2F〜4F)
+  const LIFT_X = 31;          // the lift doors (the shaft is x 31〜38)
+  const PLACES = [
+    { id: 'india',   f: 3, x0: -30, x1: -14, name: 'Moku India',      icon: '🍛', color: '#E8833A', walls: true,  line: 'Warm curry and fluffy naan!' },
+    { id: 'sushi',   f: 3, x0: -14, x1: 4,   name: 'Sushi Mokuro',    icon: '🍣', color: '#E2574C', walls: true,  line: 'Sushi plates ride around and around.' },
+    { id: 'food',    f: 3, x0: 4,   x1: 30,  name: 'Food Court',      icon: '🍽️', color: '#F2B84B', walls: false, line: 'Take a seat and enjoy your meal.' },
+    { id: 'tickets', f: 2, x0: -30, x1: -23, name: 'Ōatari! Tickets', icon: '🎟️', color: '#F06BA8', walls: true,  line: 'Pick a ticket. Is it a big win?' },
+    { id: 'cinema',  f: 2, x0: -23, x1: -9,  name: 'Hootflix',        icon: '🎬', color: '#3E5C8A', walls: true,  line: 'Movies for every owl!' },
+    { id: 'ramen',   f: 2, x0: -9,  x1: 3,   name: 'Moku Ramen',      icon: '🍜', color: '#C0392B', walls: true,  line: 'Slurp! Hot noodles.' },
+    { id: 'tech',    f: 2, x0: 3,   x1: 17,  name: 'Tech Nest',       icon: '💻', color: '#4A6274', walls: true,  line: 'Shiny new gadgets to try.' },
+    { id: 'atm',     f: 2, x0: 17,  x1: 30,  name: 'ATM Corner',      icon: '🏧', color: '#2F8F83', walls: false, line: 'Robbers love ATMs. Keep watch!' },
+    { id: 'bomb',    f: 1, x0: -30, x1: 2,   name: 'Bomb Battle',     icon: '💣', color: '#7A5BC4', walls: true,  line: 'Bomb games are coming soon!' },
+    { id: 'books',   f: 1, x0: 2,   x1: 16,  name: 'Woodland Books',  icon: '📚', color: '#8B5E3C', walls: true,  line: 'Quiet stories from the forest.' },
+    { id: 'rest',    f: 1, x0: 16,  x1: 30,  name: 'Rest Area',       icon: '🪴', color: '#6FAE4B', walls: false, line: 'Sit down and rest your wings.' },
+    { id: 'game',    f: 0, x0: -30, x1: -16, name: 'Game Zone',       icon: '🕹️', color: '#16A085', walls: true,  line: 'Beep boop! Arcade games.' },
+    { id: 'wc',      f: 0, x0: -16, x1: -4,  name: 'Restrooms',       icon: '🚻', color: '#5B9BD5', walls: true,  line: 'Boys on the left, girls on the right.' },
+    { id: 'pets',    f: 0, x0: -4,  x1: 10,  name: 'Pets',            icon: '🐾', color: '#E9A23B', walls: true,  line: 'Puppies and kittens say hi!' },
+    { id: 'info',    f: 0, x0: 10,  x1: 30,  name: 'Info Desk',       icon: 'ℹ️', color: '#D9925A', walls: false, line: 'Welcome to Moku Mall 3D!' },
+  ];
+  const LIFT_PLACE = { id: 'lift', name: 'The Lift', icon: '🛗', line: 'Pick a floor. Going up!' };
+  const TOTAL_PLACES = PLACES.length + 1;
+
+  // ---------- save ----------
+  function loadJSON(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
+  function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  const prog = Object.assign({ version: 1, gameId: GAME_ID, visited: {}, played: 0, lastFloor: 0 }, loadJSON(SAVE_KEY, {}));
+  if (!prog.visited || typeof prog.visited !== 'object') prog.visited = {};
+  const settings = Object.assign({ sound: true }, loadJSON(SET_KEY, {}));
+  function saveProg() { prog.updatedAt = new Date().toISOString(); saveJSON(SAVE_KEY, prog); }
+  function visitedCount() { return Object.keys(prog.visited).filter(id => id === 'lift' || PLACES.some(p => p.id === id)).length; }
+
+  // ---------- sound (Web Audio, no files) ----------
+  let AC = null;
+  function audioUnlock() {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+    } catch (e) {}
+  }
+  function tone(freq, dur, type, vol, delay) {
+    if (!settings.sound || !AC) return;
+    try {
+      const t = AC.currentTime + (delay || 0);
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  const sfx = {
+    click() { tone(660, 0.08, 'triangle', 0.08); },
+    ding() { tone(988, 0.5, 'sine', 0.12); tone(784, 0.7, 'sine', 0.1, 0.18); },
+    found() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, 'triangle', 0.09, i * 0.08)); },
+    hum() { tone(140, 0.4, 'sine', 0.04); },
+  };
+
+  // ---------- three.js basics ----------
+  const canvas = document.getElementById('c');
+  let renderer;
+  try {
+    renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  } catch (e) {
+    document.getElementById('homeHint').textContent = 'Sorry, this device cannot show 3D.';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(46, 1, 0.1, 400);
+  scene.fog = new T.Fog(0xF8D9B0, 170, 420);
+
+  const G = {
+    sphere: new T.SphereGeometry(1, 20, 14), sphereLo: new T.SphereGeometry(1, 12, 9),
+    cone4: new T.ConeGeometry(1, 1, 4), cone: new T.ConeGeometry(1, 1, 10), box: new T.BoxGeometry(1, 1, 1),
+    cyl: new T.CylinderGeometry(1, 1, 1, 16), circle: new T.CircleGeometry(1, 32), plane: new T.PlaneGeometry(1, 1),
+  };
+  function lam(color, extra) { return new T.MeshLambertMaterial(Object.assign({ color }, extra || {})); }
+  function addMesh(parent, geo, mat, sx, sy, sz, x, y, z) {
+    const m = new T.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m;
+  }
+  const matCache = new Map();
+  function M(color) { const k = String(color); if (!matCache.has(k)) matCache.set(k, lam(color)); return matCache.get(k); }
+  function boxAt(parent, color, x0, x1, y0, y1, z0, z1) {
+    return addMesh(parent, G.box, typeof color === 'object' ? color : M(color), x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  }
+
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  const EMOJI_FONT = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+  const emojiCache = new Map();
+  function emojiTex(icon) {
+    if (emojiCache.has(icon)) return emojiCache.get(icon);
+    const t = canvasTex(128, 128, (g) => { g.font = '100px ' + EMOJI_FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, 64, 70); });
+    emojiCache.set(icon, t); return t;
+  }
+  function emojiSprite(parent, icon, s, x, y, z) {
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: emojiTex(icon), transparent: true, depthWrite: false }));
+    sp.scale.set(s, s, 1); sp.position.set(x, y, z); parent.add(sp); return sp;
+  }
+  // a shop sign: cream board, dark-brown outline, the shop color as a stripe (picture-book style)
+  function signTex(text, color, icon) {
+    return canvasTex(512, 128, (g, w, h) => {
+      g.fillStyle = '#4A2C17'; roundRect(g, 0, 0, w, h, 26); g.fill();
+      g.fillStyle = '#FFF6E6'; roundRect(g, 8, 8, w - 16, h - 16, 20); g.fill();
+      g.fillStyle = color; roundRect(g, 8, h - 30, w - 16, 22, 10); g.fill();
+      g.fillStyle = '#4A2C17'; g.textBaseline = 'middle'; g.textAlign = 'center';
+      let size = 58; g.font = '700 ' + size + 'px Fredoka, ui-rounded, system-ui, sans-serif';
+      const label = text;
+      const iconW = icon ? 70 : 0;
+      while (g.measureText(label).width > w - 60 - iconW && size > 24) { size -= 2; g.font = '700 ' + size + 'px Fredoka, ui-rounded, system-ui, sans-serif'; }
+      const tw = g.measureText(label).width;
+      const cx = w / 2 + iconW / 2;
+      g.fillText(label, cx, h / 2 - 8);
+      if (icon) { g.font = '56px ' + EMOJI_FONT; g.fillText(icon, cx - tw / 2 - 40, h / 2 - 6); }
+    });
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function signPlane(parent, tex, w, h, x, y, z, ry) {
+    const m = new T.Mesh(G.plane, new T.MeshBasicMaterial({ map: tex, transparent: true }));
+    m.scale.set(w, h, 1); m.position.set(x, y, z); m.rotation.y = ry || 0; parent.add(m); return m;
+  }
+  function shadowTex() {
+    return canvasTex(64, 64, (g) => {
+      const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+      gr.addColorStop(0, 'rgba(60,35,15,.45)'); gr.addColorStop(1, 'rgba(60,35,15,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    });
+  }
+  const SHADOW = new T.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false });
+  function addShadow(parent, s) {
+    const m = new T.Mesh(G.circle, SHADOW); m.rotation.x = -Math.PI / 2; m.scale.set(s, s, 1); m.position.y = 0.04; parent.add(m); return m;
+  }
+
+  // ---------- sky (warm sunset, like the rest of the series) ----------
+  scene.background = canvasTex(4, 256, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#8FC3E8'); gr.addColorStop(0.45, '#F7C8A0'); gr.addColorStop(0.75, '#F6A97A'); gr.addColorStop(1, '#F8D9B0');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  });
+  scene.add(new T.HemisphereLight(0xFFF4E0, 0xC79A6A, 0.85));
+  const sun = new T.DirectionalLight(0xFFE2B8, 0.55); sun.position.set(-30, 60, 80); scene.add(sun);
+  const fill = new T.DirectionalLight(0xFFF0DA, 0.25); fill.position.set(40, 20, -10); scene.add(fill);
+
+  // floor tiles (warm checker) — tinted per floor
+  const tileTex = canvasTex(128, 128, (g) => {
+    g.fillStyle = '#F3E3C6'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#E7D0AA'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+    g.strokeStyle = 'rgba(120,80,40,.18)'; g.lineWidth = 2; g.strokeRect(0, 0, 128, 128); g.strokeRect(0, 0, 64, 64); g.strokeRect(64, 64, 64, 64);
+  });
+  tileTex.wrapS = tileTex.wrapT = T.RepeatWrapping; tileTex.repeat.set(16, 4);
+  const FLOOR_TINT = [0xFFFFFF, 0xFFF0F0, 0xF0F6FF, 0xFFF8E6];
+
+  const world = new T.Group(); scene.add(world);
+  const anim = [];            // per-frame little animations (sushi plates, pets, bombs…)
+
+  function buildMall() {
+    // ground and plaza in front
+    const grass = addMesh(world, G.plane, M(0x9CC471), 400, 400, 1, 4, -0.05, 0); grass.rotation.x = -Math.PI / 2;
+    const plazaTex = tileTex.clone(); plazaTex.needsUpdate = true; plazaTex.repeat.set(12, 4);
+    const plaza = addMesh(world, G.plane, lam(0xFFFFFF, { map: plazaTex }), 80, 26, 1, 4, -0.02, 11); plaza.rotation.x = -Math.PI / 2;
+    // trees around the plaza
+    [[-36, 18], [-28, 24], [42, 20], [34, 26], [-44, 4], [48, 4], [12, 30], [-8, 32]].forEach(([x, z], i) => tree(x, z, 1 + (i % 3) * 0.2));
+
+    for (let f = 0; f < 4; f++) {
+      const y = f * H;
+      // floor slab
+      const deep = f === 0 ? 14 : RAIL_Z + 0.2;
+      const tex = tileTex.clone(); tex.needsUpdate = true; tex.repeat.set(16, f === 0 ? 7 : 4);
+      const slab = addMesh(world, G.box, lam(FLOOR_TINT[f], { map: tex }), 62, 0.5, deep - BACK_Z, 0, y - 0.24, (deep + BACK_Z) / 2);
+      // slab edge (the cut of the cross-section): a wooden band
+      if (f > 0) boxAt(world, 0xB8875A, -31, 31, y - 0.55, y + 0.02, RAIL_Z, RAIL_Z + 0.35);
+      // shops / places
+      PLACES.filter(p => p.f === f).forEach(p => buildPlace(p));
+      // glass railing with a wooden handrail (2F〜4F)
+      if (f > 0) {
+        const glass = addMesh(world, G.box, new T.MeshLambertMaterial({ color: 0xBFE6F5, transparent: true, opacity: 0.28, depthWrite: false }), 62, 1.1, 0.08, 0, y + 0.55, RAIL_Z);
+        glass.renderOrder = 2;
+        boxAt(world, 0xA8743F, -31, 31, y + 1.05, y + 1.25, RAIL_Z - 0.1, RAIL_Z + 0.1);
+        for (let x = -30; x <= 30; x += 6) boxAt(world, 0xA8743F, x - 0.08, x + 0.08, y, y + 1.1, RAIL_Z - 0.08, RAIL_Z + 0.08);
+      }
+      // lift door wall on this floor (with the ○○ call buttons of the sketch)
+      buildLiftFront(f);
+    }
+    // ceiling of 4F = roof
+    boxAt(world, 0xE9D6B5, -31, 38, 4 * H - 0.25, 4 * H + 0.5, BACK_Z - 0.4, RAIL_Z + 0.6);
+    boxAt(world, 0xB8875A, -31.5, 38.5, 4 * H + 0.5, 4 * H + 1.1, BACK_Z - 0.6, RAIL_Z + 0.9);
+    const roofSign = signTex('MOKU MALL', '#58B4F0', '🦉');
+    signPlane(world, roofSign, 22, 5.5, 0, 4 * H + 4, RAIL_Z - 1);
+    boxAt(world, 0x8A5A32, -6, -5.6, 4 * H + 1, 4 * H + 1.6, RAIL_Z - 1.2, RAIL_Z - 0.9);
+    boxAt(world, 0x8A5A32, 5.6, 6, 4 * H + 1, 4 * H + 1.6, RAIL_Z - 1.2, RAIL_Z - 0.9);
+    // back wall and the left side wall
+    boxAt(world, 0xF5E6CC, -31, 38, -0.4, 4 * H, BACK_Z - 0.6, BACK_Z);
+    boxAt(world, 0xEBD5B0, -31.6, -31, -0.4, 4 * H + 0.5, BACK_Z - 0.6, RAIL_Z + 0.6);
+    // front corner pillars
+    boxAt(world, 0xB8875A, -31.8, -30.6, -0.4, 4 * H + 0.5, RAIL_Z - 0.2, RAIL_Z + 0.8);
+    // fountain in the atrium (1F)
+    const fnt = new T.Group(); fnt.position.set(0, 0, 8.5); world.add(fnt);
+    addMesh(fnt, G.cyl, M(0xD9B98A), 2.6, 0.7, 2.6, 0, 0.35, 0);
+    addMesh(fnt, G.cyl, M(0x7CC8E8), 2.3, 0.1, 2.3, 0, 0.68, 0);
+    addMesh(fnt, G.cyl, M(0xD9B98A), 0.35, 1.8, 0.35, 0, 1.2, 0);
+    const spray = addMesh(fnt, G.sphereLo, new T.MeshLambertMaterial({ color: 0xBFE9FA, transparent: true, opacity: 0.7 }), 0.8, 0.5, 0.8, 0, 2.2, 0);
+    anim.push((t) => { spray.scale.y = 0.45 + Math.sin(t * 6) * 0.08; });
+    // planters in the atrium
+    [-12, 12, -22, 22].forEach(x => { addMesh(world, G.cyl, M(0xB8875A), 1, 0.9, 1, x, 0.45, 9); addMesh(world, G.sphereLo, M(0x6FAE4B), 1.2, 1.1, 1.2, x, 1.5, 9); });
+  }
+  function tree(x, z, k) {
+    addMesh(world, G.cyl, M(0x8A5A32), 0.5 * k, 3 * k, 0.5 * k, x, 1.5 * k, z);
+    addMesh(world, G.sphereLo, M(0x6FAE4B), 2.4 * k, 2.2 * k, 2.4 * k, x, 4 * k, z);
+    addMesh(world, G.sphereLo, M(0x84BE5C), 1.6 * k, 1.5 * k, 1.6 * k, x + 0.9 * k, 5 * k, z + 0.4);
+  }
+
+  // one shop / place (open front toward the corridor, like the sketches)
+  function buildPlace(p) {
+    const y = p.f * H, x0 = p.x0, x1 = p.x1, cx = (x0 + x1) / 2, w = x1 - x0;
+    const tint = new T.Color(p.color);
+    const pale = tint.clone().lerp(new T.Color(0xFFF6E6), 0.72);
+    // back wall color and inner floor
+    boxAt(world, lam(pale), x0 + 0.05, x1 - 0.05, y, y + H - 0.5, BACK_Z - 0.02, BACK_Z + 0.15);
+    const fl = addMesh(world, G.plane, lam(tint.clone().lerp(new T.Color(0xFFF6E6), 0.55)), w - 0.4, FRONT_Z - BACK_Z, 1, cx, y + 0.02, (FRONT_Z + BACK_Z) / 2);
+    fl.rotation.x = -Math.PI / 2;
+    const tex = signTex(p.name, p.color, p.icon);
+    if (p.walls) {
+      // side walls and the sign band over the opening
+      boxAt(world, 0xF0DDBD, x0, x0 + 0.35, y, y + H - 0.5, BACK_Z, FRONT_Z);
+      boxAt(world, 0xF0DDBD, x1 - 0.35, x1, y, y + H - 0.5, BACK_Z, FRONT_Z);
+      boxAt(world, lam(tint), x0, x1, y + H - 2.1, y + H - 0.5, FRONT_Z - 0.3, FRONT_Z + 0.1);
+      signPlane(world, tex, Math.min(w - 1.2, 8), 2, cx, y + H - 1.3, FRONT_Z + 0.12);
+      // awning stripes
+      for (let i = 0; i < Math.floor(w / 1.4); i++) {
+        const sx = x0 + 0.7 + i * 1.4;
+        boxAt(world, i % 2 ? 0xFFF6E6 : tint.getHex(), sx - 0.7, sx + 0.7, y + H - 2.4, y + H - 2.1, FRONT_Z, FRONT_Z + 0.9);
+      }
+    } else {
+      signPlane(world, tex, Math.min(w - 2, 8), 2, cx, y + H - 2.2, BACK_Z + 0.2);
+    }
+    // the blade sign that hangs into the corridor (sketch 2: Mokuro Shop / Hootflix / Books)
+    const bx = x0 + 0.9, by = y + H - 3.1;
+    boxAt(world, 0x8A5A32, bx - 0.05, bx + 0.05, by + 0.8, y + H - 0.5, FRONT_Z + 0.4, FRONT_Z + 0.5);
+    signPlane(world, tex, 3.4, 0.85, bx + 0.02, by, FRONT_Z + 1.9, Math.PI / 2);
+    signPlane(world, tex, 3.4, 0.85, bx - 0.02, by, FRONT_Z + 1.9, -Math.PI / 2);
+    PROPS[p.id] && PROPS[p.id](p, y, cx);
+  }
+
+  // ---------- what is inside each place (simple, toy-like) ----------
+  const PROPS = {
+    india(p, y, cx) {
+      counter(p, y, 0xC97A3A);
+      [-3, 0, 3].forEach((dx, i) => { addMesh(world, G.cyl, M(0x8A5A32), 0.8, 0.6, 0.8, cx + dx, y + 1.5, -9.5); addMesh(world, G.cyl, M([0xE8A23A, 0xD9662E, 0xF2C94C][i]), 0.7, 0.1, 0.7, cx + dx, y + 1.82, -9.5); });
+      emojiSprite(world, '🍛', 1.6, cx - 4, y + 3.8, -11); emojiSprite(world, '🫓', 1.4, cx + 4, y + 3.8, -11);
+      tables(p, y, 2);
+    },
+    sushi(p, y, cx) {
+      // the conveyor belt with little plates going around
+      boxAt(world, 0xB8875A, cx - 6, cx + 6, y, y + 1, -9.5, -7.5);
+      boxAt(world, 0x9AA3A8, cx - 6, cx + 6, y + 1, y + 1.12, -9.4, -7.6);
+      const plates = [];
+      for (let i = 0; i < 9; i++) {
+        const g = new T.Group(); world.add(g);
+        addMesh(g, G.cyl, M([0xE2574C, 0x58B4F0, 0xF2C94C][i % 3]), 0.42, 0.08, 0.42, 0, 0, 0);
+        addMesh(g, G.box, M(0xFFFFFF), 0.5, 0.18, 0.28, 0, 0.12, 0);
+        addMesh(g, G.box, M([0xF28C6A, 0xF5D06A, 0x3F6B3A][i % 3]), 0.52, 0.08, 0.3, 0, 0.24, 0);
+        plates.push(g);
+      }
+      anim.push((t) => plates.forEach((g, i) => { const u = ((t * 0.08 + i / plates.length) % 1) * 2 - 1; g.position.set(cx + u * 5.6, y + 1.2, -8.5); }));
+      [-4, 0, 4].forEach(dx => stool(cx + dx, y, -6.4));
+      emojiSprite(world, '🍣', 1.8, cx, y + 4, -11.2);
+    },
+    food(p, y, cx) {
+      tables(p, y, 4);
+      [['🍔', -8], ['🍦', 0], ['🧋', 8]].forEach(([e, dx]) => { boxAt(world, 0xF2B84B, cx + dx - 2.5, cx + dx + 2.5, y, y + 1.2, -11.6, -10.2); emojiSprite(world, e, 1.5, cx + dx, y + 2.6, -11); });
+    },
+    tickets(p, y, cx) {
+      boxAt(world, 0xF06BA8, cx - 2, cx + 2, y, y + 1.4, -9, -7.8);
+      boxAt(world, 0xFFF6E6, cx - 1.9, cx + 1.9, y + 1.4, y + 1.5, -8.95, -7.85);
+      const t1 = emojiSprite(world, '🎟️', 1.6, cx, y + 3.2, -10.6);
+      const s1 = emojiSprite(world, '⭐', 0.8, cx - 1.6, y + 4.2, -10.8);
+      const s2 = emojiSprite(world, '🎉', 0.9, cx + 1.6, y + 4.4, -10.8);
+      anim.push((t) => { t1.position.y = y + 3.2 + Math.sin(t * 2) * 0.15; s1.material.rotation = t; s2.scale.setScalar(0.9 + Math.sin(t * 3) * 0.08); });
+    },
+    cinema(p, y, cx) {
+      const scr = addMesh(world, G.plane, new T.MeshBasicMaterial({ color: 0xFFFFFF }), 9, 3.6, 1, cx, y + 3.3, BACK_Z + 0.25);
+      const cols = [0xFFF3C4, 0xCDEBFF, 0xFFD6E0, 0xD8F5C8];
+      anim.push((t) => scr.material.color.setHex(cols[Math.floor(t / 2.5) % cols.length]));
+      for (let r = 0; r < 2; r++) for (let i = -2; i <= 2; i++) {
+        const sx = cx + i * 1.9, sz = -7.6 + r * 1.9;
+        boxAt(world, 0xC0392B, sx - 0.7, sx + 0.7, y, y + 0.7, sz - 0.5, sz + 0.5);
+        boxAt(world, 0xA93226, sx - 0.7, sx + 0.7, y + 0.7, y + 1.6, sz + 0.3, sz + 0.55);
+      }
+      emojiSprite(world, '🍿', 1.2, x(p, 0.12), y + 1.8, -5);
+    },
+    ramen(p, y, cx) {
+      counter(p, y, 0xC0392B);
+      for (let i = -2; i <= 2; i++) { addMesh(world, G.sphereLo, M(0xFFFFFF), 0.5, 0.3, 0.5, cx + i * 1.8, y + 1.55, -8.2); stool(cx + i * 1.8, y, -6.6); }
+      const steam = emojiSprite(world, '🍜', 1.8, cx, y + 4, -11);
+      anim.push((t) => { steam.position.y = y + 4 + Math.sin(t * 1.6) * 0.12; });
+      // red lanterns
+      [-3.5, 3.5].forEach(dx => addMesh(world, G.sphereLo, M(0xE0443A), 0.5, 0.7, 0.5, cx + dx, y + 4.5, -6));
+    },
+    tech(p, y, cx) {
+      [-3.5, 3.5].forEach(dx => {
+        boxAt(world, 0xE9D6B5, cx + dx - 2, cx + dx + 2, y, y + 1.1, -9, -7);
+        boxAt(world, 0x34495E, cx + dx - 0.7, cx + dx + 0.7, y + 1.1, y + 1.2, -8.4, -7.6);
+        boxAt(world, 0x2C3E50, cx + dx - 0.7, cx + dx + 0.7, y + 1.2, y + 2.1, -8.5, -8.4);
+      });
+      const screen = addMesh(world, G.plane, new T.MeshBasicMaterial({ color: 0x9BE3FF }), 6, 2.6, 1, cx, y + 4, BACK_Z + 0.25);
+      anim.push((t) => screen.material.color.setHSL(0.55 + Math.sin(t * 0.5) * 0.05, 0.8, 0.78));
+      emojiSprite(world, '💻', 1.4, cx, y + 4, BACK_Z + 0.4);
+    },
+    atm(p, y, cx) {
+      // the ATMs the robbers will go for (stage 2)
+      [-4, 0, 4].forEach(dx => {
+        const ax = cx + dx;
+        boxAt(world, 0x2F8F83, ax - 1.1, ax + 1.1, y, y + 2.9, -11.8, -10.4);
+        boxAt(world, 0x9BE3FF, ax - 0.7, ax + 0.7, y + 1.7, y + 2.5, -10.42, -10.38);
+        boxAt(world, 0xFFF6E6, ax - 0.6, ax + 0.6, y + 1.1, y + 1.25, -10.6, -10.3);
+      });
+      emojiSprite(world, '🏧', 1.4, cx, y + 4.4, -11.4);
+      // a little rope line
+      for (let i = -1; i <= 1; i++) addMesh(world, G.cyl, M(0xD4A017), 0.12, 1.1, 0.12, cx + i * 4, y + 0.55, -7);
+      boxAt(world, 0xC0392B, cx - 4, cx + 4, y + 0.95, y + 1.05, -7.04, -6.96);
+    },
+    bomb(p, y, cx) {
+      // the big arena from the sketch: a bomb, a cloud puff and a door
+      const arena = addMesh(world, G.cyl, M(0xD8CCF2), 9, 0.08, 3.4, cx, y + 0.06, -8); arena.scale.set(12, 0.08, 3.4);
+      const bombs = [];
+      [[-8, 0], [-2, 0.6], [5, -0.4], [10, 0.3]].forEach(([dx, dz], i) => {
+        const g = new T.Group(); g.position.set(cx + dx, y + 0.9, -8 + dz); world.add(g);
+        addMesh(g, G.sphere, M(0x3A3346), 0.9, 0.9, 0.9, 0, 0, 0);
+        addMesh(g, G.sphereLo, M(0xFFFFFF), 0.18, 0.18, 0.12, -0.35, 0.35, 0.75);
+        addMesh(g, G.cyl, M(0x8A5A32), 0.1, 0.5, 0.1, 0.25, 1, 0).rotation.z = -0.4;
+        const spark = emojiSprite(g, '✨', 0.6, 0.45, 1.35, 0);
+        bombs.push([g, spark, i]);
+      });
+      anim.push((t) => bombs.forEach(([g, s, i]) => { g.rotation.z = Math.sin(t * 3 + i) * 0.12; s.scale.setScalar(0.5 + Math.abs(Math.sin(t * 8 + i)) * 0.3); }));
+      const puff = new T.Group(); puff.position.set(cx + 7.5, y + 3.6, -10.6); world.add(puff);
+      [[0, 0, 1.3], [1.3, 0.4, 1], [-1.2, 0.3, 1], [0.5, 1.1, 0.9], [-0.6, -0.6, 0.8]].forEach(([a, b, s]) => addMesh(puff, G.sphereLo, M(0xFFFFFF), s, s * 0.85, s * 0.6, a, b, 0));
+      anim.push((t) => puff.scale.setScalar(1 + Math.sin(t * 1.5) * 0.05));
+      boxAt(world, 0x7A5BC4, cx - 1.5, cx + 1.5, y, y + 3.4, BACK_Z + 0.15, BACK_Z + 0.3);
+    },
+    books(p, y, cx) {
+      for (let i = -1; i <= 1; i++) {
+        const sx = cx + i * 4;
+        boxAt(world, 0x8B5E3C, sx - 1.6, sx + 1.6, y, y + 4, -11.8, -10.8);
+        for (let r = 0; r < 3; r++) for (let b = 0; b < 6; b++) {
+          const bx = sx - 1.35 + b * 0.5;
+          boxAt(world, [0xE2574C, 0x58B4F0, 0xF2C94C, 0x6FAE4B, 0xF06BA8, 0xFFF6E6][(b + r + i + 6) % 6], bx, bx + 0.38, y + 0.4 + r * 1.25, y + 1.3 + r * 1.25 - (b % 3) * 0.12, -10.85, -10.75);
+        }
+      }
+      boxAt(world, 0xC9A46A, cx - 2, cx + 2, y, y + 1, -7.5, -6.2);
+      emojiSprite(world, '📖', 1, cx, y + 1.6, -6.8);
+    },
+    rest(p, y, cx) {
+      [-7, 0, 7].forEach(dx => { boxAt(world, 0xA8743F, cx + dx - 2, cx + dx + 2, y + 0.6, y + 0.85, -10, -9); boxAt(world, 0xA8743F, cx + dx - 2, cx + dx + 2, y + 0.85, y + 1.9, -10.1, -9.9); boxAt(world, 0x8A5A32, cx + dx - 1.8, cx + dx - 1.5, y, y + 0.6, -10, -9); boxAt(world, 0x8A5A32, cx + dx + 1.5, cx + dx + 1.8, y, y + 0.6, -10, -9); });
+      [-10.5, 3.5, 10.5].forEach(dx => { addMesh(world, G.cyl, M(0xB8875A), 0.7, 0.9, 0.7, cx + dx, y + 0.45, -10.5); addMesh(world, G.sphereLo, M(0x6FAE4B), 1, 1.3, 1, cx + dx, y + 1.7, -10.5); });
+    },
+    game(p, y, cx) {
+      [-4.5, -1.5, 1.5, 4.5].forEach((dx, i) => {
+        const ax = cx + dx, col = [0xE2574C, 0x58B4F0, 0xF2C94C, 0x7A5BC4][i];
+        boxAt(world, col, ax - 1, ax + 1, y, y + 3.2, -11.6, -10.2);
+        const scr = addMesh(world, G.plane, new T.MeshBasicMaterial({ color: 0x9BE3FF }), 1.5, 1.1, 1, ax, y + 2.3, -10.18);
+        anim.push((t) => scr.material.color.setHSL((t * 0.2 + i * 0.25) % 1, 0.7, 0.75));
+        boxAt(world, 0x4A2C17, ax - 0.9, ax + 0.9, y + 1.3, y + 1.45, -10.25, -9.7);
+      });
+      emojiSprite(world, '🕹️', 1.3, cx, y + 4.6, -11.2);
+    },
+    wc(p, y, cx) {
+      // two rooms: boys (left) and girls (right), with the sketch's little people on the doors
+      boxAt(world, 0xF0DDBD, cx - 0.18, cx + 0.18, y, y + H - 0.5, BACK_Z, FRONT_Z);
+      [['🚹', p.x0 + 3, 0x5B9BD5], ['🚺', p.x1 - 3, 0xE97FA8]].forEach(([e, x, c]) => {
+        boxAt(world, c, x - 1.4, x + 1.4, y, y + 3.6, BACK_Z + 0.15, BACK_Z + 0.3);
+        emojiSprite(world, e, 1.5, x, y + 4.6, BACK_Z + 0.5);
+        boxAt(world, 0xFFFFFF, x - 2.2, x - 1.2, y, y + 1.1, -7, -6);
+      });
+    },
+    pets(p, y, cx) {
+      // a dog house and two pets that wander inside
+      boxAt(world, 0xC97A3A, cx + 3, cx + 6, y, y + 2, -11.5, -9.5);
+      const roof = addMesh(world, G.cone4, M(0xC0392B), 2.4, 1.3, 1.6, cx + 4.5, y + 2.65, -10.5); roof.rotation.y = Math.PI / 4;
+      boxAt(world, 0x6FAE4B, p.x0 + 0.5, p.x1 - 0.5, y + 0.03, y + 0.06, -11.5, -5);
+      const dog = pet(0xD9A066, 0x8A5A32, true), cat = pet(0xF2F2F2, 0x9AA3A8, false);
+      [[dog, 0], [cat, 2]].forEach(([g, ph]) => {
+        world.add(g);
+        anim.push((t) => {
+          const a = t * 0.5 + ph;
+          g.position.set(cx - 2 + Math.cos(a) * 3.5, y + Math.abs(Math.sin(t * 6 + ph)) * 0.12, -8 + Math.sin(a * 1.3) * 1.8);
+          g.rotation.y = Math.atan2(-Math.sin(a) * 3.5, Math.cos(a * 1.3) * 1.8 * 1.3);
+        });
+      });
+      emojiSprite(world, '🐾', 1.2, cx - 4, y + 4.4, -11.4);
+    },
+    info(p, y, cx) {
+      // the info desk with the floor guide (the mall directory)
+      boxAt(world, 0xD9925A, cx - 3, cx + 3, y, y + 1.3, -9, -7.6);
+      boxAt(world, 0xFFF6E6, cx - 3.1, cx + 3.1, y + 1.3, y + 1.45, -9.1, -7.5);
+      const dir = canvasTex(256, 320, (g, w, h) => {
+        g.fillStyle = '#4A2C17'; roundRect(g, 0, 0, w, h, 18); g.fill();
+        g.fillStyle = '#FFF6E6'; roundRect(g, 8, 8, w - 16, h - 16, 12); g.fill();
+        g.fillStyle = '#4A2C17'; g.font = '700 30px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillText('Floor Guide', w / 2, 46);
+        g.textAlign = 'left';
+        [3, 2, 1, 0].forEach((f, i) => {
+          g.fillStyle = '#58B4F0'; roundRect(g, 18, 66 + i * 62, 44, 44, 10); g.fill();
+          g.fillStyle = '#fff'; g.font = '700 22px Fredoka, sans-serif'; g.fillText(FLOORS[f].label, 25, 96 + i * 62);
+          g.fillStyle = '#4A2C17'; g.font = '600 19px Fredoka, sans-serif'; g.fillText(FLOORS[f].sub, 72, 95 + i * 62);
+        });
+      });
+      boxAt(world, 0x8A5A32, cx + 6.4, cx + 6.6, y, y + 2.5, -8.2, -8);
+      signPlane(world, dir, 2.6, 3.25, cx + 6.5, y + 3.6, -7.95);
+      emojiSprite(world, '💁', 1.3, cx, y + 2.4, -10);
+    },
+  };
+  function x(p, u) { return p.x0 + (p.x1 - p.x0) * u; }
+  function counter(p, y, col) {
+    const cx = (p.x0 + p.x1) / 2, w = Math.min(p.x1 - p.x0 - 3, 11);
+    boxAt(world, col, cx - w / 2, cx + w / 2, y, y + 1.3, -9, -7.6);
+    boxAt(world, 0xFFF6E6, cx - w / 2 - 0.1, cx + w / 2 + 0.1, y + 1.3, y + 1.45, -9.1, -7.5);
+  }
+  function stool(sx, y, sz) { addMesh(world, G.cyl, M(0x8A5A32), 0.12, 0.9, 0.12, sx, y + 0.45, sz); addMesh(world, G.cyl, M(0xE2574C), 0.45, 0.15, 0.45, sx, y + 0.95, sz); }
+  function tables(p, y, n) {
+    const cx = (p.x0 + p.x1) / 2, w = p.x1 - p.x0;
+    for (let i = 0; i < n; i++) {
+      const tx = cx + (i - (n - 1) / 2) * Math.min(5, (w - 2) / n);
+      addMesh(world, G.cyl, M(0xFFF6E6), 1, 0.12, 1, tx, y + 1, -6.2);
+      addMesh(world, G.cyl, M(0x8A5A32), 0.12, 1, 0.12, tx, y + 0.5, -6.2);
+      [-1.3, 1.3].forEach(d => addMesh(world, G.cyl, M(0xE8A23A), 0.4, 0.5, 0.4, tx + d, y + 0.25, -6.2));
+    }
+  }
+  function pet(col, ear, dog) {
+    const g = new T.Group();
+    addMesh(g, G.sphereLo, M(col), 0.55, 0.42, 0.75, 0, 0.55, 0);
+    addMesh(g, G.sphereLo, M(col), 0.42, 0.4, 0.42, 0, 0.95, 0.55);
+    addMesh(g, G.sphereLo, M(0x2A2420), 0.07, 0.07, 0.05, -0.15, 1, 0.94);
+    addMesh(g, G.sphereLo, M(0x2A2420), 0.07, 0.07, 0.05, 0.15, 1, 0.94);
+    if (dog) [-1, 1].forEach(s => addMesh(g, G.sphereLo, M(ear), 0.14, 0.3, 0.1, s * 0.36, 0.95, 0.5));
+    else [-1, 1].forEach(s => addMesh(g, G.cone4, M(ear), 0.14, 0.3, 0.14, s * 0.22, 1.35, 0.5));
+    addMesh(g, G.cyl, M(ear), 0.06, 0.5, 0.06, 0, 0.8, -0.75).rotation.x = -0.6;
+    addShadow(g, 0.8);
+    return g;
+  }
+
+  // ---------- the lift (right end of the sketch) ----------
+  const lift = { y: 0, floor: 0, target: 0, moving: false, open: 1, wait: 0, queue: [] };
+  const liftDoors = [];        // per floor: [left panel, right panel]
+  let liftCar;
+  function buildLiftFront(f) {
+    const y = f * H;
+    // the wall between the corridor and the shaft, with the door opening (z -2.5〜1.5)
+    boxAt(world, 0xD9B98A, LIFT_X - 0.15, LIFT_X + 0.15, y, y + H - 0.5, FRONT_Z, -2.5);
+    boxAt(world, 0xD9B98A, LIFT_X - 0.15, LIFT_X + 0.15, y, y + H - 0.5, 1.5, 3.1);
+    boxAt(world, 0xD9B98A, LIFT_X - 0.15, LIFT_X + 0.15, y + 4.2, y + H - 0.5, -2.5, 1.5);
+    boxAt(world, 0xC9A04A, LIFT_X - 0.25, LIFT_X + 0.05, y + 4.0, y + 4.25, -2.7, 1.7);
+    const doorMat = M(0xD4A84E);
+    const a = addMesh(world, G.box, doorMat, 0.1, 4, 2, LIFT_X - 0.05, y + 2, -1.5);
+    const b = addMesh(world, G.box, doorMat, 0.1, 4, 2, LIFT_X - 0.05, y + 2, 0.5);
+    liftDoors[f] = [a, b];
+    // the ○○ call buttons
+    boxAt(world, 0xFFF6E6, LIFT_X - 0.22, LIFT_X - 0.15, y + 1.5, y + 2.6, 2, 2.6);
+    [1.85, 2.25].forEach(by => { const btn = addMesh(world, G.cyl, M(0xFFD86A), 0.15, 0.08, 0.15, LIFT_X - 0.26, y + by, 2.3); btn.rotation.z = Math.PI / 2; });
+    // "LIFT" sign and the floor number
+    const lt = canvasTex(256, 96, (g, w, h) => {
+      g.fillStyle = '#4A2C17'; roundRect(g, 0, 0, w, h, 20); g.fill();
+      g.fillStyle = '#58B4F0'; roundRect(g, 6, 6, w - 12, h - 12, 15); g.fill();
+      g.fillStyle = '#fff'; g.font = '700 50px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('LIFT · ' + FLOORS[f].label, w / 2, h / 2 + 2);
+    });
+    signPlane(world, lt, 3, 1.1, LIFT_X - 0.2, y + 4.9, -0.5, -Math.PI / 2);
+    // the shaft's floor-level beam and the glass front
+    if (f === 0) {
+      boxAt(world, 0xE9D6B5, LIFT_X, 38.6, -0.4, 4 * H, FRONT_Z - 0.6, FRONT_Z);     // back
+      boxAt(world, 0xE9D6B5, 38, 38.6, -0.4, 4 * H, FRONT_Z, RAIL_Z + 0.4);           // right side
+      const gl = boxAt(world, new T.MeshLambertMaterial({ color: 0xBFE6F5, transparent: true, opacity: 0.22, depthWrite: false }), LIFT_X, 38, 0, 4 * H, 3.05, 3.15);
+      gl.renderOrder = 2;
+      for (let k = 0; k <= 4; k++) boxAt(world, 0xB8875A, LIFT_X, 38.3, k * H - 0.3, k * H + 0.05, 2.95, 3.35);
+      boxAt(world, 0xB8875A, 37.8, 38.6, -0.4, 4 * H + 0.5, 2.9, 3.6);
+      // the car
+      liftCar = new T.Group(); world.add(liftCar);
+      boxAt(liftCar, 0xA8743F, LIFT_X + 0.3, 37.7, -0.15, 0.05, -3.7, 2.7);
+      boxAt(liftCar, 0xF5E6CC, 37.5, 37.7, 0, 4.4, -3.7, 2.7);
+      boxAt(liftCar, 0xF5E6CC, LIFT_X + 0.3, 37.7, 0, 4.4, -3.7, -3.5);
+      // the front side of the car is glass, so you can watch Moku ride from the atrium
+      boxAt(liftCar, new T.MeshLambertMaterial({ color: 0xCDEFFB, transparent: true, opacity: 0.25, depthWrite: false }), LIFT_X + 0.3, 37.7, 0, 4.4, 2.55, 2.65).renderOrder = 3;
+      boxAt(liftCar, 0xC9A04A, LIFT_X + 0.3, 37.7, 1.1, 1.25, 2.5, 2.7);
+      boxAt(liftCar, 0xA8743F, LIFT_X + 0.3, 37.7, 4.4, 4.6, -3.7, 2.7);
+      boxAt(liftCar, 0xC9A04A, 37.4, 37.5, 1.4, 1.6, -3.4, 2.4);
+      emojiSprite(liftCar, '🛗', 0.9, 37.3, 3.4, -0.5);
+    }
+  }
+  function liftCall(f) {
+    if (lift.target === f && !lift.moving && lift.floor === f) return;
+    lift.target = f; lift.wait = 0.45;  // close the doors first
+  }
+  function updateLift(dt) {
+    const want = lift.target * H;
+    if (lift.wait > 0) {
+      lift.open = Math.max(0, lift.open - dt * 2.5);
+      lift.wait -= dt;
+      if (lift.wait <= 0) { lift.moving = lift.floor !== lift.target; if (!lift.moving) lift.wait = 0; }
+    } else if (lift.moving) {
+      const dir = Math.sign(want - lift.y), step = 6 * dt;
+      if (Math.abs(want - lift.y) <= step) { lift.y = want; lift.moving = false; lift.floor = lift.target; sfx.ding(); onLiftArrive(); }
+      else lift.y += dir * step;
+    } else {
+      lift.open = Math.min(1, lift.open + dt * 2);
+    }
+    liftCar.position.y = lift.y;
+    for (let f = 0; f < 4; f++) {
+      const o = (!lift.moving && lift.floor === f && lift.wait <= 0) || (lift.floor === f && lift.wait > 0) ? lift.open : 0;
+      const [a, b] = liftDoors[f];
+      a.position.z = -1.5 - o * 1.9; b.position.z = 0.5 + o * 1.9;
+    }
+  }
+  const liftReady = () => !lift.moving && lift.wait <= 0 && lift.open > 0.9;
+
+  // ---------- King Moku balloon (the crowned round thing over the atrium in sketch 2) ----------
+  let balloon;
+  function buildBalloon() {
+    balloon = new T.Group(); world.add(balloon);
+    const k = 2.4;
+    addMesh(balloon, G.sphere, M(0xC29B75), 2.6 * k / 2.4, 2.4 * k / 2.4, 2.5 * k / 2.4, 0, 0, 0);
+    addMesh(balloon, G.sphere, M(0xF6F3EB), 1.7, 1.7, 0.8, 0, -0.5, 1.95);
+    [-1, 1].forEach(s => {
+      addMesh(balloon, G.sphere, M(0xFFFFFF), 0.55, 0.6, 0.3, s * 0.75, 0.55, 2.3);
+      addMesh(balloon, G.sphere, M(0x2A2420), 0.32, 0.38, 0.2, s * 0.72, 0.52, 2.5);
+      const br = addMesh(balloon, G.box, M(0x2A2420), 0.9, 0.18, 0.18, s * 0.78, 1.2, 2.2); br.rotation.z = s * 0.38;
+    });
+    addMesh(balloon, G.cone4, M(0xF59E0B), 0.32, 0.55, 0.32, 0, 0.1, 2.6).rotation.x = Math.PI / 2;
+    // crown
+    addMesh(balloon, G.cyl, M(0xF2C94C), 1.2, 0.6, 1.2, 0, 2.55, 0);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; addMesh(balloon, G.cone, M(0xF2C94C), 0.3, 0.7, 0.3, Math.sin(a) * 1, 3.15, Math.cos(a) * 1); }
+    addMesh(balloon, G.sphereLo, M(0xE2574C), 0.22, 0.22, 0.22, 0, 2.6, 1.2);
+    // string
+    addMesh(balloon, G.cyl, M(0xFFF6E6), 0.03, 6, 0.03, 0, -5.4, 0);
+  }
+
+  // ---------- Moku (the plush Moku of Flying Moku / Moku Bridge / Battle Royal) ----------
+  const PLUSH = 0.36;
+  function plushTexture() {
+    return canvasTex(256, 256, (g) => {
+      g.fillStyle = '#C29B75'; g.fillRect(0, 0, 256, 256);
+      g.save(); g.translate(64, 150); g.scale(1, 1.55);
+      const grad = g.createRadialGradient(0, 0, 14, 0, 0, 62);
+      grad.addColorStop(0, '#F6F3EB'); grad.addColorStop(0.82, '#F6F3EB'); grad.addColorStop(1, 'rgba(194,155,117,0)');
+      g.fillStyle = grad; g.beginPath(); g.arc(0, 0, 62, 0, Math.PI * 2); g.fill(); g.restore();
+      g.fillStyle = 'rgba(226,194,158,.55)'; g.fillRect(0, 0, 256, 40);
+    });
+  }
+  function buildMoku() {
+    const root = new T.Group(), body = new T.Group(), plush = new T.Group();
+    plush.scale.setScalar(PLUSH); plush.position.y = 2.5 * PLUSH;
+    body.add(plush); root.add(body);
+    addMesh(plush, G.sphere, lam(0xFFFFFF, { map: plushTexture() }), 2.4 * 1.14, 2.4 * 1.04, 2.4 * 1.1, 0, 0, 0);
+    const dark = M(0x2a2420), white = M(0xffffff), orange = M(0xF59E0B);
+    const leaf = lam(0x0FA37F, { side: T.DoubleSide }), leafDark = lam(0x0C8E6E, { side: T.DoubleSide });
+    for (const s of [-1, 1]) {
+      addMesh(plush, G.sphere, white, 0.6, 0.62, 0.3, s * 0.78, 0.62, 2.6);
+      addMesh(plush, G.sphere, dark, 0.36, 0.42, 0.2, s * 0.74, 0.6, 2.8);
+      addMesh(plush, G.sphereLo, white, 0.1, 0.1, 0.06, s * 0.64, 0.76, 2.97);
+      const brow = addMesh(plush, G.box, dark, 0.95, 0.2, 0.2, s * 0.8, 1.32, 2.42); brow.rotation.z = s * 0.38; brow.rotation.y = -s * 0.25;
+    }
+    addMesh(plush, G.cone4, orange, 0.36, 0.6, 0.36, 0, 0.15, 2.82).rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) addMesh(plush, G.cone4, leaf, 0.5, 0.9, 0.12, s * 0.45, -0.55, 2.55).rotation.z = s * Math.PI / 2;
+    addMesh(plush, G.sphereLo, leafDark, 0.16, 0.16, 0.1, 0, -0.55, 2.62);
+    const tail = new T.Group(); tail.position.set(0, -0.35, -2.05);
+    [[0, 0, 1], [-0.65, 0.45, 0.85], [0.65, -0.45, 0.85]].forEach(([x, rz, k]) => {
+      const l = addMesh(tail, G.cone, x ? leafDark : leaf, 0.8 * k, 2.0 * k, 0.24 * k, x, -0.05 * Math.abs(x), -0.15);
+      l.rotation.set(-(Math.PI / 2 + 0.2), 0, rz);
+    });
+    plush.add(tail);
+    const feet = [-1, 1].map(s => addMesh(plush, G.sphereLo, orange, 0.55, 0.25, 0.78, s * 0.9, -2.12, 0.75));
+    const wingMat = M(0xB48A62);
+    const wings = [-1, 1].map(s => {
+      const pv = new T.Group(); pv.position.set(s * 2.55, 0.3, 0);
+      addMesh(pv, G.sphere, wingMat, 0.36, 1.5, 1.05, s * 0.1, -1.0, -0.1).rotation.z = s * 0.12;
+      plush.add(pv); return pv;
+    });
+    addShadow(root, 1.25);
+    world.add(root);
+    return { root, body, tail, feet, wings, headTop: 2.5 * PLUSH + 2.5 * PLUSH };
+  }
+  // the hat from the Moku Closet (same picture as Moku Dropper / Future Run)
+  const HAT_VIEW = [-10, -22, 120, 60];
+  let hatSprite = null;
+  function loadHat() {
+    let id = null;
+    try { id = (window.MokuMoint && MokuMoint.closet().equipped.head) || null; } catch (e) {}
+    if (!id || !window.MokuMoint || !MokuMoint.itemSVG) return;
+    const svg = MokuMoint.itemSVG(id, HAT_VIEW.join(' '));
+    if (!svg) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      c.getContext('2d').drawImage(img, 0, 0, 256, 128);
+      const U = (2 * 2.4 * 1.14 * PLUSH) / 76;
+      hatSprite = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, alphaTest: 0.05 }));
+      hatSprite.scale.set(HAT_VIEW[2] * U * 1.15, HAT_VIEW[3] * U * 1.15, 1);
+      hatSprite.position.set(0, moku.headTop + 0.05, 0);
+      moku.body.add(hatSprite);
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  // ---------- shoppers (little owls that walk around; robbers come in the next stage) ----------
+  const shoppers = [];
+  const SHOP_COLS = [0xF28C6A, 0x8FC3E8, 0xF5D06A, 0xB9A3E8, 0x9CC471, 0xF2A1C0, 0xE8B678, 0x7FD3C9];
+  function buildShopper(i) {
+    const g = new T.Group(), body = new T.Group(); g.add(body);
+    const col = SHOP_COLS[i % SHOP_COLS.length];
+    addMesh(body, G.sphere, M(col), 0.75, 0.8, 0.72, 0, 0.95, 0);
+    addMesh(body, G.sphere, M(0xFFF6E6), 0.5, 0.5, 0.3, 0, 0.8, 0.5);
+    [-1, 1].forEach(s => { addMesh(body, G.sphereLo, M(0xFFFFFF), 0.2, 0.22, 0.1, s * 0.26, 1.25, 0.6); addMesh(body, G.sphereLo, M(0x2A2420), 0.11, 0.13, 0.06, s * 0.25, 1.24, 0.68); });
+    addMesh(body, G.cone4, M(0xF59E0B), 0.11, 0.2, 0.11, 0, 1.08, 0.72).rotation.x = Math.PI / 2;
+    [-1, 1].forEach(s => addMesh(body, G.cone4, M(col), 0.13, 0.3, 0.13, s * 0.42, 1.75, 0));
+    if (i % 3 === 0) emojiSprite(body, '🛍️', 0.55, 0.75, 0.7, 0.1);
+    addShadow(g, 0.75);
+    world.add(g);
+    const f = i % 4;
+    const s = { g, body, f, x: -20 + (i * 9) % 44, z: -1, path: [], pause: Math.random() * 3, phase: Math.random() * 6 };
+    g.position.set(s.x, f * H, s.z);
+    shoppers.push(s);
+  }
+  function planShopper(s) {
+    const options = PLACES.filter(p => p.f === s.f);
+    const p = options[Math.floor(Math.random() * options.length)];
+    const tx = p.x0 + 1.5 + Math.random() * (p.x1 - p.x0 - 3);
+    const inShop = Math.random() < 0.6;
+    if (s.z < FRONT_Z) s.path.push([s.x, -1.5 + Math.random()]);
+    s.path.push([tx, -2 + Math.random() * (s.f === 0 ? 8 : 3.5)]);
+    if (inShop) s.path.push([tx, -6.5 - Math.random() * 2.5]);
+  }
+  function updateShoppers(dt, t) {
+    for (const s of shoppers) {
+      if (s.pause > 0) { s.pause -= dt; s.body.position.y = 0; continue; }
+      if (!s.path.length) { planShopper(s); }
+      const [tx, tz] = s.path[0];
+      const dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz);
+      if (d < 0.2) { s.path.shift(); if (!s.path.length) s.pause = 1.5 + Math.random() * 4; continue; }
+      const sp = 1.9 * dt;
+      s.x += dx / d * Math.min(sp, d); s.z += dz / d * Math.min(sp, d);
+      s.g.position.set(s.x, s.f * H, s.z);
+      s.g.rotation.y = Math.atan2(dx, dz);
+      s.body.position.y = Math.abs(Math.sin(t * 9 + s.phase)) * 0.14;
+    }
+  }
+
+  // ---------- where Moku can walk ----------
+  const R = 0.85;
+  function walkable(f, x, z) {
+    // the corridor (1F reaches out into the atrium)
+    if (x >= -30 + R && x <= LIFT_X - R && z >= FRONT_Z - 0.01 && z <= (f === 0 ? 12 - R : RAIL_Z - R)) {
+      if (f === 0 && Math.hypot(x, z - 8.5) < 2.6 + R) return false;     // the fountain
+      if (f === 0 && [-12, 12, -22, 22].some(px => Math.hypot(x - px, z - 9) < 1 + R)) return false;
+      return true;
+    }
+    // inside the places
+    for (const p of PLACES) {
+      if (p.f !== f) continue;
+      const m = p.walls ? 0.35 + R : 0.05;
+      const rooms = p.id === 'wc' ? [[p.x0 + m, (p.x0 + p.x1) / 2 - 0.2 - R], [(p.x0 + p.x1) / 2 + 0.2 + R, p.x1 - m]] : [[p.x0 + m, p.x1 - m]];
+      for (const [a, b] of rooms) if (x >= a && x <= b && z >= BACK_Z + 0.3 + R && z <= FRONT_Z + 0.01) return true;
+    }
+    // the lift car when it is here with the doors open
+    if (lift.floor === f && liftReady() && x >= LIFT_X - 1.2 && x <= 37.5 - R && z >= -2.5 + R && z <= 1.5 - R) return true;
+    return false;
+  }
+  function placeAt(f, x, z) {
+    if (x > LIFT_X + 0.4) return LIFT_PLACE;
+    if (z > FRONT_Z - 0.3) return null;
+    return PLACES.find(p => p.f === f && x >= p.x0 && x <= p.x1) || null;
+  }
+
+  // ---------- state ----------
+  let moku;
+  const P = { f: 0, x: 18, z: 7, h: Math.PI, riding: false, walk: 0 };
+  let mode = 'home';                // home → flying → play → flying → home
+  let camYaw = Math.PI, flyT = 0, flyFrom = null, flyTo = null;
+  const camPos = new T.Vector3(), camLook = new T.Vector3();
+  const tmpV = new T.Vector3();
+
+  buildMall();
+  buildBalloon();
+  moku = buildMoku();
+  for (let i = 0; i < 10; i++) buildShopper(i);
+  loadHat();
+
+  // ---------- camera poses ----------
+  function homePose(t) {
+    const aspect = camera.aspect;
+    const vf = camera.fov * Math.PI / 180;
+    const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
+    // landscape: the floor buttons sit on the right, so the mall moves to the left part of the screen.
+    // portrait: the buttons sit at the bottom, so the mall moves up.
+    const portrait = aspect < 1;
+    const a = portrait ? 1 : Math.max(0.6, 1 - 210 / innerWidth);
+    const W = 74, Hh = 40;
+    const d = Math.max((W / a / 2) / Math.tan(hf / 2), (Hh / 2) / Math.tan(vf / 2) * (portrait ? 1 : 1.05));
+    const wvis = 2 * d * Math.tan(hf / 2), hvis = 2 * d * Math.tan(vf / 2);
+    const cx = 3.6 + wvis * (0.5 - a / 2);
+    const cy = 15 - (0.5 - (portrait ? 0.36 : 0.53)) * hvis;
+    const sway = Math.sin(t * 0.15) * 2;
+    return {
+      pos: new T.Vector3(cx + sway, cy + 1 + Math.sin(t * 0.11) * 1, RAIL_Z + d),
+      look: new T.Vector3(cx + sway * 0.3, cy, -4),
+    };
+  }
+  function playPose() {
+    const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+    const base = moku.root.position.y;
+    const dist = 6.4;
+    // in the lift: watch Moku ride up and down from outside the glass shaft
+    if (P.riding || P.x > LIFT_X + 0.6) {
+      return { pos: new T.Vector3(P.x - 3, base + 3.6, 12), look: new T.Vector3(P.x, base + 1.6, P.z) };
+    }
+    let cx = P.x - fx * dist, cz = P.z - fz * dist, cy = base + 3.1;
+    // stay inside the mall so walls do not hide Moku
+    cx = Math.max(-30.4, Math.min(LIFT_X - 0.6, cx));
+    cz = Math.max(BACK_Z + 0.4, Math.min(P.f === 0 ? 16 : 18, cz));
+    const pl = P.z < FRONT_Z ? placeAt(P.f, P.x, P.z) : null;
+    if (pl && pl.walls && cz < FRONT_Z + 0.5) cx = Math.max(pl.x0 + 0.6, Math.min(pl.x1 - 0.6, cx));
+    return { pos: new T.Vector3(cx, cy, cz), look: new T.Vector3(P.x + fx * 2.2, base + 1.5, P.z + fz * 2.2) };
+  }
+
+  // ---------- home ⇄ play ----------
+  const fadeEl = document.getElementById('fade');
+  function startPlay(floor) {
+    audioUnlock(); sfx.click();
+    if (floor == null) { P.f = 0; P.x = 18; P.z = 7; P.h = Math.PI * 1.25; }
+    else if (floor === 0) { P.f = 0; P.x = 20; P.z = 0; P.h = -Math.PI / 2; }
+    else { P.f = floor; P.x = 26; P.z = 0; P.h = -Math.PI / 2; }
+    if (lift.floor !== P.f && !lift.moving) { lift.floor = lift.target = P.f; lift.y = P.f * H; }
+    P.riding = false;
+    camYaw = P.h;
+    prog.played = (prog.played || 0) + 1; prog.lastFloor = P.f; saveProg();
+    document.body.classList.remove('on-title');
+    flyFrom = { pos: camPos.clone(), look: camLook.clone() };
+    flyT = 0; mode = 'toPlay';
+    lastPlace = undefined; updateHUD(true);
+  }
+  function backHome() {
+    sfx.click();
+    document.body.classList.add('on-title');
+    document.getElementById('liftPanel').classList.add('hidden');
+    flyFrom = { pos: camPos.clone(), look: camLook.clone() };
+    flyT = 0; mode = 'toHome';
+    renderVisits();
+  }
+
+  // ---------- HUD ----------
+  const floorBadge = document.getElementById('floorBadge');
+  const placeCard = document.getElementById('placeCard');
+  const liftPanel = document.getElementById('liftPanel');
+  let lastPlace, placeTimer = 0;
+  function updateHUD(force) {
+    floorBadge.textContent = '🏬 ' + FLOORS[P.f].label + ' · 📍 ' + visitedCount() + ' / ' + TOTAL_PLACES;
+    const pl = placeAt(P.f, P.x, P.z);
+    if (pl !== lastPlace || force) {
+      lastPlace = pl;
+      if (pl) {
+        document.getElementById('placeName').textContent = pl.icon + ' ' + pl.name;
+        document.getElementById('placeLine').textContent = pl.line;
+        placeCard.classList.add('show');
+        if (!prog.visited[pl.id]) {
+          prog.visited[pl.id] = 1; saveProg();
+          const n = visitedCount();
+          toast('✨ New place! ' + pl.name, n === TOTAL_PLACES ? 'You found every place in the mall! 🎉' : n + ' / ' + TOTAL_PLACES + ' places found');
+          sfx.found();
+          floorBadge.textContent = '🏬 ' + FLOORS[P.f].label + ' · 📍 ' + n + ' / ' + TOTAL_PLACES;
+        }
+      } else placeCard.classList.remove('show');
+    }
+    const inCar = P.x > LIFT_X + 0.6;
+    liftPanel.classList.toggle('hidden', !(inCar && mode === 'play' && liftReady()));
+    [...liftPanel.querySelectorAll('.lbtn')].forEach(b => b.classList.toggle('here', +b.dataset.f === lift.floor));
+  }
+  function buildLiftPanel() {
+    liftPanel.innerHTML = '<div class="ttl">LIFT</div>' + [3, 2, 1, 0].map(f =>
+      '<button class="lbtn" data-f="' + f + '"><b>' + (f + 1) + '</b>' + FLOORS[f].sub + '</button>').join('');
+    liftPanel.querySelectorAll('.lbtn').forEach(b => b.addEventListener('click', () => {
+      const f = +b.dataset.f;
+      audioUnlock(); sfx.click();
+      if (f === lift.floor || !liftReady()) return;
+      P.riding = true; P.x = Math.max(P.x, LIFT_X + 2.2); P.z = Math.max(-2.5 + R, Math.min(1.5 - R, P.z));
+      liftCall(f); sfx.hum();
+      liftPanel.classList.add('hidden');
+    }));
+  }
+  function onLiftArrive() {
+    if (P.riding) {
+      P.riding = false; P.f = lift.floor; prog.lastFloor = P.f; saveProg();
+      if (!prog.visited.lift) { lastPlace = undefined; }
+      updateHUD(true);
+    }
+  }
+  let toastTimer = 0;
+  function toast(a, b) {
+    const el = document.getElementById('toast');
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode(a));
+    if (b) { const s = document.createElement('small'); s.textContent = b; el.appendChild(s); }
+    el.classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  function renderVisits() {
+    document.getElementById('visits').textContent = '📍 Places found: ' + visitedCount() + ' / ' + TOTAL_PLACES;
+  }
+
+  // floor buttons on the home screen
+  const floorPick = document.getElementById('floorPick');
+  floorPick.innerHTML = [3, 2, 1, 0].map(f => '<button class="fbtn" data-f="' + f + '"><b>' + FLOORS[f].label + '</b><span>' + FLOORS[f].sub + '<small>' +
+    PLACES.filter(p => p.f === f).map(p => p.icon).join(' ') + '</small></span></button>').join('');
+  floorPick.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => startPlay(+b.dataset.f)));
+  document.getElementById('explore').addEventListener('click', () => startPlay(null));
+  document.getElementById('backBtn').addEventListener('click', backHome);
+  const soundBtn = document.getElementById('soundBtn');
+  function renderSound() { soundBtn.textContent = settings.sound ? '🔊' : '🔇'; }
+  soundBtn.addEventListener('click', () => { settings.sound = !settings.sound; saveJSON(SET_KEY, settings); audioUnlock(); renderSound(); sfx.click(); });
+  renderSound(); renderVisits(); buildLiftPanel();
+
+  // tap a floor of the cross-section to jump in
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  const floorPicks = [];
+  for (let f = 0; f < 4; f++) {
+    const m = boxAt(world, new T.MeshBasicMaterial({ visible: false }), -31, 38, f * H, f * H + H, BACK_Z, RAIL_Z + 0.5);
+    m.userData.f = f; floorPicks.push(m);
+  }
+  canvas.addEventListener('click', (e) => {
+    if (mode !== 'home') return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(floorPicks)[0];
+    if (hit) startPlay(hit.object.userData.f);
+  });
+
+  // ---------- input: joystick, keys, drag to look ----------
+  const joy = { x: 0, y: 0, active: false };
+  const joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+  let joyId = null;
+  function setJoy(cx, cy) {
+    const r = joyBase.getBoundingClientRect(), max = r.width * 0.36;
+    let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; }
+    joyKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+    joy.x = dx / max; joy.y = dy / max;
+  }
+  function resetJoy() { joy.x = 0; joy.y = 0; joy.active = false; joyId = null; joyKnob.style.transform = 'translate(-50%,-50%)'; }
+  joyBase.addEventListener('pointerdown', (e) => {
+    audioUnlock(); joyId = e.pointerId; joy.active = true; setJoy(e.clientX, e.clientY);
+    try { joyBase.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) setJoy(e.clientX, e.clientY); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => joyBase.addEventListener(ev, (e) => { if (e.pointerId === joyId) resetJoy(); }));
+  const keys = {};
+  addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; if (e.key === 'Escape' && mode === 'play') backHome(); });
+  addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; resetJoy(); });
+  let lookId = null, lookX = 0, looked = false;
+  canvas.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; audioUnlock(); lookId = e.pointerId; lookX = e.clientX; });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerId !== lookId || mode !== 'play') return;
+    camYaw -= (e.clientX - lookX) * 0.008; lookX = e.clientX;
+    if (!looked) { looked = true; document.getElementById('lookHint').style.opacity = '0'; }
+  });
+  addEventListener('pointerup', (e) => { if (e.pointerId === lookId) lookId = null; });
+  addEventListener('pointercancel', (e) => { if (e.pointerId === lookId) lookId = null; });
+
+  // ---------- update ----------
+  function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+  function updateMoku(dt, t) {
+    let ix = (joy.active ? joy.x : 0) + ((keys.arrowright || keys.d) ? 1 : 0) - ((keys.arrowleft || keys.a) ? 1 : 0);
+    let iy = (joy.active ? joy.y : 0) + ((keys.arrowdown || keys.s) ? 1 : 0) - ((keys.arrowup || keys.w) ? 1 : 0);
+    const mag = Math.min(1, Math.hypot(ix, iy));
+    let moving = false;
+    if (mode === 'play' && !P.riding && mag > 0.12) {
+      const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+      const rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
+      let dx = fx * -iy + rx * ix, dz = fz * -iy + rz * ix;
+      const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl;
+      const sp = 6.5 * mag * dt;
+      const nx = P.x + dx * sp, nz = P.z + dz * sp;
+      if (walkable(P.f, nx, P.z)) P.x = nx;
+      if (walkable(P.f, P.x, nz)) P.z = nz;
+      const want = Math.atan2(dx, dz);
+      P.h += angDiff(want, P.h) * Math.min(1, dt * 12);
+      // the camera slowly turns to follow (not when walking toward the camera)
+      if (Math.abs(angDiff(want, camYaw)) < 2.4 && lookId === null) camYaw += angDiff(want, camYaw) * Math.min(1, dt * 1.6 * mag);
+      // walking into the lift: slide gently to the middle of the door
+      if (P.x > LIFT_X - 2.5 && dx > 0.3 && lift.floor === P.f && liftReady()) P.z += (-0.5 - P.z) * Math.min(1, dt * 4);
+      moving = true;
+    }
+    // walk up to the lift: it comes to this floor
+    if (mode === 'play' && !P.riding && P.x > 26 && lift.floor !== P.f && lift.target !== P.f && !lift.moving && lift.wait <= 0) { liftCall(P.f); }
+    const y = P.riding ? lift.y : P.f * H;
+    moku.root.position.set(P.x, y, P.z);
+    moku.root.rotation.y = P.h;
+    P.walk += moving ? dt * 11 : 0;
+    const hop = moving ? Math.abs(Math.sin(P.walk)) * 0.22 : Math.sin(t * 2) * 0.03;
+    moku.body.position.y = hop;
+    moku.body.rotation.z = moving ? Math.sin(P.walk) * 0.08 : 0;
+    moku.tail.rotation.y = Math.sin(t * (moving ? 12 : 3)) * (moving ? 0.35 : 0.12);
+    moku.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (moving ? Math.abs(Math.sin(P.walk)) * 0.25 : 0); });
+  }
+  function ease(u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
+
+  let last = performance.now(), hudTimer = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = now / 1000;
+    updateLift(dt);
+    updateMoku(dt, t);
+    updateShoppers(dt, t);
+    for (const a of anim) a(t);
+    // the King Moku balloon drifts around the atrium
+    balloon.position.set(Math.sin(t * 0.07) * 14, 17 + Math.sin(t * 0.11) * 6, 9 + Math.sin(t * 0.13) * 1.5);
+    balloon.rotation.y = Math.sin(t * 0.2) * 0.5;
+    balloon.rotation.z = Math.sin(t * 0.6) * 0.05;
+
+    if (mode === 'home') {
+      const p = homePose(t); camPos.copy(p.pos); camLook.copy(p.look);
+    } else if (mode === 'toPlay' || mode === 'toHome') {
+      flyT = Math.min(1, flyT + dt / 1.3);
+      const to = mode === 'toPlay' ? playPose() : homePose(t);
+      const u = ease(flyT);
+      camPos.lerpVectors(flyFrom.pos, to.pos, u);
+      // arc a little so the camera swoops into the floor
+      camPos.z += Math.sin(u * Math.PI) * 6;
+      camLook.lerpVectors(flyFrom.look, to.look, u);
+      if (flyT >= 1) mode = mode === 'toPlay' ? 'play' : 'home';
+    } else {
+      const p = playPose();
+      const k = Math.min(1, dt * 7);
+      camPos.lerp(p.pos, k); camLook.lerp(p.look, Math.min(1, dt * 10));
+    }
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    hudTimer -= dt;
+    if (mode !== 'home' && hudTimer <= 0) { hudTimer = 0.15; updateHUD(false); }
+    renderer.render(scene, camera);
+  }
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w / h < 1 ? 60 : 46;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  resize();
+  const hp = homePose(0); camPos.copy(hp.pos); camLook.copy(hp.look);
+  requestAnimationFrame((n) => { last = n; frame(n); setTimeout(() => { fadeEl.style.opacity = '0'; }, 120); });
+})();
+</script>
+</body>
+</html>
