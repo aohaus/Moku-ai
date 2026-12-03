@@ -74,6 +74,15 @@ function pageList() {
   // Special Events (hub.html EVENTS, SPEC.md §15): { name: '…', gameId: 'event-…' }
   const ev = /\{\s*name:\s*'[^']*',\s*gameId:\s*'(event-[a-z0-9-]+)'/g;
   while ((m = ev.exec(hub))) if (!ids.includes(m[1])) ids.push(m[1]);
+  // 3D pages that are not on the hub yet (e.g. moku-mall-3d.html, opened from
+  // another game): any top-level page that loads a LOCAL_LIBS library.
+  for (const f of fs.readdirSync(ROOT).sort()) {
+    const id = f.replace(/\.html$/, '');
+    if (id === f || ids.includes(id) || id === 'index' || id === 'hub' || id === 'admin') continue;
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const urls = src.match(/https:\/\/cdnjs\.cloudflare\.com\/[^"'\s]+/g) || [];
+    if (urls.some((u) => LOCAL_LIBS.some((lib) => lib.url.test(u)))) ids.push(id);
+  }
   return ['index', 'hub'].concat(ids).filter((id) => fs.existsSync(path.join(ROOT, id + '.html')));
 }
 
