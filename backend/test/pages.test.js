@@ -79,3 +79,19 @@ test("pages: every NEW title in the hub CATALOG has arrived or opensAt", () => {
   }
   assert.deepEqual(missing, []);
 });
+
+// The series used to live at aohaus.github.io/Moku/. Links there land on the
+// old copy (Angry Mokumoku's all-clear share text pointed there, 2026-12-03).
+// Share the public address instead (SPEC.md §11 Share Moku Series).
+test("pages: no link goes back to the old aohaus.github.io/Moku/ site", () => {
+  const wrong = [];
+  const files = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))
+    .concat(fs.readdirSync(path.join(ROOT, "shared")).filter((f) => f.endsWith(".js")).map((f) => "shared/" + f));
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(ROOT, file), "utf8");
+    text.split("\n").forEach((line, i) => {
+      if (/github\.io\/Moku(\/|["'`])/i.test(line)) wrong.push(`${file}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(wrong, []);
+});
