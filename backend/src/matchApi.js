@@ -3,6 +3,7 @@ const { json } = require("./response");
 const { err, parseBody, tagOf, makeAuthenticate, findOpponent } = require("./playCommon");
 const MokuChessRules = require("./vendor/moku-chess-rules");
 const { createSettings } = require("./settings");
+const Alley = require("./alley");
 
 // Online matches between two logged-in players (see API_SPEC.md "Matches").
 // First game: Moku Chess, played like letter chess — no clock; each player
@@ -118,6 +119,8 @@ function createMatchApi(store, config) {
   }
 
   const authenticate = makeAuthenticate(store, authSecret, now);
+  // Moku Alley's CPU friends can be picked (while the admin has them on).
+  const alley = async (tag) => ((await settings.get())["alley.enabled"] && Alley.byTag(tag) ? Alley.asUser(Alley.byTag(tag)) : null);
 
   function stamp(match) {
     const t = now();
@@ -129,10 +132,43 @@ function createMatchApi(store, config) {
     return (await store.listPlayerMatches(uid)).filter((r) => r.status === "active").length;
   }
 
+  // A Moku Alley friend's turn: once their move is due (alley.chessMoveSeconds
+  // after the last move) and they have been around since then, they move.
+  // Made when someone reads the game; returns the match as it is now.
+  async function alleyTurn(match) {
+    if (match.status !== "active") return match;
+    const bot = Alley.byUid(match[match.turn === "w" ? "white" : "black"].uid);
+    if (!bot) return match;
+    const cfg = await settings.get();
+    const due = (Date.parse(match.updatedAt) || 0) + Alley.chessDelayMs(match, cfg);
+    if (Alley.firstPresentAt(bot, due, now(), cfg) === null) return match;
+    const uci = Alley.chessMove(match.moves, cfg["alley.chessLevel"]);
+    const next = uci && GAMES[match.game].replay(match.moves.concat(uci));
+    if (!next) return match;
+    const updated = {
+      ...match,
+      moves: match.moves.concat(uci),
+      fen: next.fen,
+      turn: next.turn,
+      version: match.version + 1,
+      status: next.result ? "finished" : "active",
+      result: next.result,
+      endReason: next.endReason,
+    };
+    stamp(updated);
+    try {
+      await store.saveMatch(updated, match.version, indexItems(updated));
+    } catch (e) {
+      if (e.code !== "conflict") throw e;
+      return (await store.getMatch(match.id)) || match;   // another read made the move first
+    }
+    return updated;
+  }
+
   async function createMatch(user, body) {
     const game = body.game;
     if (!GAMES[game]) return err(400, "invalid_game", "This game can't be played online yet.");
-    const found = await findOpponent(store, user, body.opponentTag);
+    const found = await findOpponent(store, user, body.opponentTag, { alley });
     if (found.error) return found.error;
     const opponent = found.opponent;
     const color = body.color === undefined ? "random" : body.color;
@@ -140,7 +176,7 @@ function createMatchApi(store, config) {
     if ((await activeCount(user.uid)) >= MAX_ACTIVE_MATCHES) {
       return err(409, "too_many_matches", "Finish a game before starting a new one.");
     }
-    if ((await activeCount(opponent.uid)) >= MAX_ACTIVE_MATCHES) {
+    if (!opponent.alley && (await activeCount(opponent.uid)) >= MAX_ACTIVE_MATCHES) {
       return err(409, "opponent_busy", "Your friend has too many games going.");
     }
 
@@ -166,7 +202,16 @@ function createMatchApi(store, config) {
   }
 
   async function listMatches(user) {
-    const rows = (await store.listPlayerMatches(user.uid)).map(listView);
+    let raw = await store.listPlayerMatches(user.uid);
+    // A Moku Alley friend may have moved since: catch those games up first.
+    let moved = false;
+    for (const r of raw) {
+      if (r.status !== "active" || r.turn === r.you || !Alley.byTag(r.opponent && r.opponent.tag)) continue;
+      const match = await store.getMatch(r.matchId);
+      if (match && (await alleyTurn(match)) !== match) moved = true;
+    }
+    if (moved) raw = await store.listPlayerMatches(user.uid);
+    const rows = raw.map(listView);
     // Your turn, but the friend moved long ago (admin setting matches.inviteHours,
     // 24 by default): the hub stops listing it under Invites. The game itself
     // stays and can still be played from Moku Chess.
@@ -190,8 +235,9 @@ function createMatchApi(store, config) {
   }
 
   async function getMatch(user, id, query) {
-    const match = await loadOwnMatch(user, id);
-    if (!match) return err(404, "match_not_found", "This game is gone.");
+    const found = await loadOwnMatch(user, id);
+    if (!found) return err(404, "match_not_found", "This game is gone.");
+    const match = await alleyTurn(found);
     // Polling: nothing new since the version the page already has → a tiny reply.
     const since = query && query.v !== undefined ? Number(query.v) : NaN;
     if (Number.isInteger(since) && since === match.version) {

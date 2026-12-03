@@ -4,6 +4,7 @@ const token = require("./token");
 const MokuOntology = require("./vendor/moku-ontology");
 const { hashPin, verifyPin, burnPinCheck, isWeakPin } = require("./pin");
 const settings = require("./settings");
+const Alley = require("./alley");
 
 // Accounts + cloud save for Moku Series (see API_SPEC.md "Accounts").
 // The routing/validation here is storage-agnostic: `store` is either
@@ -244,6 +245,7 @@ function createAccountApi(store, config) {
   if (!authSecret || authSecret.length < 32) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
+  const gameSettings = settings.createSettings(store, { now });
 
   // Resolves the bearer token to the current user record, or null.
   // The `tv` (token version) check makes a PIN change log out other devices.
@@ -303,6 +305,9 @@ function createAccountApi(store, config) {
       you: u.uid === me.uid,
       card: u.card || null,
     }));
+    // Moku Alley's CPU friends (alley.js), while the admin has them on.
+    const cfg = await gameSettings.get();
+    if (cfg["alley.enabled"]) for (const bot of Alley.BOTS) players.push(Alley.playerView(bot, t, cfg));
     players.sort((a, b) => (b.lastSeenAt || "").localeCompare(a.lastSeenAt || ""));
     return json(200, { players, onlineWindowSec: ONLINE_WINDOW_MS / 1000 });
   }

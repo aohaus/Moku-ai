@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const { json } = require("./response");
 const { err, parseBody, makeAuthenticate, findOpponent } = require("./playCommon");
 const { createSettings } = require("./settings");
+const Alley = require("./alley");
 
 // "Same puzzle" challenges between two logged-in players (API_SPEC.md
 // "Challenges"). The server deals one puzzle (a seed the game turns into its
@@ -101,6 +102,8 @@ function createChallengeApi(store, config) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
   const authenticate = makeAuthenticate(store, authSecret, now);
+  // Moku Alley's CPU friends can be picked (while the admin has them on).
+  const alley = async (tag) => ((await settings.get())["alley.enabled"] && Alley.byTag(tag) ? Alley.asUser(Alley.byTag(tag)) : null);
 
   function stamp(ch) {
     const t = now();
@@ -125,6 +128,36 @@ function createChallengeApi(store, config) {
     return ch;
   }
 
+  // A Moku Alley friend crosses the bridge once it is due (alley.bridgeMinutes
+  // after the challenge) if they were around since then and before it ran out.
+  // Made when someone reads the challenge; returns it as it is now.
+  async function alleyPlay(ch) {
+    if (ch.status !== "open") return ch;
+    const side = ["from", "to"].find((s) => Alley.byUid(ch[s].uid) && !ch.results[s]);
+    if (!side) return ch;
+    const bot = Alley.byUid(ch[side].uid);
+    const cfg = await settings.get();
+    const due = (Date.parse(ch.createdAt) || 0) + Alley.bridgeDelayMs(ch, cfg);
+    const runsOut = (Date.parse(ch.updatedAt) || 0) + cfg["challenges.expiryMinutes"] * 60 * 1000 - 1;
+    if (Alley.firstPresentAt(bot, due, Math.min(now(), runsOut), cfg) === null) return ch;
+    const them = side === "from" ? "to" : "from";
+    const updated = { ...ch, results: { ...ch.results, [side]: Alley.bridgeResult(ch, bot) }, version: ch.version + 1 };
+    delete updated.expiresAt;
+    if (updated.results[them]) {
+      const c = GAMES[ch.game].compare(updated.results.from, updated.results.to);
+      updated.status = "done";
+      updated.winner = c < 0 ? "from" : c > 0 ? "to" : "tie";
+    }
+    stamp(updated);
+    try {
+      await store.saveChallenge(updated, ch.version, indexItems(updated));
+    } catch (e) {
+      if (e.code !== "conflict") throw e;
+      return (await store.getChallenge(ch.id)) || ch;   // the other result landed first: read it again next time
+    }
+    return updated;
+  }
+
   async function openCount(uid) {
     const rows = await store.listPlayerChallenges(uid);
     for (const r of rows) await markExpiry(r);
@@ -136,7 +169,7 @@ function createChallengeApi(store, config) {
     if (!ch || !sideOf(ch, user.uid)) return null;
     // TTL deletes can lag a day or two; an expired challenge is gone.
     if (ch.ttl && ch.ttl <= Math.floor(now() / 1000)) return null;
-    return markExpiry(ch);
+    return markExpiry(await alleyPlay(ch));
   }
 
   async function create(user, body) {
@@ -144,13 +177,13 @@ function createChallengeApi(store, config) {
     if (!game) return err(400, "invalid_game", "This game can't be played as a challenge yet.");
     const params = game.params(body);
     if (!params) return err(400, "invalid_params", "That level isn't allowed.");
-    const found = await findOpponent(store, user, body.opponentTag);
+    const found = await findOpponent(store, user, body.opponentTag, { alley });
     if (found.error) return found.error;
     const opponent = found.opponent;
     if ((await openCount(user.uid)) >= MAX_OPEN_CHALLENGES) {
       return err(409, "too_many_challenges", "Finish a challenge before starting a new one.");
     }
-    if ((await openCount(opponent.uid)) >= MAX_OPEN_CHALLENGES) {
+    if (!opponent.alley && (await openCount(opponent.uid)) >= MAX_OPEN_CHALLENGES) {
       return err(409, "opponent_busy", "Your friend has too many challenges going.");
     }
     const seat = (u) => ({ uid: u.uid, name: u.displayName, tag: `u${u.uid.slice(0, 5)}` });
@@ -173,6 +206,12 @@ function createChallengeApi(store, config) {
   }
 
   async function list(user) {
+    // A Moku Alley friend may have crossed since: catch those challenges up first.
+    for (const r of await store.listPlayerChallenges(user.uid)) {
+      if (r.status !== "open" || r.theyPlayed || !Alley.byTag(r.opponent && r.opponent.tag)) continue;
+      const ch = await store.getChallenge(r.challengeId);
+      if (ch) await alleyPlay(ch);
+    }
     const rows = (await store.listPlayerChallenges(user.uid)).map(({ uid, challengeId, ttl, ...row }) => ({ id: challengeId, ...row }));
     for (const r of rows) await markExpiry(r);
     // Your turn first, then waiting for the friend, then done; newest first in each.

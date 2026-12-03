@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261126b"></script>
+<script src="shared/moku-errors.js?v=20261129"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Moku Series</title>
 <!-- Icons: made by scripts/make-icons.py. Bump ?v= when they change so browsers refetch. -->
@@ -456,7 +456,6 @@ footer.page-footer {
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">⋯</button>
       <div id="settingsMenu">
         <button id="shareHubBtn" type="button">🔗 Share Moku Series</button>
-        <button id="transferBtn" type="button" data-moku-transfer>🔁 Transfer Progress</button>
         <button id="a2hsBtn" type="button">📲 Add to Home Screen</button>
       </div>
     </div>
@@ -516,9 +515,23 @@ footer.page-footer {
 
     <div class="a2hs-panel" id="a2hsAndroid" hidden>
       <h2>📲 Add to Home Screen (Android)</h2>
-      <p class="a2hs-sub">On this device, you can add it directly with the button below.</p>
-      <button id="a2hsInstallBtn" type="button">Add to Home Screen</button>
-      <p class="a2hs-note">If the button doesn't respond, choose "Add to Home Screen" from the browser menu (⋮) instead.</p>
+      <!-- Chrome がインストールを申し出た時(beforeinstallprompt)だけボタン。申し出がない時(前に入れた・断った・まだ条件を満たさない)は手順を出す -->
+      <div id="a2hsQuick" hidden>
+        <p class="a2hs-sub">Tap the button to add Moku Series to your home screen.</p>
+        <button id="a2hsInstallBtn" type="button">Add to Home Screen</button>
+      </div>
+      <div id="a2hsDone" hidden>
+        <p class="a2hs-sub">✅ Added! Look for the Moku Series icon on your home screen.</p>
+      </div>
+      <div id="a2hsManual">
+        <p class="a2hs-sub">In Chrome, do these 3 steps:</p>
+        <ol class="a2hs-steps">
+          <li><span class="a2hs-icon">⋮</span><span class="a2hs-step-text">Tap the <strong>menu (⋮)</strong> at the top right</span></li>
+          <li><span class="a2hs-icon">➕</span><span class="a2hs-step-text">Tap <strong>"Add to Home screen"</strong> (or <strong>"Install app"</strong>)</span></li>
+          <li><span class="a2hs-icon">✅</span><span class="a2hs-step-text">Tap <strong>"Install"</strong> (or <strong>"Add"</strong>) to finish</span></li>
+        </ol>
+        <p class="a2hs-note">Already added? If the menu says "Open app", Moku Series is already on your phone. Check your home screen or your app list.</p>
+      </div>
     </div>
 
     <div class="a2hs-panel" id="a2hsDesktop" hidden>
@@ -667,10 +680,24 @@ footer.page-footer {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS "desktop" UA
   var isAndroid = /Android/.test(ua);
 
-  var deferredPrompt = null;
+  var deferredPrompt = null, installed = false;
+  var quickBox = document.getElementById('a2hsQuick');
+  var manualBox = document.getElementById('a2hsManual');
+  var doneBox = document.getElementById('a2hsDone');
+  // Android のパネル: Chrome が申し出ていればボタン、そうでなければ ⋮ メニューからの手順(以前はボタンが何もしなかった)
+  function renderAndroid() {
+    doneBox.hidden = !installed;
+    quickBox.hidden = installed || !deferredPrompt;
+    manualBox.hidden = installed || !!deferredPrompt;
+  }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
+    renderAndroid();
+  });
+  window.addEventListener('appinstalled', function () {
+    installed = true; deferredPrompt = null;
+    renderAndroid();
   });
 
   function showPanel() {
@@ -679,6 +706,7 @@ footer.page-footer {
       panelIOS.hidden = false;
     } else if (isAndroid) {
       panelAndroid.hidden = false;
+      renderAndroid();
     } else {
       panelDesktop.hidden = false;
     }
@@ -703,14 +731,20 @@ footer.page-footer {
   });
 
   installBtn.addEventListener('click', function () {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+    if (!deferredPrompt) { renderAndroid(); return; }
+    var p = deferredPrompt;
+    p.prompt();
+    p.userChoice.then(function (choice) {
+      if (choice && choice.outcome === 'accepted') installed = true;
+    }).catch(function () {}).then(function () {
+      deferredPrompt = null;   // 1回しか使えない。断った時は手順を出す
+      renderAndroid();
+    });
   });
 })();
 
 (function () {
-  // Share the hub link: the share sheet (LINE, AirDrop…) where there is one,
+  // Share the Moku Series link (dechatgpt.com/Moku-ai/): the share sheet (LINE, AirDrop…) where there is one,
   // otherwise copy it to the clipboard.
   var shareBtn = document.getElementById('shareHubBtn');
   var shareToast = document.getElementById('shareToast');
@@ -729,13 +763,9 @@ footer.page-footer {
     }, 2600);
   }
 
-  function getHubShareUrl() {
-    try {
-      return new URL('hub.html', window.location.href).href;
-    } catch (e) {
-      return window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/hub.html');
-    }
-  }
+  // 保護者と決めた公開アドレス(hub.html の Share Moku Series とそろえる)
+  function getHubShareUrl() { return 'https://dechatgpt.com/Moku-ai/'; }
+
 
   function copyTextFallback(text) {
     var textArea = document.createElement('textarea');
@@ -759,12 +789,12 @@ footer.page-footer {
   function copyLink(hubUrl) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(hubUrl).then(function () {
-        showShareFeedback('Moku Series hub link copied!');
+        showShareFeedback('Moku Series link copied!');
       }).catch(function () {
-        showShareFeedback(copyTextFallback(hubUrl) ? 'Moku Series hub link copied!' : 'Hub link: ' + hubUrl);
+        showShareFeedback(copyTextFallback(hubUrl) ? 'Moku Series link copied!' : 'Link: ' + hubUrl);
       });
     } else {
-      showShareFeedback(copyTextFallback(hubUrl) ? 'Moku Series hub link copied!' : 'Hub link: ' + hubUrl);
+      showShareFeedback(copyTextFallback(hubUrl) ? 'Moku Series link copied!' : 'Link: ' + hubUrl);
     }
   }
 
@@ -780,9 +810,8 @@ footer.page-footer {
   });
 })();
 </script>
-<script src="shared/moku-account.js?v=20261126b"></script>
-<script src="shared/moku-transfer.js?v=20261126b"></script>
-<script src="shared/moku-moint.js?v=20261126b" data-mode="none"></script>
+<script src="shared/moku-account.js?v=20261129"></script>
+<script src="shared/moku-moint.js?v=20261129" data-mode="none"></script>
 <script>
 (function () {
   // Guest vs. logged-in layout. Logged in, the page greets the player with

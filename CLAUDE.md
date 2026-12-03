@@ -41,12 +41,15 @@
 | Moku Word Riddles | `moku-word-riddles.html` | 英語のレバス・パズル(問題は `data/riddles-db.md` に Markdown で追記するだけ)+早押しの Riddle Race |
 | Moku Dropper | `moku-dropper.html` | 3Dドロッパー(大きな木の幹の中を落ちてポータルへ。ライバルとレース) |
 | Moku Mall | `moku-mall.html` | モール経営+泥棒退治(店を開いて稼ぎ、ATM をねらう泥棒をつかまえる。4つのモール) |
+| Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。第1段階「さわれるモール」、ハブ未公開) |
 | Mokuball | `mokuball.html` | サッカー/ピンボール風(ハブ未公開) |
+| Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters を勝ち進む。戦術の振り返りと Tactics Book。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
 | Where's Moku? | `wheres-moku.html` | 東南アジアの地図クイズ(Moku からの絵はがきの手がかりで国を当てる+2つの国を比べる Twin or Not?+秘密の国を説明する Be the Guide。ハブの新しい棚「Live in ASIA」の第1弾) |
 | Moku Money Market | `moku-money-market.html` | 東南アジア 8 か国の屋台で、その国のお金で買い物(合計・払う・おつり)+自分のお金でだいたいいくら? の Price Check。Live in ASIA の第2弾 |
 | Fact or Fib? Asia | `moku-fact-or-fib.html` | 東南アジア 11 か国の「うそみたいな本当の話」と「本当っぽいうそ」を見分ける(1人の Quiz+1台を回す Party+Fact Book)。Live in ASIA の第3弾 |
 | Moku Night Jungle | `moku-night-jungle.html` | 夜の熱帯雨林を懐中電灯で照らし、手がかりと鳴き声で本当にいる生き物を探す(Night Walk+図鑑 Junglepedia)。Live in ASIA の第4弾 |
 | Moku Festival Lights | `moku-festival-lights.html` | 東南アジアのお祭りの飾り12種(バティック・コーラム・ホイアンのランタン・クラトン・パロル・月餅・ワウ・クトゥパ・コムローイ・パダウ・水祭りの舟・タイス)を指でなぞって色を選んで作る+できた飾りが集まる Festival Night。Live in ASIA の第5弾 |
+| Moku Kata-Kata | `moku-kata.html` | 絵を見てマレーシアのマレー語の4択から選ぶ単語クイズ(200 語・12 のテーマ+Word Book)。Live in ASIA の第6弾 |
 | Sir CEO Moku | `ceo-moku.html` | 社長の Moku と会話する部屋(CEO's Pick のボーナス・Pop Quiz・ゲームのアイデア相談・おしゃべり。ハブの左の端からひょっこり出てくる) |
 
 **Special Events**(2026-11-13〜): Moku とは関係ないが家族のイベントに合わせて作る特別アプリ。ハブの「⭐ Special Events」(`hub.html` の `EVENTS`)から開く。Moku のゲームではないので上の表・`CATALOG`・Achievements・Moint には入れない。保護者が頼んだ時は、見た目(暗い配色など)とことば(日英の切り替え)を §4 の例外にしてよい。足し方は SPEC.md §15。第1弾は `event-japan-brazil.html`(2026-11-14 の日本 vs ブラジルの選手ガイド+横持ちのミニサッカー)。第2弾は `event-japan-paraguay.html`(2026-11-17 の日本 vs パラグアイ。ブラジル戦と同じ作り)。
@@ -58,6 +61,7 @@
 - **Moku City**: 「ただビルを建てるだけだと普通のシムシティと同じ」という子どもの意見から、**緑(自然)を一定割合残さないと市民の幸福度が下がる**ルールを入れた。環境教育とゲーム性の両立がテーマ。
 - **Moku Dropper**: 子どもが別の Claude で作った「Moku Dropper 3D」(マイクラのドロッパー風、青い壁の縦穴)が元。ラウンド構成・障害物のおやつ・「ぶつかったら上からやり直し」・紫のポータルは子どもの設計なので変えない。舞台だけ The Hollow の大きな木の幹の中にして、シリーズの世界観とつないだ。2026-10-31 に遊んでみた声で、CPU を弱く・遅く、各フロアの穴を2つに、レースの相手を2人に、星をやめて 1st / 2nd / 3rd の順位だけにした(SPEC.md §13)。
 - **Moku Mall**: 子どもが別の Claude で作った「Moku Mall Tycoon」(v0.11)を 2026-11-08 に取り込んだ。**以後はこのリポジトリの Claude Code で開発する**(子どもの Claude では続けない)。10 の店・4 つのモール・泥棒とスーパー泥棒・警備員・Superpower・Check・悪いお客さん・調整済みの数値は子どもの設計なので変えない。取り込み時に保護者と決めたこと: 名前から参考にしたゲーム名(Tycoon)を外す/実在のモール名を架空の名前に(豪華な順に Moku Sunshine Resort Mall > Moku's Garden Mall > Moku's 1st Mall。Sunset Plaza はそのまま。背景も名前に合わせて海辺のリゾートと花の庭に描き直した)/固定の名前の Leaderboard と Ranked Mode を外す/横向き専用/Moint は泥棒 30・スーパー泥棒 50・モールの初クリア 100〜500(SPEC.md §13)。泥棒の設定は残し、文言だけやわらかくした。
+- **Moku Mall 3D**(2026-11-29〜、`moku-mall-3d.html`): Moku Mall とは別のゲーム。子どもたちの下書き2枚が元: ホーム画面 = 4階建てのモールの断面図(右の端にエレベーター)、プレイ画面 = 通路を Moku の後ろから見る 3D(片側にお店と縦の看板、吹き抜けに王冠の丸いもの = King Moku の風船、突き当たりに Lift)。**お店の名前と階の並びは子どもの設計なので変えない**(4F Moku India / Sushi Mokuro、3F 大あたり! Ticket(画面は英語なので Ōatari! Tickets)/ Hootflix / Moku Ramen / Tech Nest、2F Bomb Battle、1F Game / WC / Pets)。店の名前と並びは1枚目(断面図)が正。2枚目は見た目のイメージの下書きで、店の名前や並びは正確ではない(2026-11-29、保護者)。下書きの空いている所に Food Court / ATM Corner(下書きの泥棒の絵の場所)/ Woodland Books / Rest Area / Info Desk を足した(保護者 OK)。**お客さんは最初はちらほら、繁盛に応じて増える**(保護者と決定。第1段階は3羽、②でお店の数・売り上げに合わせて増やす。`shopperCount()`)。作る順番(保護者と決定): ①さわれるモール(歩く・エレベーター・お店をのぞく。v0.1.0)→ ②お店を開いて稼ぐ+泥棒がエレベーターで逃げる追いかけっこ → ③WC(足りないとお客さんが帰る)・Pets・くじ(本物のお金や Moint は賭けない)・Bomb Battle の決まり → ④ハブに公開。セーブは本家と別(`moku:moku-mall-3d:*`)。
 - **Angry Moku Battle Royal の Classic Mode**(2026-11-08): エンハンスの前に、今の版(v1.2.0)を `angry-moku-battle-royal-classic.html` に凍結して、いつでも遊べるように残した。**Classic のゲームの中身は直さない**(エラーの修正と共通スクリプトの `?v=` 上げは除く)。セーブ(`moku:save`)とランキングは本編と共有なので、本編でセーブの形を変える時は Classic でも読める形にするか、本編だけ新しいキーにする。
 - **Angry Moku Battle Royal の 3D**(2026-11-08、v2.0.0): 子どもたちのホワイトボードのスケッチから。Moku の後ろから見るカメラ・左上の MAP(押すと大きい地図)と時計・左下のジョイスティック・右下の技ボタン・右側の CPU の顔(矢印で「Moku から見てどっちにいるか」、自分を狙っていたら 👀、戦っている最中は ⚔️)・迷路のような生け垣のある地図と四隅のスタート(自分は S)は子どもの設計なので変えない。技・ダメージ・装備・コイン・レベル・Spin の決まりとセーブは 2D の時のまま。
   - v2.1.0(2026-11-08): **自分の Moku は Moku Bridge / Flying Moku のぬいぐるみの Moku**(ベージュの体・緑の3枚葉のしっぽ。Moku Closet の帽子も載せる。装備は 服=肩のケープ、帽子=ハチマキ、翼=色と大きさ、武器=手に持つ、お守り=足元の輪)。CPU は前のフクロウのまま。**タイトルとホームを1つのスタート画面に**して、3D のフィールドをななめ上からゆっくり回って見渡す背景の上に Start / Customize / Spin / 🏆 Leaderboard(ハブの Achievements = 共通のリーダーボード)/ 🕰 Classic Mode。ゲーム内の Ranks 画面はなくした(スコアは Classic の Ranks のために今までどおり送る)。Customize はカメラが自分の Moku に寄って、レア度で色分けしたカード。Spin は当たりやすさどおりの大きさに分けたルーレット。
@@ -70,6 +74,8 @@
 - **Live in ASIA / Where's Moku?**(2026-11-18〜): 「東南アジアを事実に基づいて楽しく知る」ゲームを5本そろえる新しい棚(`hub.html` の `SHELVES` の一番下)。保護者と出した5つの案(Where's Moku? / 夜のジャングル探検 / 市場のおかいもの / ほんと?うそ? / お祭りのもよう作り)から、Where's Moku? から始めた。**ゲームを通じた目標(保護者が決めた)**: ①国を覚える ②外から見える情報(場所・大きさ・人の数・ことば・お金・車の走る側・島か大陸か・国旗・食べ物・名所)から国どうしのちがいと似ているところをつかむ ③友達に説明できるようになる。3つのモード(Postcards / Twin or Not? / Be the Guide)はこの3つに1つずつ対応しているので、モードを変える時はどの目標のためかを残す。事実のデータ(`COUNTRIES`)は数字をおおよそにして「about」を付け、手がかりの文にはその国の名前を入れない。争いのある海の名前・宗教・政治は手がかりにしない。
   - 第2弾 **Moku Money Market**(2026-11-19、保護者が「次は Moku Money Market」と決定): 同じ3つの目標を、お金で(①その国のお金の名前・記号・書き方 ②同じ物の値段を自分のお金に直してくらべる ③「10.000₫ ≈ RM1.6」のような目安を説明する)。My money は RM / ¥ / US$ を選べる(初期値は家族が住むマレーシアの RM)。値段と為替は 2025 年ごろのおおよそで、画面にも「本当のレートは毎日かわる」。お札は色と数字だけで描き、本物のデザインはまねない。**値切り(Haggle)は文化の説明がむずかしいので入れていない**(入れるなら、値切ってよい場所・よくない場所を事実で分けてから)。2026-11-19 に保護者の依頼でブルネイとカンボジアを足した(8 か国)。
   - 2026-11-19 に保護者が残りの順番を決めた: ③ **Fact or Fib? Asia**(`moku-fact-or-fib.html`)→ ④ Moku Night Jungle(夜のジャングル探検)→ ⑤ Moku Festival Lights(お祭りのもよう作り)。Fact or Fib のうそ(Fib)は「まちがいがはっきりしている話」だけにし、必ず「本当は…」を付ける(言い方しだいで本当にもなる話は入れない)。同じ日に 5 本がそろった。Festival Lights の宗教行事(Deepavali・Christmas)は「何のお祭りか」を一言だけ、中立に書く。
+  - 第6弾 **Moku Kata-Kata**(2026-11-26、保護者の案): 家族が住むマレーシアで、9歳くらいの子が知っておくとよい言葉を、絵を見てマレー語の4択から選ぶ。最初は200語。ことばはマレーシアの言い方(インドネシア語ではない)。絵は今は絵文字で、あとから描いた絵に置きかえてよい。
+- **Moku Alley**(2026-11-29〜、SPEC.md §14): ゲームではなくシリーズ共通の仕組み。マルチプレイのゲームが増えたが、いつも相手がいるわけではないので、家族とは別に友達のような CPU を2匹足した。保護者が決めたこと: キャラクターは家族のぬいぐるみが元の **Moku Min**(白いウーパー × Moku)と **Devi Moku**(紫のコアラ × Moku)/夜から朝以外は結構よくいるが、いつもいるわけではない(それがミソ)/強さは平均的/「CPU」の印は付けない/Achievements のランキングには出さない/まず Moku Chess と Moku Bridge から(Riddle Race・Moyomoyo はあとで、Moku Wolf は入れない)。
 - **Moku Bento / Shiri of Moku**: レース・パズル・格闘のような定番ジャンルだけでなく、「日常の可愛いもの」「子どもが大笑いするもの」を入れたいという子どもたちのアイディアから誕生。高度なグラフィックより、動きの愛嬌(イージングアニメーション)を大事にする。
 - **ゲーム内は英語**: 英語学習・グローバル展開・友達への自慢を意識した方針(§4)。
 
@@ -126,12 +132,12 @@ cd backend && npm test   # アカウントAPIのテスト(AWS不要)
 
 - フレームワーク・バンドラーは導入しない。ライブラリは CDN 経由のみ。
 - `localStorage` のキーは `moku:<gameId>:<key>`。`gameId` はファイル名(拡張子なし)。このキーは自動でクラウドセーブの対象になる(SPEC.md §10)。
-- 新規タイトルを追加したら `index.html` / `hub.html` の `GAMES` 配列(stats / `progress()` / 一言サマリーの `badge()`。`badge()` は My Moku 画面(`hub.html#me`)の My Games にも出る)にも追加する。`hub.html` は表示用の `CATALOG` / `SHELVES` と `icons/games/<gameId>.svg` / `screenshots/<gameId>.jpg` も必要(SPEC.md §7)。
+- 新規タイトルを追加したら `index.html` / `hub.html` の `GAMES` 配列(stats / `progress()` / 一言サマリーの `badge()`。`badge()` は My Moku 画面(`hub.html#me`)の My Games にも出る)にも追加する。`hub.html` は表示用の `CATALOG` / `SHELVES` と `icons/games/<gameId>.svg` / `screenshots/<gameId>.jpg` も必要(SPEC.md §7)。`CATALOG` には `arrived`(公開する日)も書く。ハブの「🎉 Just Arrived!」に7日間出る。
 - ゲームページには `<script src="shared/moku-account.js" data-mode="background"></script>` を入れると、ページを閉じた時に進捗がクラウドへ保存される(SPEC.md §10)。
 - **すべてのページ**(新しいゲームも)は `<head>` の先頭(`<meta charset>` の直後)に `<script src="shared/moku-errors.js"></script>` を入れる。エラーが管理画面に届く(SPEC.md §12)。
 - **ゲームとハブはログインした人だけ**(2026-10-25〜)。新しいゲームも `moku-errors.js` の直後に `<script src="shared/moku-gate.js"></script>` を入れる。未ログインなら `index.html` のログインへ送られる(SPEC.md §10)。
 - **時間・回数・上限などの「決まりの数字」はハードコーディングしない**(2026-11-01〜)。サーバーで決める値は `backend/src/settings.js` の `SCHEMA` に初期値と範囲つきで足し、管理画面の「⚙️ 設定」から保護者が変えられるようにする(SPEC.md §12)。既存のハードコーディングは、さわる機会に順に移す。
-- 進捗の端末間の移動は2通り: ログインしてのクラウドセーブ(SPEC.md §10)と、サーバー不要の引き継ぎコード `shared/moku-transfer.js`(SPEC.md §11)。どちらも同じ同期対象キーを使う。
+- 進捗の端末間の移動はログインしてのクラウドセーブ(SPEC.md §10)だけ。サーバー不要の引き継ぎコード(`shared/moku-transfer.js`)は 2026-11-26 に廃止した(ログインしないと遊べないので使い道がない。SPEC.md §11)。
 
 ## 8. 定期コードレビュー(Semi-Auto Code Review & Health Check、2026-11-01〜)
 

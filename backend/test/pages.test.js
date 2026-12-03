@@ -43,3 +43,39 @@ test("pages: sw.js and moku-account.js use the same Offline Mode markers", () =>
     assert.ok(fs.readFileSync(path.join(ROOT, f), "utf8").includes("mokuhub:offline-mode"), `${f} reads mokuhub:offline-mode`);
   }
 });
+
+// The double-line frame around title screens (#title-frame) is hidden on every
+// game (2026-11-26, a parent asked). The Classic pages stay frozen as they were.
+test("pages: #title-frame is hidden on every game except the Classic pages", () => {
+  const shown = [];
+  for (const file of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !f.endsWith("-classic.html"))) {
+    const html = fs.readFileSync(path.join(ROOT, file), "utf8");
+    if (!html.includes('id="title-frame"')) continue;
+    if (!/#title-frame\s*\{\s*display:\s*none\s*!important;?\s*\}/.test(html)) shown.push(file);
+  }
+  assert.deepEqual(shown, []);
+});
+
+// The top-right link says "🦉 Home ▶" (2026-11-26, a parent asked; it was
+// "🦉 Moku Series ▶"). The Classic pages stay frozen as they were.
+test("pages: #hub-link says Home on every game except the Classic pages", () => {
+  const old = [];
+  for (const file of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !f.endsWith("-classic.html"))) {
+    if (fs.readFileSync(path.join(ROOT, file), "utf8").includes("Moku Series ▶")) old.push(file);
+  }
+  assert.deepEqual(old, []);
+});
+
+// "🎉 Just Arrived!" on the hub (SPEC.md §7): a new title shows there for 7 days
+// from CATALOG[].arrived (or the day of opensAt). A title that still has its NEW
+// badge must say when it arrived, or it never shows up there (2026-11-26).
+const BEFORE_ARRIVED = ["mfg", "mfr", "mw6", "mbr", "mch", "mwr", "mdp", "mml", "ceo"];
+test("pages: every NEW title in the hub CATALOG has arrived or opensAt", () => {
+  const hub = fs.readFileSync(path.join(ROOT, "hub.html"), "utf8");
+  const missing = [];
+  for (const m of hub.matchAll(/^\s{4}(\w+):\s*\{ name: [^\n]*newUntil: '(\d{4}-\d{2}-\d{2})'[^\n]*$/gm)) {
+    if (BEFORE_ARRIVED.includes(m[1])) continue; // titles from before the rule
+    if (!/\barrived: '\d{4}-\d{2}-\d{2}'|\bopensAt:/.test(m[0])) missing.push(m[1]);
+  }
+  assert.deepEqual(missing, []);
+});

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261126b"></script>
-<script src="shared/moku-gate.js?v=20261126b"></script>
+<script src="shared/moku-errors.js?v=20261129"></script>
+<script src="shared/moku-gate.js?v=20261129"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Moku Series</title>
 <!-- Icons: made by scripts/make-icons.py. Bump ?v= when they change so browsers refetch. -->
@@ -319,6 +319,11 @@ body[data-band="morning"] #starsLayer { --star-opacity: 0.15; }
   padding: 20px;
 }
 #a2hsOverlay.open { display: flex; }
+/* 🔗 Share Moku Series(⋯ メニュー)のコピーした時のお知らせ */
+#shareToast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); transform: translateX(-50%); z-index: 60;
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: #2A2E4A; color: #EDEEF6; font-size: 13.5px; font-weight: 700;
+  text-align: center; word-break: break-all; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+#shareToast[hidden] { display: none; }
 #a2hsModal {
   position: relative;
   width: min(420px, 100%);
@@ -1787,7 +1792,7 @@ html.me-open #ceoPeek { display: none; }
         <button class="icon-btn" id="settingsBtn" type="button" aria-haspopup="true" aria-expanded="false">⋯</button>
         <div id="settingsMenu">
           <button id="a2hsBtn" type="button">📲 Add to Home Screen</button>
-          <button id="transferBtn" type="button" data-moku-transfer>🔁 Transfer Progress</button>
+          <button id="shareHubBtn" type="button">🔗 Share Moku Series</button>
         </div>
       </div>
     </div>
@@ -2020,6 +2025,7 @@ html.me-open #ceoPeek { display: none; }
   </div>
 </section>
 
+<div id="shareToast" role="status" hidden></div>
 <div id="a2hsOverlay">
   <div id="a2hsModal" role="dialog" aria-modal="true" aria-labelledby="a2hsTitle">
     <button id="a2hsClose" type="button" aria-label="Close">✕</button>
@@ -2037,9 +2043,23 @@ html.me-open #ceoPeek { display: none; }
 
     <div class="a2hs-panel" id="a2hsAndroid" hidden>
       <h2>📲 Add to Home Screen (Android)</h2>
-      <p class="a2hs-sub">On this device, you can add it directly with the button below.</p>
-      <button id="a2hsInstallBtn" type="button">Add to Home Screen</button>
-      <p class="a2hs-note">If the button doesn't respond, choose "Add to Home Screen" from the browser menu (⋮) instead.</p>
+      <!-- Chrome がインストールを申し出た時(beforeinstallprompt)だけボタン。申し出がない時(前に入れた・断った・まだ条件を満たさない)は手順を出す -->
+      <div id="a2hsQuick" hidden>
+        <p class="a2hs-sub">Tap the button to add Moku Series to your home screen.</p>
+        <button id="a2hsInstallBtn" type="button">Add to Home Screen</button>
+      </div>
+      <div id="a2hsDone" hidden>
+        <p class="a2hs-sub">✅ Added! Look for the Moku Series icon on your home screen.</p>
+      </div>
+      <div id="a2hsManual">
+        <p class="a2hs-sub">In Chrome, do these 3 steps:</p>
+        <ol class="a2hs-steps">
+          <li><span class="a2hs-icon">⋮</span><span class="a2hs-step-text">Tap the <strong>menu (⋮)</strong> at the top right</span></li>
+          <li><span class="a2hs-icon">➕</span><span class="a2hs-step-text">Tap <strong>"Add to Home screen"</strong> (or <strong>"Install app"</strong>)</span></li>
+          <li><span class="a2hs-icon">✅</span><span class="a2hs-step-text">Tap <strong>"Install"</strong> (or <strong>"Add"</strong>) to finish</span></li>
+        </ol>
+        <p class="a2hs-note">Already added? If the menu says "Open app", Moku Series is already on your phone. Check your home screen or your app list.</p>
+      </div>
     </div>
 
     <div class="a2hs-panel" id="a2hsDesktop" hidden>
@@ -2205,10 +2225,24 @@ html.me-open #ceoPeek { display: none; }
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS "desktop" UA
   var isAndroid = /Android/.test(ua);
 
-  var deferredPrompt = null;
+  var deferredPrompt = null, installed = false;
+  var quickBox = document.getElementById('a2hsQuick');
+  var manualBox = document.getElementById('a2hsManual');
+  var doneBox = document.getElementById('a2hsDone');
+  // Android のパネル: Chrome が申し出ていればボタン、そうでなければ ⋮ メニューからの手順(以前はボタンが何もしなかった)
+  function renderAndroid() {
+    doneBox.hidden = !installed;
+    quickBox.hidden = installed || !deferredPrompt;
+    manualBox.hidden = installed || !!deferredPrompt;
+  }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
+    renderAndroid();
+  });
+  window.addEventListener('appinstalled', function () {
+    installed = true; deferredPrompt = null;
+    renderAndroid();
   });
 
   function showPanel() {
@@ -2217,6 +2251,7 @@ html.me-open #ceoPeek { display: none; }
       panelIOS.hidden = false;
     } else if (isAndroid) {
       panelAndroid.hidden = false;
+      renderAndroid();
     } else {
       panelDesktop.hidden = false;
     }
@@ -2241,9 +2276,15 @@ html.me-open #ceoPeek { display: none; }
   });
 
   installBtn.addEventListener('click', function () {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
+    if (!deferredPrompt) { renderAndroid(); return; }
+    var p = deferredPrompt;
+    p.prompt();
+    p.userChoice.then(function (choice) {
+      if (choice && choice.outcome === 'accepted') installed = true;
+    }).catch(function () {}).then(function () {
+      deferredPrompt = null;   // 1回しか使えない。断った時は手順を出す
+      renderAndroid();
+    });
   });
 })();
 
@@ -2309,6 +2350,18 @@ html.me-open #ceoPeek { display: none; }
   function mnjFound() {
     var p = readJSON('moku:moku-night-jungle:progress'), f = p && p.found;
     return f && typeof f === 'object' ? Math.min(MNJ_TOTAL, Object.keys(f).filter(function (k) { return f[k] > 0; }).length) : 0;
+  }
+  // Moku Badminton: 勝った大会の数(moku-badminton.html の STAGES = 4 大会。beaten は相手ペアのキー → 勝った回数)
+  var MBD_CUPS = 4;
+  function mbdCups() {
+    var p = readJSON('moku:moku-badminton:progress'), b = p && p.beaten;
+    return b && typeof b === 'object' ? Math.min(MBD_CUPS, Object.keys(b).filter(function (k) { return b[k] > 0; }).length) : 0;
+  }
+  // Moku Kata-Kata: 覚えた語(一度でも正解した語)の数(moku-kata.html の WORDS の数と合わせる)
+  var MKK_TOTAL = 200;
+  function mkkLearned() {
+    var p = readJSON('moku:moku-kata:progress'), w = p && p.words;
+    return w && typeof w === 'object' ? Math.min(MKK_TOTAL, Object.keys(w).filter(function (k) { return w[k] && w[k].r > 0; }).length) : 0;
   }
   // Moku Festival Lights: 飾りごとのいちばん良い ⭐ の合計(6 つ × 3 = 18)
   function mflStars() {
@@ -3083,6 +3136,56 @@ html.me-open #ceoPeek { display: none; }
       }
     },
     {
+      name: 'Moku Badminton',
+      card: 'mbd',
+      gameId: 'moku-badminton',
+      // 完了 = 4 つの大会(Moku Malaysia / Singapore / Thailand / Indonesia Masters)に全部勝った
+      isCompleted: function () {
+        if (isExplicitlyMarked('completed', 'mbd')) return true;
+        return mbdCups() >= MBD_CUPS;
+      },
+      isPlayed: function () {
+        if (isExplicitlyMarked('played', 'mbd')) return true;
+        var p = readJSON('moku:moku-badminton:progress');
+        return Boolean(p && p.played > 0);
+      },
+      progress: function () {
+        if (this.isCompleted()) return 1;
+        return Math.min(1, mbdCups() / MBD_CUPS);
+      },
+      badge: function () {
+        var p = readJSON('moku:moku-badminton:progress');
+        if (!p || !this.isPlayed()) return null;
+        var line = '🏆 ' + mbdCups() + ' / ' + MBD_CUPS + ' Masters';
+        return p.bestRally ? line + ' · Longest rally ' + p.bestRally : line;
+      }
+    },
+    {
+      name: 'Moku Kata-Kata',
+      card: 'mkk',
+      gameId: 'moku-kata',
+      // 完了 = 200 語を全部覚えた(一度でも正解した)
+      isCompleted: function () {
+        if (isExplicitlyMarked('completed', 'mkk')) return true;
+        return mkkLearned() >= MKK_TOTAL;
+      },
+      isPlayed: function () {
+        if (isExplicitlyMarked('played', 'mkk')) return true;
+        var p = readJSON('moku:moku-kata:progress');
+        return Boolean(p && p.played > 0);
+      },
+      progress: function () {
+        if (this.isCompleted()) return 1;
+        return Math.min(1, mkkLearned() / MKK_TOTAL);
+      },
+      badge: function () {
+        var p = readJSON('moku:moku-kata:progress');
+        if (!p || !this.isPlayed()) return null;
+        var line = '📗 ' + mkkLearned() + ' / ' + MKK_TOTAL + ' words';
+        return p.best ? line + ' · 🎯 Best ' + p.best + '/10' : line;
+      }
+    },
+    {
       name: 'Sir CEO Moku',
       card: 'ceo',
       gameId: 'ceo-moku',
@@ -3169,6 +3272,8 @@ html.me-open #ceoPeek { display: none; }
     mff: { title: 'Facts Found', read: mffKnown, fmt: function (n) { return n + ' / ' + MFF_TOTAL + ' 📚'; } },
     mnj: { title: 'Critters Found', read: mnjFound, fmt: function (n) { return n + ' / ' + MNJ_TOTAL + ' 🔦'; } },
     mfl: { title: 'Festival Stars', read: mflStars, fmt: function (n) { return n + ' / 36 ⭐'; } },
+    mbd: { title: 'Longest Rally', read: function () { var p = readJSON('moku:moku-badminton:progress'); return p && p.bestRally; }, fmt: function (n) { return n + ' shots 🏸'; } },
+    mkk: { title: 'Words Learned', read: mkkLearned, fmt: function (n) { return n + ' / ' + MKK_TOTAL + ' 📗'; } },
     ceo: { title: 'Pop Quizzes Solved', read: function () { var m = readJSON('moku:ceo-moku:memory'); return m && m.quiz && m.quiz.wins; }, fmt: function (n) { return n + ' 🧩'; } }
   };
   function myRecords() {
@@ -3213,6 +3318,7 @@ html.me-open #ceoPeek { display: none; }
   // games can be merged early and go live together. Preview (*.pages.dev), localhost and file:
   // show them right away. Each game page has the same time in its own OPENS_AT — keep both in sync.
   var RELEASE_ASIA = '2026-11-21T16:00:00+08:00'; // Live in ASIA の5本の一斉公開(マレーシア時間)
+  var RELEASE_BADMINTON = '2026-11-27T16:00:00+08:00'; // Moku Badminton の公開(マレーシア時間、保護者の依頼)
   var CATALOG = {
     am:  { name: 'Angry Mokumoku', gameId: 'angry-mokumoku', genre: 'Slingshot Action', cta: 'Play', hi: '#4CBE55', lo: '#1A5020',
            tag: 'Fling Moku. Topple the fort.',
@@ -3298,26 +3404,34 @@ html.me-open #ceoPeek { display: none; }
            tag: 'Build it. Guard it. Grow it!',
            desc: 'Open shops to earn coins, hire guards, and run around as Moku to stop robbers at the ATMs. Fill all 10 stores to unlock the next mall. Made by one of our young game designers!',
            moint: { cap: true, how: 'Catch a robber: +30. Catch a Super Robber: +50. Fill every store in a mall for the first time: +100 to +500.' } },
-    wm:  { name: "Where's Moku?", gameId: 'wheres-moku', genre: 'Map Quiz · Southeast Asia', cta: 'Travel', hi: '#E85C9A', lo: '#7A2050', newUntil: '2026-12-09', opensAt: RELEASE_ASIA,
+    wm:  { name: "Where's Moku?", gameId: 'wheres-moku', genre: 'Map Quiz · Southeast Asia', cta: 'Travel', hi: '#E85C9A', lo: '#7A2050', newUntil: '2026-12-09', opensAt: RELEASE_ASIA, arriveUntil: '2026-12-05',
            tag: 'Moku is traveling. Find him!',
            desc: 'Moku sends postcards from Southeast Asia. Read the clues — hello, food, money, flags — and find him on the map! Compare countries in Twin or Not?, then explain a secret country to your friends in Be the Guide.',
            moint: { cap: true, how: 'Postcards: +5 for every stamp (up to +75 a trip), every postcard on clue 1: +25. Twin or Not?: +5 for each right answer, all 8 right: +20. First visit to each country: +30. All 11 countries: +300.' } },
-    mmm: { name: 'Moku Money Market', gameId: 'moku-money-market', genre: 'Market Math · Southeast Asia', cta: 'Shop', hi: '#E8A23A', lo: '#6E4510', newUntil: '2026-12-10', opensAt: RELEASE_ASIA,
+    mmm: { name: 'Moku Money Market', gameId: 'moku-money-market', genre: 'Market Math · Southeast Asia', cta: 'Shop', hi: '#E8A23A', lo: '#6E4510', newUntil: '2026-12-10', opensAt: RELEASE_ASIA, arriveUntil: '2026-12-05',
            tag: 'Shop with real money from 8 countries!',
            desc: 'Buy street food at markets in Malaysia, Singapore, Brunei, Thailand, Cambodia, Vietnam, Indonesia and the Philippines. Add up the prices, pay with their notes and coins, and check your change. Then guess what things cost in your own money!',
            moint: { cap: true, how: 'Market Trip: +5 for every star (up to +75), all 15 stars: +25. Price Check: +5 for each right answer, all 8 right: +20. First visit to each market: +30. All 8 markets: +200.' } },
-    mff: { name: 'Fact or Fib? Asia', gameId: 'moku-fact-or-fib', genre: 'True or False · Southeast Asia', cta: 'Play', hi: '#9A4FA6', lo: '#42204A', newUntil: '2026-12-10', opensAt: RELEASE_ASIA,
+    mff: { name: 'Fact or Fib? Asia', gameId: 'moku-fact-or-fib', genre: 'True or False · Southeast Asia', cta: 'Play', hi: '#9A4FA6', lo: '#42204A', newUntil: '2026-12-10', opensAt: RELEASE_ASIA, arriveUntil: '2026-12-05',
            tag: 'Weird but true… or made up?',
            desc: 'Chewing gum can’t be sold in Singapore. Thailand’s capital has the world’s longest name. True or made up? Spot the facts and the fibs from 11 Southeast Asian countries — alone, or as a party game on one phone!',
            moint: { cap: true, how: 'Quiz: +5 for each right answer, all 10 right: +25. Party mode is just for fun (no Moints).' } },
-    mnj: { name: 'Moku Night Jungle', gameId: 'moku-night-jungle', genre: 'Flashlight Explore · Rainforest', cta: 'Explore', hi: '#3F8FA0', lo: '#173F47', newUntil: '2026-12-10', opensAt: RELEASE_ASIA,
+    mnj: { name: 'Moku Night Jungle', gameId: 'moku-night-jungle', genre: 'Flashlight Explore · Rainforest', cta: 'Explore', hi: '#3F8FA0', lo: '#173F47', newUntil: '2026-12-10', opensAt: RELEASE_ASIA, arriveUntil: '2026-12-05',
            tag: 'Shine your light. Who’s there?',
            desc: 'It’s night in the Southeast Asian rainforest. Use your flashlight, follow the glowing eyes and listen for calls to find real animals — a tarsier with giant eyes, a bearcat that smells like popcorn, the world’s biggest flower and more. Collect them all in your Junglepedia!',
            moint: { cap: true, how: 'Night Walk: +10 for each animal you find (up to +50), all 5 with battery left: +20. First time you find each one: +20. All 14: +200.' } },
-    mfl: { name: 'Moku Festival Lights', gameId: 'moku-festival-lights', genre: 'Trace & Craft · Festivals', cta: 'Make', hi: '#E0473B', lo: '#6E1C16', newUntil: '2026-12-10', opensAt: RELEASE_ASIA,
+    mfl: { name: 'Moku Festival Lights', gameId: 'moku-festival-lights', genre: 'Trace & Craft · Festivals', cta: 'Make', hi: '#E0473B', lo: '#6E1C16', newUntil: '2026-12-10', opensAt: RELEASE_ASIA, arriveUntil: '2026-12-05',
            tag: 'Trace, color and light it up!',
            desc: 'Make festival crafts from Southeast Asia with your finger: batik from Indonesia, a kolam, a Hội An silk lantern, a Thai krathong, a Filipino parol and a mooncake. Trace the glowing dots, pick a color, and watch them all light up on Festival Night!',
            moint: { cap: true, how: 'Make a craft: +10 for each star (up to +30). First time you make each one: +30. All 6: +200.' } },
+    mkk: { name: 'Moku Kata-Kata', gameId: 'moku-kata', genre: 'Picture Quiz · Malay Words', cta: 'Play', hi: '#2FA37A', lo: '#0F4A35', newUntil: '2026-12-17', arrived: '2026-11-26',
+           tag: 'Apa ini? Learn 200 Malay words!',
+           desc: 'See a picture and pick the right Malay word from four. 200 words that kids in Malaysia use every day — animals, food, colors, numbers, school and more. Hear how to say them, and fill your Word Book!',
+           moint: { cap: true, how: 'Quiz: +5 for each right answer, all 10 right: +20. Learn every word in a topic: +50. All 200 words: +300.' } },
+    mbd: { name: 'Moku Badminton', gameId: 'moku-badminton', genre: 'Doubles Badminton', cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
+           tease: { flag: '🏸', title: 'Moku Badminton', tag: 'YOU and Moku team up for doubles! Win the Moku Masters across Southeast Asia.' },
+           tag: 'YOU and Moku vs the rivals — doubles!',
+           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: Malaysia, Singapore, Thailand and Indonesia Masters. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
     ceo: { name: 'Sir CEO Moku', gameId: 'ceo-moku', genre: 'Chat & Quiz', cta: 'Visit', hi: '#D9925A', lo: '#6A3A1C', newUntil: '2026-12-08',
            tag: 'Meet the boss of Moku games!',
            desc: 'Visit Sir CEO Moku in his office. He picks a game for you every day, gives surprise quizzes, and listens to your game ideas. He is a little silly… and a little greedy.',
@@ -3326,6 +3440,7 @@ html.me-open #ceoPeek { display: none; }
   // 公開前のタイトルは CATALOG から外す(棚・詳細シート・My Games・Achievements に出ない)。
   // 公開の時刻にハブが開いていたら、見えている時に読み直して出す。
   var SOON_AT = Infinity;   // 公開前のタイトルがある時、いちばん早い公開時刻(告知バナー用)
+  var SOON_TEASE = null, SOON_HI = '#E85C9A', SOON_LO = '#3F8FA0';   // そのタイトルの CATALOG[].tease と色
   (function () {
     var dev = location.protocol === 'file:' || /\.pages\.dev$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     // 開発用: ?tease=1 で、プレビューやファイルでも公開前の見え方(告知バナーだけ)を試せる
@@ -3334,6 +3449,8 @@ html.me-open #ceoPeek { display: none; }
     Object.keys(CATALOG).forEach(function (k) {
       var at = CATALOG[k].opensAt ? Date.parse(CATALOG[k].opensAt) : NaN;
       if (dev || !(at > Date.now())) return;
+      // 告知バナーの中身: いちばん早く公開するタイトルの tease(なければ Live in ASIA のときの名前は内緒の「?」の告知)
+      if (at < next) { SOON_TEASE = CATALOG[k].tease || null; SOON_HI = CATALOG[k].hi; SOON_LO = CATALOG[k].lo; }
       delete CATALOG[k];
       next = Math.min(next, at);
     });
@@ -3400,11 +3517,11 @@ html.me-open #ceoPeek { display: none; }
   };
   // Live in ASIA(2026-11-18〜): 東南アジアを事実で楽しく知るゲームの棚(5本)。2026-11-20 に一番下へ
   var SHELVES = [
-    { title: 'Action & Sports', sub: 'Fling, kick, fight, race', cards: ['mdp', 'mfg', 'mfr', 'mkt', 'br', 'mk', 'am'] },
+    { title: 'Action & Sports', sub: 'Fling, kick, fight, race', cards: ['mdp', 'mfg', 'mfr', 'mkt', 'br', 'mk', 'am', 'mbd'] },
     { title: 'Puzzle & Brain',  sub: 'Think, match, merge',      cards: ['mwr', 'mch', 'md', 'so', 'mm'] },
     { title: 'Cozy & Create',   sub: 'Take it slow',             cards: ['ceo', 'mml', 'mw6', 'mrc', 'fm', 'mf', 'mb', 'mc'] },
     { title: 'Party & Arcade',  sub: 'Play with friends',        cards: ['mbr', 'mw', 'mr'] },
-    { title: 'Live in ASIA',    sub: 'Explore Southeast Asia',   cards: ['wm', 'mmm', 'mff', 'mnj', 'mfl'] }
+    { title: 'Live in ASIA',    sub: 'Explore Southeast Asia',   cards: ['wm', 'mmm', 'mff', 'mnj', 'mfl', 'mkk'] }
   ];
   // Today's Pick rotates daily through titles whose screenshot shows real gameplay.
   // Sir CEO Moku (ceo-moku.html PICKS) uses the same list and day formula as his CEO's Pick — change both together.
@@ -3613,37 +3730,60 @@ html.me-open #ceoPeek { display: none; }
   }
 
   // 公開前の告知バナー(ゲームの名前と中身は内緒。5つの「?」とカウントダウンだけ)。公開の時刻に消える
-  // 公開のあと: 同じ場所に「🎉 Just Arrived!」のお知らせ(ARRIVE_UNTIL まで。✕ で消すとこの端末では出さない)
-  var ARRIVE_UNTIL = '2026-12-05';
-  var ARRIVE_KEYS = ['wm', 'mmm', 'mff', 'mnj', 'mfl'];
-  var ARRIVE_SEEN = 'moku:hub:arrive-asia';
-  function localDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function arriveOpen() {
-    if (localDay() > ARRIVE_UNTIL) return false;
-    if (!ARRIVE_KEYS.every(function (k) { return CATALOG[k]; })) return false;
-    try { if (localStorage.getItem(ARRIVE_SEEN)) return false; } catch (e) {}
-    return true;
+  // 公開のあと・新しいゲームを足したあと: 同じ場所に「🎉 Just Arrived!」のお知らせ(SPEC.md §7)。
+  // CATALOG[].arrived(ハブに来た日 'YYYY-MM-DD'。なければ opensAt の日)から ARRIVE_DAYS 日のあいだ出す。
+  // arriveUntil があればその日まで(Live in ASIA の5本は保護者と決めた 2026-12-05 まで)。
+  // ✕ はその時に出ているゲームだけをこの端末で消す(次に来たゲームはまた出る)。
+  var ARRIVE_DAYS = 7;
+  var ARRIVE_SEEN = 'moku:hub:arrive-seen';
+  function localDay(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function arriveDay(c) { if (c.arrived) return c.arrived; var t = c.opensAt ? Date.parse(c.opensAt) : NaN; return isFinite(t) ? localDay(new Date(t)) : ''; }
+  function arriveEnd(c) {
+    if (c.arriveUntil) return c.arriveUntil;
+    var a = arriveDay(c); if (!a) return '';
+    var p = a.split('-'); return localDay(new Date(+p[0], +p[1] - 1, +p[2] + ARRIVE_DAYS - 1));
   }
+  function arriveSeen() {
+    var seen = {};
+    try {
+      seen = JSON.parse(localStorage.getItem(ARRIVE_SEEN) || '{}') || {};
+      // 前の形(Live in ASIA の5本をまとめて消した印)
+      if (localStorage.getItem('moku:hub:arrive-asia')) ['wm', 'mmm', 'mff', 'mnj', 'mfl'].forEach(function (k) { seen[k] = seen[k] || 1; });
+    } catch (e) { /* private mode */ }
+    return seen;
+  }
+  function arriveKeys() {
+    var today = localDay(), seen = arriveSeen();
+    return Object.keys(CATALOG).filter(function (k) {
+      var c = CATALOG[k], a = arriveDay(c), end = arriveEnd(c);
+      return a && a <= today && today <= end && !seen[k];
+    }).sort(function (x, y) { return arriveDay(CATALOG[y]) < arriveDay(CATALOG[x]) ? -1 : arriveDay(CATALOG[y]) > arriveDay(CATALOG[x]) ? 1 : 0; });
+  }
+  function shelfOf(k) { for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].cards.indexOf(k) >= 0) return SHELVES[i]; return null; }
   function buildArrive(section, host) {
-    if (!arriveOpen()) { section.hidden = true; return; }
-    // 公開のあとは目に入るよう、Special Events より上へ
+    var keys = arriveKeys();
+    if (!keys.length) { section.hidden = true; return; }
+    // 目に入るよう、Special Events より上へ
     var ev = document.getElementById('eventsSection');
     if (ev && ev.parentNode && section.nextElementSibling !== ev) ev.parentNode.insertBefore(section, ev);
+    var one = keys.length === 1, first = CATALOG[keys[0]];
+    var shelf = shelfOf(keys[0]);
+    if (!keys.every(function (k) { return shelfOf(k) === shelf; })) shelf = null;
     section.querySelector('#teaseHead').textContent = '🎉 Just Arrived!';
-    section.querySelector('.section-sub').textContent = '5 new games are here';
+    section.querySelector('.section-sub').textContent = one ? 'A new game is here' : keys.length + ' new games are here';
     var card = el('div', 'event-card tease-card arrive-card');
-    card.style.setProperty('--hi', '#E85C9A');
-    card.style.setProperty('--lo', '#3F8FA0');
-    card.appendChild(el('span', 'event-flags', '🌏'));
+    card.style.setProperty('--hi', first.hi);
+    card.style.setProperty('--lo', first.lo);
+    card.appendChild(el('span', 'event-flags', shelf && shelf.title === 'Live in ASIA' ? '🌏' : '✨'));
     var body = el('span', 'event-body');
     var eyebrow = el('span', 'event-eyebrow');
-    eyebrow.appendChild(el('span', null, 'NEW SHELF'));
-    eyebrow.appendChild(el('span', 'event-when', 'Open now!'));
+    eyebrow.appendChild(el('span', null, one ? 'NEW GAME' : shelf ? 'NEW ON THE SHELF' : 'NEW GAMES'));
+    eyebrow.appendChild(el('span', 'event-when', 'Play now!'));
     body.appendChild(eyebrow);
-    body.appendChild(el('span', 'event-title', 'Live in ASIA'));
-    body.appendChild(el('span', 'event-tag', 'Travel, shop, explore and make things from Southeast Asia. Tap a game to start!'));
+    body.appendChild(el('span', 'event-title', one ? first.name : shelf ? shelf.title : 'New Games'));
+    body.appendChild(el('span', 'event-tag', one ? first.tag : 'Tap a game to start!'));
     var row = el('span', 'arrive-row');
-    ARRIVE_KEYS.forEach(function (k, i) {
+    keys.forEach(function (k, i) {
       var b = el('button', 'arrive-icon');
       b.type = 'button';
       b.setAttribute('aria-label', CATALOG[k].name);
@@ -3654,10 +3794,11 @@ html.me-open #ceoPeek { display: none; }
       row.appendChild(b);
     });
     body.appendChild(row);
-    var go = el('button', 'arrive-go', 'See the new shelf ›');
+    var go = el('button', 'arrive-go', one ? 'Take a look ›' : shelf ? 'See the shelf ›' : 'Take a look ›');
     go.type = 'button';
     go.addEventListener('click', function () {
-      var t = document.querySelector('.tile[data-game="wm"]');
+      if (one || !shelf) { openSheet(keys[0], go); return; }
+      var t = document.querySelector('.tile[data-game="' + keys[0] + '"]');
       var sec = t && t.closest('.game-section');
       if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -3667,7 +3808,9 @@ html.me-open #ceoPeek { display: none; }
     x.type = 'button';
     x.setAttribute('aria-label', 'Hide this news');
     x.addEventListener('click', function () {
-      try { localStorage.setItem(ARRIVE_SEEN, localDay()); } catch (e) {}
+      var seen = arriveSeen();
+      keys.forEach(function (k) { seen[k] = localDay(); });
+      try { localStorage.setItem(ARRIVE_SEEN, JSON.stringify(seen)); } catch (e) {}
       section.hidden = true;
     });
     card.appendChild(x);
@@ -3680,10 +3823,17 @@ html.me-open #ceoPeek { display: none; }
     var section = document.getElementById('teaseSection'), host = document.getElementById('teaseCard');
     if (!section || !host) return;
     if (!isFinite(SOON_AT) || SOON_AT <= Date.now()) { buildArrive(section, host); return; }
+    var t = SOON_TEASE;   // CATALOG[].tease があれば名前を出して告知、なければ名前は内緒の「?」
     var card = el('div', 'event-card tease-card');
-    card.style.setProperty('--hi', '#E85C9A');
-    card.style.setProperty('--lo', '#3F8FA0');
-    card.appendChild(el('span', 'event-flags', '🌏'));
+    card.style.setProperty('--hi', t ? SOON_HI : '#E85C9A');
+    card.style.setProperty('--lo', t ? SOON_LO : '#3F8FA0');
+    card.appendChild(el('span', 'event-flags', t ? t.flag : '🌏'));
+    if (t) {
+      section.querySelector('#teaseHead').textContent = '🎁 Coming Today';
+      var at0 = new Date(SOON_AT), today = new Date();
+      if (at0.toDateString() !== today.toDateString()) section.querySelector('#teaseHead').textContent = '🎁 Coming Soon';
+      section.querySelector('.section-sub').textContent = 'A new game is on its way!';
+    }
     var body = el('span', 'event-body');
     var eyebrow = el('span', 'event-eyebrow');
     var at = new Date(SOON_AT);
@@ -3691,10 +3841,11 @@ html.me-open #ceoPeek { display: none; }
     var when = el('span', 'event-when', '');
     eyebrow.appendChild(when);
     body.appendChild(eyebrow);
-    body.appendChild(el('span', 'event-title', 'Live in ASIA'));
-    body.appendChild(el('span', 'event-tag', '5 brand-new games are on their way… what could they be? 🤫'));
+    body.appendChild(el('span', 'event-title', t ? t.title : 'Live in ASIA'));
+    body.appendChild(el('span', 'event-tag', t ? t.tag : '5 brand-new games are on their way… what could they be? 🤫'));
     var row = el('span', 'tease-row');
-    for (var i = 0; i < 5; i++) { var q = el('span', 'tease-q', '?'); q.style.animationDelay = (i * 0.18) + 's'; row.appendChild(q); }
+    if (t) { var ic = el('span', 'tease-q', t.flag); ic.style.fontSize = '22px'; row.appendChild(ic); }
+    else for (var i = 0; i < 5; i++) { var q = el('span', 'tease-q', '?'); q.style.animationDelay = (i * 0.18) + 's'; row.appendChild(q); }
     body.appendChild(row);
     card.appendChild(body);
     host.textContent = '';
@@ -3912,6 +4063,31 @@ html.me-open #ceoPeek { display: none; }
     renderContinue();
     if (sheetOpenKey) fillSheet(sheetOpenKey);
   }
+
+  // 🔗 Share Moku Series(⋯ メニュー、2026-11-26〜。前の Transfer Progress の場所)。保護者と決めた公開アドレス
+  // SHARE_URL を共有シート(LINE・AirDrop…)で送る。共有シートがなければコピー。index.html の同じボタンとそろえる。
+  (function () {
+    var SHARE_URL = 'https://dechatgpt.com/Moku-ai/';
+    var btn = document.getElementById('shareHubBtn'), toast = document.getElementById('shareToast');
+    if (!btn || !toast) return;
+    var timer = null;
+    function say(msg) { toast.textContent = msg; toast.hidden = false; clearTimeout(timer); timer = setTimeout(function () { toast.hidden = true; }, 3200); }
+    function copy() {
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = SHARE_URL; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-9999px';
+        document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+        say(ok ? '✅ Link copied! Paste it to a friend.' : SHARE_URL);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(SHARE_URL).then(function () { say('✅ Link copied! Paste it to a friend.'); }, fallback);
+      else fallback();
+    }
+    btn.addEventListener('click', function () {
+      if (window.__closeSettingsMenu) window.__closeSettingsMenu();
+      if (navigator.share) {
+        navigator.share({ title: 'Moku Series', text: 'Play mini-games with Moku the owl!', url: SHARE_URL }).catch(function (err) { if (!err || err.name !== 'AbortError') copy(); });
+      } else copy();
+    });
+  })();
 
   buildEvents();
   buildTease();
@@ -4225,7 +4401,8 @@ html.me-open #ceoPeek { display: none; }
     var minePlays = myPlays();
     return {
       data: data,
-      people: data.people.map(function (p) {
+      // Moku Alley's CPU friends (SPEC.md §14) are friends to play with, not in the rankings
+      people: data.people.filter(function (p) { return !p.alley; }).map(function (p) {
         return { name: p.name, tag: p.tag, you: p.you, outfit: p.card && p.card.outfit,
                  records: p.you ? mine : (p.card && p.card.records) || {},
                  plays: p.you ? minePlays : (p.card && p.card.plays) || {} };
@@ -4395,7 +4572,7 @@ html.me-open #ceoPeek { display: none; }
     var user = acc && acc.getUser ? acc.getUser() : null;
     var list = acc && acc.getPlayers ? acc.getPlayers() : null;
     var people = (list ? list.players : []).map(function (p) {
-      return { key: p.tag, name: p.displayName, tag: p.tag, online: p.online, lastSeenAt: p.lastSeenAt, you: p.you, card: p.card };
+      return { key: p.tag, name: p.displayName, tag: p.tag, online: p.online, lastSeenAt: p.lastSeenAt, you: p.you, card: p.card, alley: !!p.alley };
     });
     var me = people.filter(function (p) { return p.you; })[0];
     if (!me) {
@@ -4892,9 +5069,8 @@ html.me-open #ceoPeek { display: none; }
   };
 })();
 </script>
-<script src="shared/moku-account.js?v=20261126b"></script>
-<script src="shared/moku-transfer.js?v=20261126b"></script>
-<script src="shared/moku-moint.js?v=20261126b"></script>
+<script src="shared/moku-account.js?v=20261129"></script>
+<script src="shared/moku-moint.js?v=20261129"></script>
 <script>
 // ---------- Invites (SPEC.md §7) ----------
 // Friends waiting for you in a multiplayer game, at the top of the hub:
