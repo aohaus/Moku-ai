@@ -218,3 +218,24 @@ test("three games, then done: ranks by the total score, ties share a rank, again
   assert.equal(again.body.room.status, "lobby");
   assert.equal(again.body.room.players.length, 4);
 });
+
+test("chain tallies travel with the board, survive into the next game and refuse junk", async () => {
+  const t = await setup();
+  const room = await startedRoom(t, ["ren"]);
+  t.tick(RULES.COUNTDOWN_MS + 1000);
+  const ok = await post(t, room.id, "aoi", { r: 1, score: 80, alive: true, chains: { 2: 3, 4: 1, 5: 0 } });
+  assert.equal(ok.status, 200);
+  const seen = (await t.call("GET", `/rooms/${room.id}`, "ren")).body.room;
+  assert.deepEqual(seen.states.find((s) => s.tag === t.users.aoi.tag).chains, { 2: 3, 4: 1 });
+  assert.deepEqual(seen.states.find((s) => s.tag === t.users.ren.tag).chains, {});
+  for (const bad of [{ 1: 2 }, { 20: 1 }, { x: 1 }, { 2: -1 }, { 2: 1.5 }, { 2: 1000 }, [1, 2], "2:3"]) {
+    const r = await post(t, room.id, "aoi", { r: 1, score: 80, alive: true, chains: bad });
+    assert.equal(r.status, 400, JSON.stringify(bad));
+  }
+  // game 1 ends; during the break the tally is still shown
+  await post(t, room.id, "ren", { r: 1, score: 10, alive: false, final: true });
+  await post(t, room.id, "aoi", { r: 1, score: 80, alive: true, final: true, chains: { 2: 3, 4: 1 } });
+  const next = (await t.call("GET", `/rooms/${room.id}`, "ren")).body.room;
+  assert.equal(next.round, 2);
+  assert.deepEqual(next.states.find((s) => s.tag === t.users.aoi.tag).chains, { 2: 3, 4: 1 });
+});

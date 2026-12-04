@@ -29,6 +29,10 @@ const BOARD_RE = /^[.0-4rg]{90}$/;   // 10 columns × 9 rows, top row first
 const MAX_SCORE = 10000000;
 const MAX_ATTACKS = 30;              // the page keeps its latest ones; older ones were read long ago
 const MAX_CELLS = 200;
+// chains: how many times this player made each chain size so far in the set
+// ({ "2": 4, "3": 1 }). The page counts and sends the whole tally each time.
+const CHAIN_KEY_RE = /^([2-9]|1[0-9])$/;   // 2- to 19-chains
+const MAX_CHAIN_COUNT = 999;
 
 function newRoomFields() {
   return { round: 0, seeds: [], roundStartAt: null, roundEndAt: null, results: [] };
@@ -65,7 +69,18 @@ function cleanState(body) {
     }
     attacks.push({ id: a.id, to });
   }
-  return { r: body.r, score: body.score, alive: body.alive, final: !!body.final, board, attacks };
+  const chains = {};
+  if (body.chains !== undefined) {
+    if (!body.chains || typeof body.chains !== "object" || Array.isArray(body.chains)) return null;
+    const keys = Object.keys(body.chains);
+    if (keys.length > 18) return null;
+    for (const k of keys) {
+      const n = body.chains[k];
+      if (!CHAIN_KEY_RE.test(k) || !Number.isInteger(n) || n < 0 || n > MAX_CHAIN_COUNT) return null;
+      if (n > 0) chains[k] = n;
+    }
+  }
+  return { r: body.r, score: body.score, alive: body.alive, final: !!body.final, board, attacks, chains };
 }
 
 // The row to save, on top of what this player already said this game: a board
@@ -80,6 +95,7 @@ function mergeState(prev, next, uid, t) {
     final: (same && prev.final) || next.final,
     board: next.board,
     attacks: next.attacks,
+    chains: next.chains,
     at: t,
   };
 }
@@ -168,6 +184,7 @@ function view(room, states, t) {
     states: started && states
       ? room.players.map((p) => {
         const s = stateIn(states, p.uid, r);
+        const any = states[p.uid];   // the chain tally runs over the whole set, so last game's row still counts
         return {
           tag: p.tag,
           r: s ? s.r : r,
@@ -177,6 +194,7 @@ function view(room, states, t) {
           final: s ? s.final : false,
           board: s ? s.board : "",
           attacks: s ? s.attacks : [],
+          chains: (any && any.chains) || {},
         };
       })
       : [],
