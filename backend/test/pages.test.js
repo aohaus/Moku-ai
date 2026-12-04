@@ -95,3 +95,17 @@ test("pages: no link goes back to the old aohaus.github.io/Moku/ site", () => {
   }
   assert.deepEqual(wrong, []);
 });
+
+// The sound on/off switch was removed from every game on 2026-12-04
+// (players use the device volume). Moku Watch 6 Lazy keeps its Sound setting
+// because it is part of the watch's own Settings app. Classic pages are frozen.
+test("pages: no game has a sound on/off switch (except Moku Watch 6 Lazy)", () => {
+  const wrong = [];
+  const keep = new Set(["moku-watch-6-lazy.html", "admin.html"]);
+  for (const file of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !keep.has(f) && !f.includes("-classic"))) {
+    const html = fs.readFileSync(path.join(ROOT, file), "utf8");
+    const hits = html.match(/aria-label="(?:Toggle )?Sound"|title="Toggle Sound"|Sound: (?:On|ON)|Audio: ON|id="(?:soundBtn|soundToggleBtn|btnSound|btnSoundToggle|btnMuteInGame|mSound)"|data-action="sound"/g);
+    if (hits) wrong.push(`${file}: ${[...new Set(hits)].join(", ")}`);
+  }
+  assert.deepEqual(wrong, []);
+});

@@ -266,7 +266,7 @@ body:not(.on-title) #title-frame, body:not(.on-title) #hub-link, body:not(.on-ti
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.1.1 · Updated Nov 26, 2026</div>
+<div id="buildInfo">v1.1.2 · Updated Dec 4, 2026</div>
 <canvas id="c"></canvas>
 
 <div id="coinHud">
@@ -344,7 +344,6 @@ body:not(.on-title) #title-frame, body:not(.on-title) #hub-link, body:not(.on-ti
       💸 Game over if you run out of coins!<br>
       🪙 Catch robbers to earn Moints!
     </div>
-    <button id="soundBtn" onclick="toggleSound()" style="background:#3A4F85;color:white;border:2px solid #5A70A0;border-radius:12px;padding:9px;font-weight:900;font-size:.82rem;cursor:pointer;font-family:inherit">🔊 Sound: On</button>
     </div>
   </div>
 </div>
@@ -444,9 +443,8 @@ function toCanvas(e){
 // SOUND(Web Audio で合成。iOS は最初のタップで resume)
 // ══════════════════════════════════════════════
 const GAME_ID='moku-mall';
-const SETTINGS_KEY='moku:moku-mall:settings';
 let soundOn=true;
-try{ const st=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(st&&st.sound===false) soundOn=false; }catch(e){}
+// 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
 let AC=null;
 function audio(){
   if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
@@ -474,13 +472,6 @@ const SFX={
   tap(){ tone(700,.07,'sine',.07); },
   over(){ [392,330,262].forEach((f,i)=>tone(f,.32,'triangle',.08,i*.2)); },
 };
-function toggleSound(){
-  soundOn=!soundOn;
-  try{ localStorage.setItem(SETTINGS_KEY,JSON.stringify({version:1,sound:soundOn})); }catch(e){}
-  if(soundOn){ audio(); SFX.tap(); }
-  updateSoundBtn();
-}
-function updateSoundBtn(){ const b=document.getElementById('soundBtn'); if(b) b.textContent=soundOn?'🔊 Sound: On':'🔈 Sound: Off'; }
 
 // ══════════════════════════════════════════════
 // LAYOUT
@@ -2143,7 +2134,6 @@ function refreshTitle(){
   }catch(e){}
 }
 refreshTitle();
-updateSoundBtn();
 
 // 自動保存(コインは毎秒増えるので5秒ごと)と、ページを閉じる・隠す時
 setInterval(()=>{ if(gameRunning) saveProgress(); },5000);

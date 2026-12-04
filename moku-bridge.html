@@ -221,7 +221,6 @@ body.on-title #controls { display: none; }
 }
 #controls > * { pointer-events: auto; }
 #itemRow { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-#soundBtn { align-self: flex-end; }
 .item-btn {
   position: relative;
   display: flex; align-items: center; gap: 6px;
@@ -480,7 +479,7 @@ button.chal-row:disabled { opacity: 0.6; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.6.6 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v0.6.7 · Updated Dec 4, 2026</div>
 
 <!-- Item icons, reused by the HUD and the shop -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -549,7 +548,6 @@ button.chal-row:disabled { opacity: 0.6; }
       <span>Magic Carpet<small id="carpetSub">40 Moints</small></span>
       <span class="item-count" id="carpetCount">0</span>
     </button>
-    <button class="chip-btn" id="soundBtn" type="button" aria-label="Sound">🔊</button>
   </div>
 </div>
 
@@ -628,7 +626,7 @@ button.chal-row:disabled { opacity: 0.6; }
   // Save data
   //   moku:moint:wallet           … シリーズ共通通貨 Moint の財布(他タイトルからも使える想定)
   //   moku:moku-bridge:progress   … このゲームの進捗・アイテム・今の橋の配置
-  //   moku:moku-bridge:muted      … サウンドOFF
+  //   moku:moku-bridge:muted      … 以前のサウンドOFF(2026-12-04 に切り替えを廃止。読み込み時に消す)
   // ================================================================
   var GAME_ID = 'moku-bridge';
   var WALLET_KEY = 'moku:moint:wallet';
@@ -684,7 +682,8 @@ button.chal-row:disabled { opacity: 0.6; }
     writeJSON(WALLET_KEY, wallet);
   }
   var muted = false;
-  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
+  // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
+  try { localStorage.removeItem(MUTE_KEY); } catch (e) {}
 
   // 財布はシリーズ共通なので、別タブ・別ゲームが書き換えているかもしれない。
   // 残高を変える直前に読み直し、財布を書くのは残高を変えた時だけにする。
@@ -1076,7 +1075,6 @@ button.chal-row:disabled { opacity: 0.6; }
       if (id === 'hint' && hintGlow.row === step && hintGlow.t > 0) usable = false;
       $(id + 'Btn').disabled = !usable;
     });
-    $('soundBtn').textContent = muted ? '🔇' : '🔊';
   }
 
   // ---------- picking ----------
@@ -2287,12 +2285,6 @@ button.chal-row:disabled { opacity: 0.6; }
   $('backBtn').addEventListener('click', function () { sfx.tap(); toTitle(); });
   $('hintBtn').addEventListener('click', function () { useItem('hint'); });
   $('carpetBtn').addEventListener('click', function () { useItem('carpet'); });
-  $('soundBtn').addEventListener('click', function () {
-    muted = !muted;
-    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
-    renderItems();
-    sfx.tap();
-  });
   $('resultMain').addEventListener('click', function () {
     sfx.tap();
     if (CH && CH.st.done) { closeOverlay('resultOverlay'); openChallenges(); }

@@ -506,7 +506,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">Moku Future Run v1.7.1 · Updated Nov 26, 2026</div>
+<div id="buildInfo">Moku Future Run v1.7.2 · Updated Dec 4, 2026</div>
 
 <!-- Title Screen Overlay -->
 <div class="screen-overlay" id="titleScreen">
@@ -553,7 +553,6 @@
 
   <div class="menu-actions-row">
     <button class="btn-secondary" id="btnHowToPlay">❓ How to Play</button>
-    <button class="btn-secondary" id="btnSoundToggleTitle">🔊 Audio: ON</button>
   </div>
   <div class="closet-hint">🎩 Moku wears the hat you picked in the Moku Closet!</div>
 </div>
@@ -581,7 +580,6 @@
     </div>
 
     <div class="hud-top-right">
-      <button class="hud-icon-btn" id="btnMuteInGame" title="Toggle Sound">🔊</button>
       <button class="hud-icon-btn" id="btnPauseGame" title="Pause Game">⏸</button>
     </div>
   </div>
@@ -800,14 +798,6 @@ class SoundController {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
-  }
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.muted && this.bgmTimer) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
-    return !this.muted;
   }
   play(type, level = 1) {
     if (this.muted || !this.ctx) return;
@@ -3048,18 +3038,6 @@ document.getElementById('btnCloseHowTo').addEventListener('click', () => {
   document.getElementById('howToPlayScreen').classList.add('hidden');
 });
 
-
-document.getElementById('btnSoundToggleTitle').addEventListener('click', function() {
-  const on = sounds.toggleMute();
-  this.textContent = on ? '🔊 Audio: ON' : '🔇 Audio: OFF';
-  document.getElementById('btnMuteInGame').textContent = on ? '🔊' : '🔇';
-});
-
-document.getElementById('btnMuteInGame').addEventListener('click', function() {
-  const on = sounds.toggleMute();
-  this.textContent = on ? '🔊' : '🔇';
-  document.getElementById('btnSoundToggleTitle').textContent = on ? '🔊 Audio: ON' : '🔇 Audio: OFF';
-});
 
 document.getElementById('btnPauseGame').addEventListener('click', togglePause);
 

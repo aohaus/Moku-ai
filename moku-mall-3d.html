@@ -139,10 +139,6 @@
     position: absolute; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(50px + env(safe-area-inset-top, 0px));
     font-size: 13px; padding: 4px 11px;
   }
-  #soundBtn {
-    position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px));
-    pointer-events: auto; font-size: 16px; width: 40px; height: 34px; padding: 0;
-  }
   #placeCard {
     position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
     background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; padding: 6px 14px 7px;
@@ -208,7 +204,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.1.1 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v0.1.2 · Updated Dec 4, 2026</div>
 
 <!-- home: the cross-section of the mall (sketch 1) -->
 <div id="home">
@@ -226,7 +222,6 @@
 <div id="hud">
   <button id="backBtn" class="pill">◀ Mall</button>
   <div id="floorBadge" class="pill">1F</div>
-  <button id="soundBtn" class="pill" aria-label="Sound">🔊</button>
   <div id="placeCard"><div class="nm" id="placeName"></div><div class="ln" id="placeLine"></div></div>
   <div id="joyBase"><div id="joyKnob"></div><div id="joyHint">MOVE</div></div>
   <div id="lookHint">Drag here to look around</div>
@@ -280,7 +275,7 @@
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   const prog = Object.assign({ version: 1, gameId: GAME_ID, visited: {}, played: 0, lastFloor: 0 }, loadJSON(SAVE_KEY, {}));
   if (!prog.visited || typeof prog.visited !== 'object') prog.visited = {};
-  const settings = Object.assign({ sound: true }, loadJSON(SET_KEY, {}));
+  const settings = Object.assign({}, loadJSON(SET_KEY, {}), { sound: true }); // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
   function saveProg() { prog.updatedAt = new Date().toISOString(); saveJSON(SAVE_KEY, prog); }
   function visitedCount() { return Object.keys(prog.visited).filter(id => id === 'lift' || PLACES.some(p => p.id === id)).length; }
 
@@ -1077,10 +1072,7 @@
   floorPick.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => startPlay(+b.dataset.f)));
   document.getElementById('explore').addEventListener('click', () => startPlay(null));
   document.getElementById('backBtn').addEventListener('click', backHome);
-  const soundBtn = document.getElementById('soundBtn');
-  function renderSound() { soundBtn.textContent = settings.sound ? '🔊' : '🔇'; }
-  soundBtn.addEventListener('click', () => { settings.sound = !settings.sound; saveJSON(SET_KEY, settings); audioUnlock(); renderSound(); sfx.click(); });
-  renderSound(); renderVisits(); buildLiftPanel();
+  renderVisits(); buildLiftPanel();
 
   // tap a floor of the cross-section to jump in
   const ray = new T.Raycaster(), ndc = new T.Vector2();

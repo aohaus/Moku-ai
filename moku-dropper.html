@@ -289,7 +289,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.1.2 · Updated Nov 26, 2026</div>
+<div id="buildInfo">v1.1.3 · Updated Dec 4, 2026</div>
 
 <!-- Title -->
 <div id="title">
@@ -300,7 +300,6 @@
     <button class="titleMenuItem sel" id="mPlay">Play<small id="mPlaySub">Tutorial 1</small></button>
     <button class="titleMenuItem" id="mRounds">Rounds</button>
     <button class="titleMenuItem" id="mHow">How to Play</button>
-    <button class="titleMenuItem" id="mSound">Sound: On</button>
   </div>
   <div class="moint-pill" id="titleMoint"><span class="mcoin">M</span><span id="tmBal">0</span><span class="today" id="tmToday"></span></div>
 </div>
@@ -419,7 +418,7 @@
   function placeLabel(n) { return (MEDAL[n] ? MEDAL[n] + ' ' : '') + ord(n); }
   function ord(n) { return n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)]); }
   let settings = readJSON(SETTINGS_KEY) || {};
-  let muted = !!settings.muted;
+  const muted = false; // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
 
   // ======================================================================
   // Rivals = Moku Fight / Moku Chess のライバル
@@ -1229,7 +1228,7 @@
   }
 
   // ---------- title ----------
-  const MENU = ['mPlay', 'mRounds', 'mHow', 'mSound'];
+  const MENU = ['mPlay', 'mRounds', 'mHow'];
   let menuSel = 0;
   function setSel(i) { menuSel = (i + MENU.length) % MENU.length; MENU.forEach((id, k) => $(id).classList.toggle('sel', k === menuSel)); }
   MENU.forEach((id, k) => $(id).addEventListener('pointerenter', () => setSel(k)));
@@ -1257,7 +1256,6 @@
   function renderTitle() {
     const n = nextRound();
     $('mPlaySub').textContent = RD[n].icon + ' ' + RD[n].t;
-    $('mSound').textContent = 'Sound: ' + (muted ? 'Off' : 'On');
     if (window.MokuMoint) {
       $('tmBal').textContent = MokuMoint.balance().toLocaleString('en-US');
       $('tmToday').textContent = '· Today ' + MokuMoint.earnedToday(GAME_ID) + ' / ' + MokuMoint.DAILY_GAME_CAP;
@@ -1280,11 +1278,6 @@
   $('mPlay').addEventListener('click', () => { audio(); sfx.go(); start(nextRound()); });
   $('mRounds').addEventListener('click', () => { audio(); sfx.tap(); renderRounds(); showOnly('roundsVeil'); });
   $('mHow').addEventListener('click', () => { audio(); sfx.tap(); showOnly('howVeil'); });
-  $('mSound').addEventListener('click', () => {
-    muted = !muted; settings.muted = muted; writeJSON(SETTINGS_KEY, settings);
-    audio(); if (master) master.gain.value = muted ? 0 : 0.8; if (!muted) sfx.tap();
-    renderTitle();
-  });
   $('roundsBack').addEventListener('click', () => { sfx.tap(); showOnly(null); });
   $('howOk').addEventListener('click', () => { sfx.tap(); showOnly(null); });
   $('rivalRow').innerHTML = RIVALS.map(r => '<span class="rivalChip"><i style="background:' + r.css + '"></i>' + r.name + ' · ' + r.tier + '</span>').join('');
