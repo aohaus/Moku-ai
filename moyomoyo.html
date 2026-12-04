@@ -200,7 +200,7 @@ body.vs-active .ctrl-btn:active, body.vs-active .ctrl-btn.pressed {
   --co: clamp(14px, 3vw, 32px);
   --pad: clamp(52px, min(11.5vw, 12.5vh, (100vw - 2 * var(--gp) - 0.9 * var(--natW)) / 6.32 - (var(--co) + 6px) / 3.16), 100px);
   --rot: calc(var(--pad) * 1.12);
-  --strip: calc(var(--rot) * 1.62);
+  --strip: max(var(--rot) * 1.62, var(--pad) * 2.16);
   --arn: 0.9718; --room: 24px;
 }
 #c {
@@ -663,7 +663,7 @@ body.on-mp #mp-screen { display: flex; }
 </div>
 <div id="mp-toast"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.8.3 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v1.8.4 · Updated Dec 4, 2026</div>
 <div id="game-layout">
   <div id="wrapper">
     <canvas id="c"></canvas>
@@ -3047,7 +3047,6 @@ const MP_LOBBY_MS = 2000;
 const MP_PRIZES = [500, 300, 200, 100];   // Moints by final rank, outside the daily cap
 const MP_SETS_PER_DAY = 2;               // prizes for at most 2 finished sets (3 games each) a day
 const MP_PAID_KEEP_MS = 3 * 24 * 60 * 60 * 1000;   // rooms vanish after a day; remember paid ones longer
-const MP_MINI_CELL = 30;
 let mp = null;   // { id, key, room, offset, timer, busy, view, r, board, started, ko, attackId, sent, seen, finalSent, flash, mini, lobbySig, movingNext, prize }
 const mpHero = new Image();
 mpHero.src = 'brand/mokumoku-hero.png';
@@ -3497,42 +3496,81 @@ function mpDrawOpponent(p, s, x, y, cell) {
   drawBoardTray(x, y, cell, 'rgba(160,200,255,0.5)');
   if (s && s.board) ctx.drawImage(mpBoardImage(p.tag, s.board, cell), x, y, w, h);
   // name + score above the board
-  const big = cell >= VS_CELL;
-  const av = big ? 44 : 26;
-  const headY = big ? y - 70 : y - 20;
+  const big = cell >= 30;
+  const av = big ? 34 : 26;
+  const headY = y - (big ? 24 : 20);
   mpDrawAvatar(x + av / 2, headY, av);
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.font = `bold ${big ? 17 : 14}px Arial`;
-  ctx.fillText(p.name, x + av + 8, headY - (big ? 2 : 1));
+  ctx.fillText(p.name, x + av + 8, headY - 1);
   ctx.fillStyle = '#FFE066';
-  ctx.font = `bold ${big ? 14 : 12}px Arial`;
-  ctx.fillText(`${s ? s.score : 0}pt`, x + av + 8, headY + (big ? 16 : 13));
+  ctx.font = `bold ${big ? 13 : 12}px Arial`;
+  ctx.fillText(`${s ? s.score : 0}pt`, x + av + 8, headY + (big ? 15 : 13));
   if (s && s.out) {
     ctx.fillStyle = 'rgba(20,5,30,0.62)';
     ctx.fillRect(x, y, w, h);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFB0DC';
-    ctx.font = `bold ${big ? 44 : 26}px Arial`;
+    ctx.font = `bold ${big ? 32 : 26}px Arial`;
     ctx.fillText(s.alive ? '📴 Gone' : '💥 KO', x + w / 2, y + h / 2 + 10);
   }
   ctx.restore();
 }
-function mpDrawOpponents() {
+// Where things go on the Multiplayer canvas (2026-12-04): your board moves
+// right until it clears the D-pad (worked out from where the D-pad really is
+// on this screen), and every opponent — even a single one — gets a smaller
+// board in the space to the right of yours, above the turn buttons. Before,
+// a 1-vs-1 opponent got a full-size board and yours sat at the left edge
+// under the D-pad.
+function mpLayout() {
+  const c = canvas.getBoundingClientRect();
+  const k = c.width / VS_CANVAS_W || 1;
+  const toX = px => (px - c.left) / k, toY = px => (px - c.top) / k;
+  const pad = document.querySelector('#left-col .dpad'), rot = document.querySelector('#right-col .rotpad');
+  // the D-pad only matters if it sits beside the board (landscape), not in the strip under it (portrait iPad)
+  const boardTop = c.top + VS_GRID_Y0 * k, boardBottom = c.top + (VS_GRID_Y0 + VS_GRID_H) * k;
+  let left = VS_MARGIN_X;
+  if (pad) {
+    const r = pad.getBoundingClientRect();
+    if (r.top < boardBottom && r.bottom > boardTop && r.right > c.left) left = Math.max(left, toX(r.right) + 18);
+  }
+  // never so far right that the opponents get squeezed to nothing
+  left = Math.min(left, VS_CANVAS_W - VS_GRID_W - 230);
+  let bottom = VS_CANVAS_H - 30;
+  if (rot) {
+    const r = rot.getBoundingClientRect();
+    if (r.top < boardBottom && r.left < c.right) bottom = Math.min(bottom, toY(r.top) - 14);
+  }
+  const x0 = left + VS_GRID_W + 28, x1 = VS_CANVAS_W - VS_MARGIN_X;
+  const y0 = 108, y1 = Math.max(y0 + 200, bottom);
+  return { myX: left, opp: { x0, y0, w: x1 - x0, h: y1 - y0 } };
+}
+function mpDrawOpponents(L) {
   const room = mp.room;
   const foes = room.players.filter(p => p.tag !== room.you);
+  if (!foes.length) return;
   const st = {};
   room.states.forEach(s => { if (s.r === mp.r) st[s.tag] = s; });
-  if (foes.length === 1) {
-    mpDrawOpponent(foes[0], st[foes[0].tag], VS_C_X0, VS_GRID_Y0, VS_CELL);
-    return;
-  }
-  const w = GRID_COLS * MP_MINI_CELL, h = GRID_ROWS * MP_MINI_CELL, gapX = VS_GRID_W - 2 * w;
-  const rows = [VS_GRID_Y0 - 46, VS_GRID_Y0 - 46 + h + 64];
-  const spots = foes.length === 2
-    ? [[VS_C_X0, (rows[0] + rows[1]) / 2], [VS_C_X0 + w + gapX, (rows[0] + rows[1]) / 2]]
-    : [[VS_C_X0, rows[0]], [VS_C_X0 + w + gapX, rows[0]], [VS_C_X0 + (VS_GRID_W - w) / 2, rows[1]]];
-  foes.forEach((p, i) => mpDrawOpponent(p, st[p.tag], spots[i][0], spots[i][1], MP_MINI_CELL));
+  const { x0, y0, w, h } = L.opp;
+  const HEAD = 40, GAP = 14;
+  // 1 opponent: one board; 2: side by side; 3: two on top, one below
+  const cols = foes.length === 1 ? 1 : 2, rows = foes.length === 3 ? 2 : 1;
+  const cell = Math.max(14, Math.floor(Math.min(
+    (w - GAP * (cols - 1)) / cols / GRID_COLS,
+    (h - rows * HEAD - GAP * (rows - 1)) / rows / GRID_ROWS,
+    44)));
+  const bw = cell * GRID_COLS, bh = cell * GRID_ROWS;
+  const used = cols * bw + GAP * (cols - 1);
+  const top = y0 + Math.max(0, (h - rows * (bh + HEAD) - GAP * (rows - 1)) / 2) + HEAD;
+  foes.forEach((p, i) => {
+    const row = cols === 2 ? Math.floor(i / 2) : 0;
+    const inRow = row === 0 ? Math.min(cols, foes.length) : foes.length - 2;
+    const rowW = inRow * bw + GAP * (inRow - 1);
+    const col = cols === 2 ? i % 2 : 0;
+    const x = x0 + (used - rowW) / 2 + col * (bw + GAP) + (w - used) / 2;
+    mpDrawOpponent(p, st[p.tag], x, top + row * (bh + HEAD + GAP), cell);
+  });
 }
 function mpStandingsPanel(title, sub) {
   const room = mp.room;
@@ -3587,6 +3625,8 @@ function drawMulti() {
   if (!mp || !mp.board) return;
   const room = mp.room, b = mp.board, rules = room.rules;
   const t = mpNow();
+  const L = mpLayout();
+  b.x0 = L.myX;   // only drawing uses x0, so moving the board with the screen is safe
 
   ctx.save();
   ctx.textAlign = 'left';
@@ -3622,7 +3662,7 @@ function drawMulti() {
   vbDrawNextPreview(b);
   vbDrawIncomingGarbage(b);
   ctx.restore();
-  mpDrawOpponents();
+  mpDrawOpponents(L);
   drawGrowHint(VS_CANVAS_W / 2, 42, 15, 4.6);
 
   ctx.save();
@@ -3640,21 +3680,21 @@ function drawMulti() {
     ctx.font = 'bold 26px Arial';
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10;
     ctx.fillStyle = mp.flash.color;
-    ctx.fillText(mp.flash.text, VS_P_X0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H * 0.3);
+    ctx.fillText(mp.flash.text, b.x0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H * 0.3);
     ctx.restore();
   }
 
   if (mp.ko && !room.roundEndAt) {
     ctx.save();
     ctx.fillStyle = 'rgba(20,5,30,0.6)';
-    ctx.fillRect(VS_P_X0, VS_GRID_Y0, VS_GRID_W, VS_GRID_H);
+    ctx.fillRect(b.x0, VS_GRID_Y0, VS_GRID_W, VS_GRID_H);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFE9F5';
     ctx.font = 'bold 40px Arial';
-    ctx.fillText("💥 You're out!", VS_P_X0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H / 2 - 10);
+    ctx.fillText("💥 You're out!", b.x0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H / 2 - 10);
     ctx.font = 'bold 17px Arial';
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillText('Your score still counts. Watch your friends!', VS_P_X0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H / 2 + 26);
+    ctx.fillText('Your score still counts. Watch your friends!', b.x0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H / 2 + 26);
     ctx.restore();
   }
 
