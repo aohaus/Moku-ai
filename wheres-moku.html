@@ -219,12 +219,6 @@ body.on-title #playScreen { display: none; }
   background: radial-gradient(circle at 35% 30%, #FFF2A8, #F2C230 55%, #C9901A);
   border: 1.5px solid #9A6A10; color: #7A4E00; font: 800 9.5px/1 var(--round);
 }
-#soundBtn {
-  position: fixed; z-index: 41;
-  top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 22px);
-  width: 36px; height: 36px; border-radius: 50%; background: rgba(255,247,232,0.85); border: 2px solid rgba(90,58,34,0.3); font-size: 17px;
-}
-body:not(.on-title) #soundBtn { display: none; }
 
 /* ---------- play screen ---------- */
 #playScreen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--paper2); }
@@ -460,8 +454,7 @@ body:not(.on-title) #soundBtn { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.3.2 · Updated Nov 26, 2026</div>
-<button id="soundBtn" aria-label="Sound">🔊</button>
+<div id="buildInfo">v0.3.3 · Updated Dec 4, 2026</div>
 
 <div id="titleScreen">
   <div id="titleMap"></div>
@@ -929,7 +922,8 @@ body:not(.on-title) #soundBtn { display: none; }
   }
   var progress = loadProgress();
   function save() { progress.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, progress); }
-  var settings = readJSON(SET_KEY) || { sound: true };
+  var settings = readJSON(SET_KEY) || {};
+  settings.sound = true; // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
 
   // ---------- Moint ----------
   function balance() { if (window.MokuMoint) return MokuMoint.balance(); var w = readJSON('moku:moint:wallet'); return w && w.balance > 0 ? w.balance : 0; }
@@ -980,8 +974,6 @@ body:not(.on-title) #soundBtn { display: none; }
     bad: function () { tone(330, 0, 0.16, 'sine', 0.12); tone(262, 0.12, 0.22, 'sine', 0.12); },
     fanfare: function () { [392, 523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.11, 0.25, 'triangle', 0.12); }); }
   };
-  function syncSoundBtn() { $('soundBtn').textContent = settings.sound ? '🔊' : '🔇'; }
-  $('soundBtn').addEventListener('click', function () { settings.sound = !settings.sound; writeJSON(SET_KEY, settings); syncSoundBtn(); if (settings.sound) sfx.tap(); });
 
   // =====================================================================
   // 画面の切り替え
@@ -1672,7 +1664,6 @@ body:not(.on-title) #soundBtn { display: none; }
 
   // ---------- start ----------
   buildMaps();
-  syncSoundBtn();
   renderOutfit();
   $('goPost').addEventListener('click', function () { sfx.tap(); startTrip(); });
   $('goTwin').addEventListener('click', function () { sfx.tap(); startTwin(); });

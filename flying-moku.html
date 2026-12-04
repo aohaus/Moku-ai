@@ -2059,7 +2059,6 @@
   .top-right-group.open { display: flex; animation: hudMenuPop 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
   @keyframes hudMenuPop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
   .top-right-group .hud-btn-action { justify-content: flex-start; padding: 8px 12px; font-size: 13px; }
-  #btnSoundToggle::after { content: ' Sound'; }
 
   /* Smaller radar in the corner, label removed */
   #radarMapBox {
@@ -2166,7 +2165,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a href="hub.html" id="hub-link">🦉 Home ▶</a>
-<div id="buildInfo">v1.4.1 · Updated Nov 26, 2026</div>
+<div id="buildInfo">v1.4.2 · Updated Dec 4, 2026</div>
 
 <!-- Landscape-only: shown on phones/tablets held upright (v1.4.0) -->
 <div id="rotate-hint">
@@ -2193,7 +2192,6 @@
   <button class="hud-btn-action" id="btnSwitchModeInGame" style="display:none; border-color:#FF60B0; color:#FF60B0;" aria-label="Switch Game Mode">🌐 Switch Mode</button>
   <button class="hud-btn-action" id="btnOpenCollectionInGame" style="border-color:#C084FC; color:#C084FC;" aria-label="Travel Collection">📖 Collection</button>
   <button class="hud-btn-action rest-btn" id="btnRestPerchToggle" aria-label="Rest on Perch">🌿 Rest / Perch</button>
-  <button class="hud-btn-action" id="btnSoundToggle" aria-label="Toggle Sound">🔊</button>
 </div>
 
 <!-- Top-Right Enlarged Mini-Map Radar -->
@@ -8853,32 +8851,17 @@
         if (hudMenuPanel.contains(e.target) || hudMenuBtn.contains(e.target)) return;
         setHudMenu(false);
       }, true);
-      // Buttons that open something close the menu; toggles (time of day, sound, 3D places) keep it open
+      // Buttons that open something close the menu; toggles (time of day, 3D places) keep it open
       hudMenuPanel.addEventListener('click', function(e) {
         var b = e.target.closest ? e.target.closest('button') : null;
         if (!b) return;
-        if (b.id === 'btnTimeOfDayToggle' || b.id === 'btnSoundToggle' || b.id === 'btnCalloutToggle') return;
+        if (b.id === 'btnTimeOfDayToggle' || b.id === 'btnCalloutToggle') return;
         setHudMenu(false);
       }, true);
       hudMenuPanel.addEventListener('touchend', function(e) {
         var b = e.target.closest ? e.target.closest('button') : null;
         if (b && b.id === 'btnRestPerchToggle') setHudMenu(false);
       }, true);
-    }
-
-    // Sound toggle
-    var sndBtn = document.getElementById('btnSoundToggle');
-    if (sndBtn) {
-      sndBtn.addEventListener('click', function() {
-        soundEnabled = !soundEnabled;
-        sndBtn.textContent = soundEnabled ? '🔊' : '🔇';
-        if (soundEnabled) {
-          initAudio();
-          startBGM();
-        } else {
-          stopBGM();
-        }
-      });
     }
 
     // Rest / Perch Toggle Button (Available in Both Modes anytime)

@@ -45,10 +45,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #buildInfo { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 18px);
   z-index: 41; font-size: 10.5px; letter-spacing: 0.02em; color: rgba(255,255,255,0.28); text-shadow: 0 0 1px rgba(90,58,34,0.5); pointer-events: none; }
 body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo,
-body:not(.on-title) #titleScreen, body:not(.on-title) #soundBtn { display: none; }
+body:not(.on-title) #titleScreen { display: none; }
 body.on-title #playScreen { display: none; }
-#soundBtn { position: fixed; z-index: 41; top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 22px);
-  width: 36px; height: 36px; border-radius: 50%; background: rgba(255,247,232,0.85); border: 2px solid rgba(90,58,34,0.3); font-size: 17px; }
 
 /* title */
 #titleScreen { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#FBE3C6, #EFD0A8 55%, #A9D6B4); }
@@ -204,8 +202,7 @@ body.on-title #playScreen { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.1.0 · Updated Nov 26, 2026</div>
-<button id="soundBtn" aria-label="Sound">🔊</button>
+<div id="buildInfo">v0.1.1 · Updated Dec 4, 2026</div>
 
 <div id="titleScreen">
   <span class="bgw" style="left:6%;top:12%">🐱</span><span class="bgw" style="right:8%;top:26%;animation-delay:-2s">🍌</span>
@@ -382,7 +379,7 @@ body.on-title #playScreen { display: none; }
     progress.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, progress);
   }
   var settings = readJSON(SET_KEY) || {};
-  if (settings.sound === undefined) settings.sound = true;
+  settings.sound = true; // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
   function saveSettings() { writeJSON(SET_KEY, settings); }
 
   function balance() { if (window.MokuMoint) return MokuMoint.balance(); var w = readJSON('moku:moint:wallet'); return w && w.balance > 0 ? w.balance : 0; }
@@ -423,8 +420,6 @@ body.on-title #playScreen { display: none; }
     bad: function () { tone(330, 0, 0.16, 'sine', 0.12); tone(262, 0.12, 0.22, 'sine', 0.12); },
     fanfare: function () { [392, 523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.11, 0.25, 'triangle', 0.12); }); }
   };
-  function syncSoundBtn() { $('soundBtn').textContent = settings.sound ? '🔊' : '🔇'; }
-  $('soundBtn').addEventListener('click', function () { settings.sound = !settings.sound; saveSettings(); syncSoundBtn(); if (settings.sound) sfx.tap(); });
 
   // ---------- 発音(端末の読み上げ。マレー語の声がなければインドネシア語の声。どちらもなければボタンを出さない) ----------
   var voice = null;
@@ -642,7 +637,6 @@ body.on-title #playScreen { display: none; }
   }
 
   // ---------- start ----------
-  syncSoundBtn();
   $('goQuiz').addEventListener('click', function () { sfx.tap(); startQuiz(null); });
   $('goTopics').addEventListener('click', function () { sfx.tap(); openTopics(); });
   $('goBook').addEventListener('click', function () { sfx.tap(); openBook(); });

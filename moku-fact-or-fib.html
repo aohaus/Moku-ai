@@ -69,10 +69,8 @@ input { font: inherit; -webkit-user-select: text; user-select: text; }
 #buildInfo { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 18px);
   z-index: 41; font-size: 10.5px; letter-spacing: 0.02em; color: rgba(255,255,255,0.28); text-shadow: 0 0 1px rgba(90,58,34,0.5); pointer-events: none; }
 body:not(.on-title) #title-frame, body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo,
-body:not(.on-title) #titleScreen, body:not(.on-title) #soundBtn { display: none; }
+body:not(.on-title) #titleScreen { display: none; }
 body.on-title #playScreen { display: none; }
-#soundBtn { position: fixed; z-index: 41; top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 22px);
-  width: 36px; height: 36px; border-radius: 50%; background: rgba(255,247,232,0.85); border: 2px solid rgba(90,58,34,0.3); font-size: 17px; }
 
 /* title */
 #titleScreen { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#FBE3C6, #EFC1A8 60%, #D9A2B5); }
@@ -211,8 +209,7 @@ svg.flag { display: block; border-radius: 2px; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.2.1 · Updated Nov 26, 2026</div>
-<button id="soundBtn" aria-label="Sound">🔊</button>
+<div id="buildInfo">v0.2.2 · Updated Dec 4, 2026</div>
 
 <div id="titleScreen">
   <span class="bgq" style="left:6%;top:14%">?</span><span class="bgq" style="right:8%;top:30%;animation-delay:-2s">!</span>
@@ -435,7 +432,7 @@ svg.flag { display: block; border-radius: 2px; }
   function save() { progress.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, progress); }
   function knownCount() { return Object.keys(progress.known).filter(function (k) { return BY_ID[k]; }).length; }
   var settings = readJSON(SET_KEY) || {};
-  if (settings.sound === undefined) settings.sound = true;
+  settings.sound = true; // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
   function saveSettings() { writeJSON(SET_KEY, settings); }
 
   function balance() { if (window.MokuMoint) return MokuMoint.balance(); var w = readJSON('moku:moint:wallet'); return w && w.balance > 0 ? w.balance : 0; }
@@ -478,8 +475,6 @@ svg.flag { display: block; border-radius: 2px; }
     drum: function () { for (var i = 0; i < 6; i++) tone(120 + i * 8, i * 0.07, 0.08, 'triangle', 0.12); },
     fanfare: function () { [392, 523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.11, 0.25, 'triangle', 0.12); }); }
   };
-  function syncSoundBtn() { $('soundBtn').textContent = settings.sound ? '🔊' : '🔇'; }
-  $('soundBtn').addEventListener('click', function () { settings.sound = !settings.sound; saveSettings(); syncSoundBtn(); if (settings.sound) sfx.tap(); });
 
   // ---------- screens ----------
   var inner = $('inner'), fresh = false;
@@ -681,7 +676,6 @@ svg.flag { display: block; border-radius: 2px; }
   }
 
   // ---------- start ----------
-  syncSoundBtn();
   $('goQuiz').addEventListener('click', function () { sfx.tap(); startQuiz(); });
   $('goParty').addEventListener('click', function () { sfx.tap(); startPartySetup(); });
   $('goBook').addEventListener('click', function () { sfx.tap(); openBook(); });

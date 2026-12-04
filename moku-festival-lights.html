@@ -64,10 +64,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #buildInfo { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 18px); z-index: 41;
   font-size: 10.5px; letter-spacing: 0.02em; color: rgba(255,255,255,0.28); pointer-events: none; }
 body:not(.on-title) #title-frame, body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo,
-body:not(.on-title) #titleScreen, body:not(.on-title) #soundBtn { display: none; }
+body:not(.on-title) #titleScreen { display: none; }
 body.on-title #playScreen { display: none; }
-#soundBtn { position: fixed; z-index: 41; top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 22px);
-  width: 36px; height: 36px; border-radius: 50%; background: rgba(255,247,232,0.85); border: 2px solid rgba(90,58,34,0.3); font-size: 17px; }
 
 /* title: 夕暮れのお祭り */
 #titleScreen { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#3A2E5E, #6A4A7A 45%, #C9786A 80%, #E8A070); }
@@ -176,8 +174,7 @@ svg.flag { display: block; border-radius: 2px; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.2.1 · Updated Nov 26, 2026</div>
-<button id="soundBtn" aria-label="Sound">🔊</button>
+<div id="buildInfo">v0.2.2 · Updated Dec 4, 2026</div>
 
 <div id="titleScreen">
   <div class="string"></div>
@@ -418,7 +415,7 @@ svg.flag { display: block; border-radius: 2px; }
   function save() { progress.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, progress); }
   function madeCount() { return CRAFTS.filter(function (c) { return progress.made[c.id]; }).length; }
   var settings = readJSON(SET_KEY) || {};
-  if (settings.sound === undefined) settings.sound = true;
+  settings.sound = true; // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
   function saveSettings() { writeJSON(SET_KEY, settings); }
   function balance() { if (window.MokuMoint) return MokuMoint.balance(); var w = readJSON('moku:moint:wallet'); return w && w.balance > 0 ? w.balance : 0; }
   function earn(n, capped) {
@@ -460,8 +457,6 @@ svg.flag { display: block; border-radius: 2px; }
     stroke: function () { tone(784, 0, 0.12, 'triangle', 0.1); tone(1047, 0.08, 0.18, 'triangle', 0.1); },
     glow: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.1, 0.4, 'sine', 0.09); }); }
   };
-  function syncSoundBtn() { $('soundBtn').textContent = settings.sound ? '🔊' : '🔇'; }
-  $('soundBtn').addEventListener('click', function () { settings.sound = !settings.sound; saveSettings(); syncSoundBtn(); if (settings.sound) sfx.tap(); });
 
   // =====================================================================
   // できあがりの絵(canvas、0〜100 の座標を size に合わせる)
@@ -812,7 +807,6 @@ svg.flag { display: block; border-radius: 2px; }
     try { if (window.MokuMoint) $('titleOutfit').innerHTML = MokuMoint.outfitSVG(MokuMoint.closet().equipped); } catch (e) {}
   }
   $('menuBtn').addEventListener('click', function () { sfx.tap(); showTitle(); });
-  syncSoundBtn();
   $('goMake').addEventListener('click', function () { sfx.tap(); openPicker(); });
   $('goNight').addEventListener('click', function () { sfx.tap(); openNight(); });
   window.addEventListener('moku:moint', function () { if (document.body.classList.contains('on-title')) showTitle(); });

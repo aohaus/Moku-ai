@@ -89,12 +89,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   text-shadow: 0 0 1px rgba(90,58,34,0.5); pointer-events: none;
 }
 body:not(.on-title) #title-frame, body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo,
-body:not(.on-title) #titleScreen, body:not(.on-title) #soundBtn { display: none; }
+body:not(.on-title) #titleScreen { display: none; }
 body.on-title #playScreen { display: none; }
-#soundBtn {
-  position: fixed; z-index: 41; top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 22px);
-  width: 36px; height: 36px; border-radius: 50%; background: rgba(255,247,232,0.85); border: 2px solid rgba(90,58,34,0.3); font-size: 17px;
-}
 
 /* ---------- title ---------- */
 #titleScreen { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#FFE3B5, #F7B98A 70%, #EFA27C); }
@@ -322,8 +318,7 @@ svg.flag { display: block; border-radius: 2px; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.5.1 · Updated Nov 26, 2026</div>
-<button id="soundBtn" aria-label="Sound">🔊</button>
+<div id="buildInfo">v0.5.2 · Updated Dec 4, 2026</div>
 
 <div id="titleScreen">
   <div id="titleInner">
@@ -842,7 +837,7 @@ svg.flag { display: block; border-radius: 2px; }
   var progress = loadProgress();
   function save() { progress.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, progress); }
   var settings = readJSON(SET_KEY) || {};
-  if (settings.sound === undefined) settings.sound = true;
+  settings.sound = true; // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
   if (!HOME[settings.home]) settings.home = 'RM';
   function saveSettings() { writeJSON(SET_KEY, settings); }
   function visited(id) { return progress.markets[id] && progress.markets[id].played > 0; }
@@ -890,8 +885,6 @@ svg.flag { display: block; border-radius: 2px; }
     till: function () { tone(1568, 0, 0.1, 'triangle', 0.1); tone(2093, 0.08, 0.25, 'triangle', 0.1); },
     fanfare: function () { [392, 523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.11, 0.25, 'triangle', 0.12); }); }
   };
-  function syncSoundBtn() { $('soundBtn').textContent = settings.sound ? '🔊' : '🔇'; }
-  $('soundBtn').addEventListener('click', function () { settings.sound = !settings.sound; saveSettings(); syncSoundBtn(); if (settings.sound) sfx.tap(); });
 
   // =====================================================================
   // 画面
@@ -1295,7 +1288,6 @@ svg.flag { display: block; border-radius: 2px; }
   }
 
   // ---------- start ----------
-  syncSoundBtn();
   $('goTrip').addEventListener('click', function () { sfx.tap(); openTripPicker(); });
   $('goCheck').addEventListener('click', function () { sfx.tap(); startCheck(); });
   $('goBook').addEventListener('click', function () { sfx.tap(); openBook(); });
