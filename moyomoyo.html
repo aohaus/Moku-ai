@@ -571,6 +571,51 @@ body.on-mp #mp-screen { display: flex; }
   .mp-link { margin-top: 6px; padding: 6px 12px; }
   .mp-codebox b { font-size: 36px; }
 }
+/* Multiplayer scoreboard: HTML (not canvas) so it stays readable on phones,
+   where the wide Multiplayer canvas is drawn at about half size. Placed in
+   the free space beside the board (landscape) or between the D-pad and the
+   turn buttons (portrait) by mpPlaceScore(). */
+#mp-score {
+  position: absolute; z-index: 4; pointer-events: none;
+  display: flex; flex-direction: column; gap: 4px; overflow: hidden;
+  padding: 7px 8px 8px; border-radius: 14px;
+  background: rgba(20,8,32,0.58);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 6px 16px rgba(10,2,20,0.3);
+  color: #FFE9F5; font: 700 11px -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+#mp-score.hidden { display: none; }
+.mps-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 2px;
+  font-size: 9.5px; letter-spacing: 0.06em; color: rgba(255,233,245,0.62); text-transform: uppercase; white-space: nowrap; }
+.mps-head i { display: inline-block; width: 11px; height: 5px; border-radius: 3px; margin: 0 3px 1px 5px; vertical-align: middle; }
+.mps-head i.g, .mps-bar.g .fl { background: linear-gradient(90deg, #FFA6CB, #FF6FA8); }
+.mps-head i.t, .mps-bar.t .fl { background: linear-gradient(90deg, #FFE58A, #FFC23A); }
+.mps-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; row-gap: 2px; padding: 4px 6px; border-radius: 9px; }
+.mps-row.you { background: rgba(255,111,168,0.16); box-shadow: inset 0 0 0 1px rgba(255,143,196,0.35); }
+.mps-row.out .mps-name, .mps-row.out .mps-rank { opacity: 0.5; }
+.mps-row.pop { animation: mpsPop 1.1s ease; }
+@keyframes mpsPop { 0% { transform: scale(1); } 18% { transform: scale(1.05); background: rgba(255,201,74,0.34); } 100% { transform: scale(1); } }
+.mps-rank { width: 15px; text-align: center; font-size: 11px; }
+.mps-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.mps-bar { flex: 0 0 100%; display: flex; align-items: center; gap: 5px; }
+.mps-bar .tr { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.mps-bar .fl { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+.mps-bar .n { min-width: 30px; text-align: right; font-size: 10px; font-variant-numeric: tabular-nums; color: rgba(255,233,245,0.88); }
+.mps-ch { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 3px; }
+.mps-ch:empty { display: none; }
+.mps-br { flex: 0 0 100%; height: 0; }
+.mps-ch span { padding: 0 5px; border-radius: 7px; background: rgba(255,224,102,0.15); color: #FFE066; font-size: 9.5px; line-height: 15px; white-space: nowrap; }
+.mps-ch span b { font-size: 11px; }
+.mps-ch span.big { background: linear-gradient(90deg, rgba(255,111,168,0.55), rgba(255,170,60,0.55)); color: #fff; }
+/* not much room (phones, 3–4 players): chains on the name line (only the 2 biggest,
+   no "-chain"), and the game and total bars side by side on one line */
+#mp-score.compact { gap: 2px; }
+#mp-score.compact .mps-row { padding: 2px 5px; row-gap: 1px; }
+#mp-score.compact .mps-ch { flex: 0 0 auto; }
+#mp-score.compact .mps-ch span:nth-child(n+3), #mp-score.compact .mps-ch em { display: none; }
+#mp-score.compact .mps-ch span { line-height: 13px; padding: 0 4px; }
+#mp-score.compact .mps-bar { flex: 1 1 40%; gap: 3px; }
+#mp-score.compact .mps-bar .tr { height: 5px; }
+#mp-score.compact .mps-bar .n { min-width: 0; font-size: 9.5px; }
 #mp-toast {
   position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 20;
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
@@ -663,7 +708,7 @@ body.on-mp #mp-screen { display: flex; }
 </div>
 <div id="mp-toast"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.8.4 · Updated Dec 4, 2026</div>
+<div id="buildInfo">v1.9.0 · Updated Dec 4, 2026</div>
 <div id="game-layout">
   <div id="wrapper">
     <canvas id="c"></canvas>
@@ -692,6 +737,8 @@ body.on-mp #mp-screen { display: flex; }
         <button class="ctrl-btn rot-btn" data-action="rotL" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(90 12 12)"><path d="M12 4.2A7.8 7.8 0 1 1 4.2 12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M0.9 13.2h6.6L4.2 7.9z"/></g></svg></button>
       </div>
     </div>
+    <!-- Multiplayer scoreboard (2026-12-04): everyone's score this game and in total as bars on one scale, plus chain tallies -->
+    <div id="mp-score" class="hidden" aria-hidden="true"></div>
     <div id="overlay" class="hidden">
       <h1 id="ov-title"></h1>
       <p id="ov-sub"></p>
@@ -2357,6 +2404,7 @@ function vbUpdateBoard(b, opponent) {
         b.pauseTimer = 16;
       } else {
         if (b.chainCount > 0) {
+          if (b.onChain) b.onChain(b.chainCount);   // Multiplayer keeps a tally (mpOnChain)
           let atk = garbageCellsForChain(b.chainCount);
           // Puyo-style 相殺 (offset): a counter-attack cancels out this
           // board's own still-pending incoming お邪魔 first — only
@@ -3193,13 +3241,15 @@ function mpEnterRoom(room) {
   mpStop();
   mp = { id: room.id, key: room.key, room, offset: room.now - Date.now(), timer: null, busy: false, view: null,
          r: 0, board: null, started: false, ko: false, attackId: 0, sent: [], seen: {}, finalSent: false,
-         flash: null, mini: {}, lobbySig: null, movingNext: false, prize: null };
+         flash: null, mini: {}, lobbySig: null, movingNext: false, prize: null,
+         chains: {}, cheer: null, scoreSig: '', scorePlace: '', pops: {} };
   mpSetRoom(room);
   mpSchedule();
 }
 function mpStop() {
   if (mp) clearTimeout(mp.timer);
   mp = null;
+  document.getElementById('mp-score').classList.add('hidden');
   mpHideScreen();
   document.getElementById('pause-btn').title = 'Pause';
 }
@@ -3240,6 +3290,7 @@ function mpSetRoom(room) {
     if (mp.view !== 'game') mpEnterGame();
     if (mp.r !== room.round) mpSetupRound();
     mpReadAttacks();
+    mpCheerChains(room);
     if (room.roundEndAt && !mp.finalSent) mpEndRound();
     return;
   }
@@ -3334,6 +3385,7 @@ function mpSetupRound() {
   const b = newVsBoard(VS_P_X0, false);
   b.rng = MokuRandom.create(room.seed);
   b.onAttack = mpSendAttack;
+  b.onChain = mpOnChain;
   b.nextPair = vbRollPair(b);
   b.nextPair2 = vbRollPair(b);
   mp.r = room.round;
@@ -3378,6 +3430,7 @@ function mpMyState() {
     final: mine ? mp.finalSent : false,
     board: mine ? mpEncodeBoard(mp.board.grid) : '',
     attacks: mine ? mp.sent.slice(-30) : [],
+    chains: mp.chains,   // the whole set's tally (it carries over between games)
   };
 }
 
@@ -3663,6 +3716,7 @@ function drawMulti() {
   vbDrawIncomingGarbage(b);
   ctx.restore();
   mpDrawOpponents(L);
+  mpUpdateScore(L);
   drawGrowHint(VS_CANVAS_W / 2, 42, 15, 4.6);
 
   ctx.save();
@@ -3681,6 +3735,25 @@ function drawMulti() {
     ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 10;
     ctx.fillStyle = mp.flash.color;
     ctx.fillText(mp.flash.text, b.x0 + VS_GRID_W / 2, VS_GRID_Y0 + VS_GRID_H * 0.3);
+    ctx.restore();
+  }
+
+  if (mp.cheer && mp.cheer.timer > 0) {
+    // someone made a 3+ chain: a short golden banner under the GROW pill
+    const c = mp.cheer, k = Math.min(1, c.timer / 25), grow = c.timer > 95 ? 1 + (110 - c.timer) * 0.02 : 1;
+    c.timer--;
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.translate(L.myX + VS_GRID_W / 2, VS_GRID_Y0 + 44);
+    ctx.scale(grow, grow);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 26px Arial';
+    const w = ctx.measureText(c.text).width + 40;
+    ctx.fillStyle = 'rgba(40,12,50,0.78)';
+    ctx.beginPath(); ctx.roundRect(-w / 2, -21, w, 42, 21); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,201,74,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#FFE066';
+    ctx.fillText(c.text, 0, 1);
     ctx.restore();
   }
 
@@ -3735,6 +3808,115 @@ function drawMulti() {
   }
 }
 
+// ---------- scoreboard and chains (2026-12-04) ----------
+// Everyone's score this game and in total, as bars on one scale (the leader's
+// bar is full), so you can compare in a glance. Chain tallies (how many times
+// each chain size was made in this set) under each name; a 3+ chain anyone
+// makes pops a banner.
+function mpOnChain(n) {
+  if (!mp || n < 2) return;
+  const k = String(Math.min(19, n));
+  mp.chains[k] = (mp.chains[k] || 0) + 1;
+  if (n >= 3) mpCheer(mp.room.you, n);
+}
+function mpCheer(tag, n) {
+  const me = tag === mp.room.you;
+  mp.cheer = { text: `🔥 ${me ? 'You' : mpName(tag)}: ${n}-CHAIN!`, timer: 110 };
+  mp.pops[tag] = Date.now();
+  if (!me) playSfx('levelup');
+}
+// opponents' tallies come with their boards; a new 3+ chain gets a banner
+function mpCheerChains(room) {
+  if (!mp.prevChains) mp.prevChains = {};
+  room.states.forEach(s => {
+    if (s.tag === room.you) return;
+    const before = mp.prevChains[s.tag], now = s.chains || {};
+    if (before) {
+      let best = 0;
+      Object.keys(now).forEach(k => { if (+k >= 3 && now[k] > (before[k] || 0)) best = Math.max(best, +k); });
+      if (best) mpCheer(s.tag, best);
+    }
+    mp.prevChains[s.tag] = Object.assign({}, now);
+  });
+}
+function mpChainsOf(tag) {
+  if (!mp) return {};
+  if (tag === mp.room.you) return mp.chains;
+  const st = mp.room.states.find(s => s.tag === tag);
+  return (st && st.chains) || {};
+}
+// "5-chain ×1 · 3-chain ×2 …", biggest first
+function mpChainChips(chains, max) {
+  return Object.keys(chains || {}).map(Number).filter(n => n >= 2 && chains[n] > 0)
+    .sort((a, b) => b - a).slice(0, max)
+    .map(n => `<span class="${n >= 4 ? 'big' : ''}"><b>${n}</b><em>-chain</em> ×${chains[n]}</span>`).join('');
+}
+// The free space for the scoreboard, in px inside #wrapper (null = no room).
+function mpScoreArea(L) {
+  const wrap = document.getElementById('wrapper').getBoundingClientRect();
+  const c = canvas.getBoundingClientRect(), k = c.width / VS_CANVAS_W;
+  const pad = document.querySelector('#left-col .dpad'), rot = document.querySelector('#right-col .rotpad');
+  if (!pad || !rot) return null;
+  const P = pad.getBoundingClientRect(), R = rot.getBoundingClientRect();
+  const boardL = c.left + L.myX * k, boardB = c.top + (VS_GRID_Y0 + VS_GRID_H) * k;
+  let a;
+  if (P.top < boardB) {
+    // landscape: the margin left of my board, under the title, above the D-pad
+    a = { l: Math.max(wrap.left + 8, P.left), r: boardL - 10, t: c.top + 74 * k, b: P.top - 12 };
+  } else {
+    // portrait: the strip under the board, between the D-pad and the turn buttons
+    a = { l: P.right + 14, r: R.left - 14, t: Math.min(P.top, R.top), b: Math.max(P.bottom, R.bottom) };
+  }
+  const w = a.r - a.l, h = a.b - a.t;
+  if (w < 130 || h < 80) return null;
+  return { left: a.l - wrap.left, top: a.t - wrap.top, width: Math.min(w, 260), height: h };
+}
+function mpUpdateScore(L) {
+  const el = document.getElementById('mp-score');
+  const room = mp.room;
+  const area = mp.view === 'game' && room.status === 'playing' ? mpScoreArea(L) : null;
+  if (!area) { el.classList.add('hidden'); mp.scorePlace = ''; return; }
+  const place = [area.left, area.top, area.width, area.height].map(Math.round).join(',');
+  if (place !== mp.scorePlace) {
+    mp.scorePlace = place;
+    el.style.left = area.left + 'px'; el.style.top = area.top + 'px';
+    el.style.width = area.width + 'px'; el.style.maxHeight = area.height + 'px';
+    el.classList.toggle('compact', area.height < room.players.length * 66 + 26);
+    mp.scoreSig = '';
+  }
+  if (el.classList.contains('compact') && area.height < room.players.length * 36 + 22) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  // this game's score counts in the total until the server has added it to the results
+  const counted = room.results.length >= mp.r;
+  const rows = room.players.map(p => {
+    const me = p.tag === room.you;
+    const st = room.states.find(s => s.tag === p.tag);
+    const game = me && mp.board && mp.r === room.round ? mp.board.score : (st && st.r === mp.r ? st.score : 0);
+    const prev = (room.standings.find(s => s.tag === p.tag) || { total: 0 }).total;
+    return { tag: p.tag, name: me ? 'You' : p.name, me, out: !!(st && st.out), game,
+             total: prev + (counted ? 0 : game), chains: mpChainsOf(p.tag) };
+  });
+  const sig = JSON.stringify(rows) + JSON.stringify(mp.pops);
+  if (sig === mp.scoreSig) return;
+  mp.scoreSig = sig;
+  rows.sort((a, b) => b.total - a.total || b.game - a.game);
+  const maxG = Math.max(1, ...rows.map(r => r.game)), maxT = Math.max(1, ...rows.map(r => r.total));
+  const medals = ['🥇', '🥈', '🥉', '4'];
+  const now = Date.now();
+  el.innerHTML = `<div class="mps-head"><span>Score</span><span><i class="g"></i>Game ${mp.r}<i class="t"></i>Total</span></div>` +
+    rows.map((r, i) => {
+      const rank = rows.filter(o => o.total > r.total).length;
+      const pop = mp.pops[r.tag] && now - mp.pops[r.tag] < 1100;
+      return `<div class="mps-row${r.me ? ' you' : ''}${r.out ? ' out' : ''}${pop ? ' pop' : ''}">` +
+        `<span class="mps-rank">${r.total > 0 ? medals[rank] : ''}</span><span class="mps-name">${mpEsc(r.name)}</span>` +
+        `<span class="mps-ch">${mpChainChips(r.chains, 3)}</span>` +
+        `<span class="mps-br"></span>` +
+        `<span class="mps-bar g"><span class="tr"><span class="fl" style="width:${(r.game / maxG * 100).toFixed(1)}%"></span></span><span class="n">${r.game}</span></span>` +
+        `<span class="mps-bar t"><span class="tr"><span class="fl" style="width:${(r.total / maxT * 100).toFixed(1)}%"></span></span><span class="n">${r.total}</span></span>` +
+        `</div>`;
+    }).join('');
+}
+
 // ---------- the end ----------
 function mpPayPrize(room) {
   const me = room.standings.find(s => s.tag === room.you);
@@ -3762,6 +3944,7 @@ function mpPayPrize(room) {
 function mpShowResults() {
   const room = mp.room;
   state = 'MP_WAIT';
+  document.getElementById('mp-score').classList.add('hidden');
   document.getElementById('left-col').style.visibility = 'hidden';
   document.getElementById('right-col').style.visibility = 'hidden';
   document.getElementById('hud').style.visibility = 'hidden';
@@ -3771,7 +3954,8 @@ function mpShowResults() {
   const medals = ['🥇', '🥈', '🥉', '4th'];
   $mp('mp-standings').innerHTML = room.standings.map(row =>
     `<div class="mp-row${row.tag === room.you ? ' you' : ''}"><span class="rank">${medals[row.rank - 1] || row.rank}</span>${mpAvatar(row.tag)}` +
-    `<span class="who">${mpEsc(row.name)}${row.tag === room.you ? ' (You)' : ''}<small>${row.games.join(' + ')}</small></span>` +
+    `<span class="who">${mpEsc(row.name)}${row.tag === room.you ? ' (You)' : ''}<small>${row.games.join(' + ')}</small>` +
+    `<span class="mps-ch mp-res-ch">${mpChainChips(mpChainsOf(row.tag), 4)}</span></span>` +
     `<span class="total">${row.total}pt</span></div>`).join('');
   mp.prize = mpPayPrize(room);
   const pz = $mp('mp-prize'), p = mp.prize;
