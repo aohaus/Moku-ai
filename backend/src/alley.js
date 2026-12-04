@@ -38,7 +38,6 @@ const BOTS = [
     level: 9,
     highlights: [
       { icon: "🌉", title: "Favorite", value: "Moku Bridge", game: "moku-bridge" },
-      { icon: "🌊", title: "Loves", value: "Splashing in puddles", game: "" },
     ],
   },
   {
@@ -48,7 +47,6 @@ const BOTS = [
     level: 11,
     highlights: [
       { icon: "♟️", title: "Favorite", value: "Moku Chess", game: "moku-chess" },
-      { icon: "🌿", title: "Loves", value: "Naps in the leaves", game: "" },
     ],
   },
 ];
