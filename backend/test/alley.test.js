@@ -230,6 +230,22 @@ test("Riddle Race: a quick right answer beats the CPU friend, a slow one doesn't
   assert.equal(view.wins[1].tag, q1 === null ? "ua0a0a" : "ua11e0");
 });
 
+test("Riddle Race: a CPU friend who joined while nobody was looking still counts after the invite time", async () => {
+  const t = await setup(aroundFor(MIN, Date.parse("2026-11-29T02:00:00Z"), 1));
+  const made = await t.call("room", "POST", "/rooms", { game: "riddles", count: 5 });
+  const id = made.body.room.id;
+  assert.equal((await t.call("room", "POST", `/rooms/${id}/invite`, { tag: "ua11e0" })).status, 200);
+  t.tick(61 * 60 * 1000);   // the page was in the background past the 60-minute invite time
+  const lobby = await t.call("room", "GET", `/rooms/${id}`);
+  assert.equal(lobby.status, 200, JSON.stringify(lobby.body));
+  assert.equal(lobby.body.room.status, "lobby");
+  assert.deepEqual(lobby.body.room.players.map((p) => p.tag), ["ua0a0a", "ua11e0"]);
+  // Saved, so a page polling with the old version hears about it.
+  const v = made.body.room.version;
+  assert.equal((await t.call("room", "GET", `/rooms/${id}`, undefined, { v: String(v) })).body.changed, true);
+  assert.equal((await t.call("room", "POST", `/rooms/${id}/start`, {})).status, 200);
+});
+
 test("Riddle Race: an away CPU friend doesn't join; other room games can't invite them", async () => {
   // 02:00 MYT: nobody from the Alley is around
   const t = await setup(Date.parse("2026-11-28T18:00:00Z"));

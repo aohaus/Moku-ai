@@ -102,11 +102,15 @@ function alleySettle(room, t, cfg) {
   let changed = false;
   if (room.status === "lobby") {
     const inviteMs = cfg["rooms.inviteExpiryMinutes"] * 60 * 1000;
+    const created = Date.parse(room.createdAt) || 0;
     for (const p of room.invited.slice()) {
       const bot = Alley.byUid(p.uid);
       if (!bot || isPlayer(room, p.uid) || room.players.length >= MAX_PLAYERS) continue;
       const at = invitedAt(room, p);
-      if (Alley.firstPresentAt(bot, at + Alley.roomJoinDelayMs(room.key, bot), Math.min(t, at + inviteMs), cfg) === null) continue;
+      // Only while the lobby was still open (markExpiry's limits) and the invite good.
+      const alone = room.players.length < 2 && !room.someoneJoined;
+      const until = Math.min(t, at + inviteMs, created + cfg["rooms.lobbyMaxMinutes"] * 60 * 1000, alone ? created + inviteMs : Infinity);
+      if (Alley.firstPresentAt(bot, at + Alley.roomJoinDelayMs(room.key, bot), until, cfg) === null) continue;
       room.invited = room.invited.filter((x) => x.uid !== p.uid);
       room.players.push({ uid: p.uid, name: p.name, tag: p.tag });
       room.someoneJoined = true;
@@ -277,6 +281,10 @@ function createRoomApi(store, config) {
   async function load(id) {
     const room = await store.getRoom(id);
     if (!room || (room.ttl && room.ttl <= Math.floor(now() / 1000))) return null;
+    // A Moku Alley friend who joined the lobby since the last write: work it
+    // out before the expiry checks, so it doesn't matter whether anyone was
+    // polling then (alleyPending: get() saves it, update() drops the flag).
+    if (gameOf(room) === "riddles" && room.status === "lobby" && alleySettle(room, now(), await settings.get())) room.alleyPending = true;
     return markExpiry(room);
   }
   const closedError = (room) => room.closedReason === "expired"
@@ -319,6 +327,7 @@ function createRoomApi(store, config) {
       delete room.expiresAt;   // worked out on every read (markExpiry), never stored
       delete room.expired;
       delete room.inviteCutoff;
+      delete room.alleyPending;
       stamp(room);
       try {
         await store.saveRoom(room, base, extraRows(room));
@@ -400,10 +409,10 @@ function createRoomApi(store, config) {
       if (swept.room) room = swept.room;
     }
     // Moku Alley friends joining the lobby / answering in the race.
-    if (gameOf(room) === "riddles" && (room.status === "lobby" || room.status === "playing")) {
+    if (gameOf(room) === "riddles") {
       const cfg = await settings.get();
-      if (alleySettle(JSON.parse(JSON.stringify(room)), now(), cfg)) {
-        const res = await update(id, (r) => (alleySettle(r, now(), cfg) ? null : NO_CHANGE));
+      if (room.alleyPending || (room.status === "playing" && alleySettle(JSON.parse(JSON.stringify(room)), now(), cfg))) {
+        const res = await update(id, (r) => (r.alleyPending || alleySettle(r, now(), cfg) ? null : NO_CHANGE));
         if (res.room) room = res.room;
       }
     }
