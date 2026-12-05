@@ -572,7 +572,7 @@ body.racing #helpRow, body.racing #hudScore, body.racing #roundDots { display: n
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.4.3 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v0.4.4 · Updated Dec 5, 2026</div>
 
 <!-- ---------- title ---------- -->
 <div id="titleScreen">
@@ -1493,7 +1493,8 @@ body.racing #helpRow, body.racing #hudScore, body.racing #roundDots { display: n
     var inRoom = {};
     room.players.concat(room.invited).forEach(function (p) { inRoom[p.tag] = p; });
     // GET /players の行: { displayName, tag, online, you, card }
-    var friends = list ? list.players.filter(function (p) { return !p.you && !p.alley && p.tag !== room.you && !room.players.some(function (x) { return x.tag === p.tag; }); }) : [];
+    // Moku Alley の CPU の友達(Moku Min / Devi Moku)も招待できる(2026-12-05〜。いない時は戻ってきたら入る)
+    var friends = list ? list.players.filter(function (p) { return !p.you && p.tag !== room.you && !room.players.some(function (x) { return x.tag === p.tag; }); }) : [];
     friends.sort(function (a, b) { return (b.online ? 1 : 0) - (a.online ? 1 : 0); });
     inv.innerHTML = friends.length ? '' : '<div class="note">' + (list ? 'No friends to invite yet. Share the code!' : 'Loading friends…') + '</div>';
     friends.slice(0, 20).forEach(function (p) {
@@ -1506,7 +1507,7 @@ body.racing #helpRow, body.racing #hudScore, body.racing #roundDots { display: n
       row.querySelector('button').addEventListener('click', function (e) {
         sfx.tap();
         e.target.disabled = true;
-        api('POST', '/rooms/' + room.id + '/invite', { tag: p.tag }).then(function (res) { setRoom(res.room); toast('Invited ' + p.displayName + '!'); }, function (err) {
+        api('POST', '/rooms/' + room.id + '/invite', { tag: p.tag }).then(function (res) { setRoom(res.room); toast('Invited ' + p.displayName + '!' + (p.alley && !p.online ? ' They will join when they are back.' : '')); }, function (err) {
           e.target.disabled = false; toast(errText(err));
         });
       });

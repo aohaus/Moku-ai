@@ -20,6 +20,12 @@
 // challengeApi.js): the move or result is made only if the friend was around
 // at some point after it was due. If they were away the whole time, it waits
 // for them, like a real friend.
+//
+// Phase 2 (2026-12-05): Moku Word Riddles "Riddle Race" rooms. Invited, a
+// friend joins the lobby a few seconds later (or when they come back, while
+// the invite is good), and in the race answers some riddles at about
+// alley.riddleSeconds with alley.riddleSolvePercent chance (easier riddles
+// more often). Also lazy: roomApi.js writes their wins when someone reads.
 
 const MokuChessRules = require("./vendor/moku-chess-rules");
 const MokuChessEngine = require("./vendor/moku-chess-engine");
@@ -177,7 +183,27 @@ function bridgeResult(ch, bot) {
   return { falls };
 }
 
+// ---- Riddle Race ----
+
+// How long after the invite the friend walks into the lobby (ms): 3–10 s,
+// only so it feels like a friend tapping "Join" (no game rule hangs on it).
+function roomJoinDelayMs(key, bot) {
+  return 3000 + 7000 * frac(`${key}:${bot.id}:join`);
+}
+
+// The friend's answer to riddle q of a race: how long after the riddle shows
+// up they get it right (ms), or null if they don't get this one.
+// level: the riddle's level (1 easy, 2 medium, 3 tricky). Easy ones are
+// solved more often, tricky ones less; always before the time runs out.
+const LEVEL_BONUS = { 1: 20, 2: 0, 3: -20 };
+function riddleAnswerMs(key, q, bot, level, limitMs, cfg) {
+  const chance = Math.max(5, Math.min(95, cfg["alley.riddleSolvePercent"] + (LEVEL_BONUS[level] || 0)));
+  if (frac(`${key}:${q}:${bot.id}:solve`) * 100 >= chance) return null;
+  const ms = cfg["alley.riddleSeconds"] * 1000 * (0.5 + frac(`${key}:${q}:${bot.id}:time`));
+  return Math.max(2000, Math.min(limitMs - 1000, ms));
+}
+
 module.exports = {
   BOTS, SLOT_MS, tagOf, byUid, byTag, asUser, presentAt, lastSeenAt, firstPresentAt, playerView,
-  chessDelayMs, chessMove, bridgeDelayMs, bridgeResult,
+  chessDelayMs, chessMove, bridgeDelayMs, bridgeResult, roomJoinDelayMs, riddleAnswerMs,
 };

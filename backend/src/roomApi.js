@@ -5,6 +5,7 @@ const MokuRiddles = require("./riddles");
 const moyo = require("./moyoParty");
 const wolf = require("./wolfParty");
 const { createSettings } = require("./settings");
+const Alley = require("./alley");
 
 // Riddle Race rooms (API_SPEC.md "Rooms"): several logged-in players solve the
 // same Moku Word Riddles at the same time. A host opens a room (a 4-letter
@@ -35,6 +36,10 @@ const { createSettings } = require("./settings");
 // And Moku Wolf Multiplayer (game "wolf", wolfParty.js): 3–10 players, the
 // server deals each one a secret word, and players act through
 // POST /rooms/{code}/wolf (ready / vote / guess / host skip).
+//
+// Moku Alley's CPU friends (alley.js) can be invited to Riddle Race rooms
+// (not Moyomoyo / Moku Wolf yet). They join and answer lazily, when someone
+// reads the room or answers (alleySettle): nothing runs on a timer.
 
 const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ";   // no I, L, O: easy to read out and type
 const CODE_RE = /^[A-Z]{4}$/;
@@ -84,6 +89,55 @@ function invitedAt(room, p) {
 // every read: invites from before it have expired).
 function isInvited(room, uid) {
   return room.invited.some((p) => p.uid === uid && !(room.inviteCutoff && invitedAt(room, p) < room.inviteCutoff));
+}
+
+// Moku Alley: what the CPU friends in a Riddle Race room have done by time t
+// (changes room, true if anything changed). In the lobby, an invited friend
+// joins a few seconds after the invite, at the first moment they are around
+// while the invite is good. In the race, each riddle nobody has won yet goes
+// to the quickest friend whose answer time has come; a person's right answer
+// that reached the server before that already sits in room.wins and stands.
+function alleySettle(room, t, cfg) {
+  if (gameOf(room) !== "riddles" || !cfg["alley.enabled"]) return false;
+  let changed = false;
+  if (room.status === "lobby") {
+    const inviteMs = cfg["rooms.inviteExpiryMinutes"] * 60 * 1000;
+    for (const p of room.invited.slice()) {
+      const bot = Alley.byUid(p.uid);
+      if (!bot || isPlayer(room, p.uid) || room.players.length >= MAX_PLAYERS) continue;
+      const at = invitedAt(room, p);
+      if (Alley.firstPresentAt(bot, at + Alley.roomJoinDelayMs(room.key, bot), Math.min(t, at + inviteMs), cfg) === null) continue;
+      room.invited = room.invited.filter((x) => x.uid !== p.uid);
+      room.players.push({ uid: p.uid, name: p.name, tag: p.tag });
+      room.someoneJoined = true;
+      changed = true;
+    }
+    return changed;
+  }
+  if (room.status !== "playing" || !room.startAt) return false;
+  const bots = room.players.map((p) => Alley.byUid(p.uid)).filter(Boolean);
+  if (!bots.length) return false;
+  let start = room.startAt;
+  for (let q = 0; q < room.count && start <= t; q++) {
+    let w = (room.wins || {})[q];
+    if (!w) {
+      const r = MokuRiddles.get(room.riddles[q]);
+      let best = null;
+      for (const bot of bots) {
+        const ms = Alley.riddleAnswerMs(room.key, q, bot, r ? r.level : 2, RACE.LIMIT_MS, cfg);
+        if (ms !== null && (!best || ms < best.ms)) best = { uid: bot.uid, ms };
+      }
+      if (best && start + best.ms <= t) {
+        w = { uid: best.uid, at: start + best.ms };
+        room.wins = { ...(room.wins || {}), [q]: w };
+        changed = true;
+      }
+    }
+    const end = w ? w.at : start + RACE.LIMIT_MS;
+    if (end > t) break;
+    start = end + RACE.GAP_MS;
+  }
+  return changed;
 }
 
 function scores(room) {
@@ -345,6 +399,14 @@ function createRoomApi(store, config) {
       });
       if (swept.room) room = swept.room;
     }
+    // Moku Alley friends joining the lobby / answering in the race.
+    if (gameOf(room) === "riddles" && (room.status === "lobby" || room.status === "playing")) {
+      const cfg = await settings.get();
+      if (alleySettle(JSON.parse(JSON.stringify(room)), now(), cfg)) {
+        const res = await update(id, (r) => (alleySettle(r, now(), cfg) ? null : NO_CHANGE));
+        if (res.room) room = res.room;
+      }
+    }
     if (gameOf(room) === "moyomoyo" && room.status === "playing") {
       // A game in progress: always send everyone's boards (they change every second).
       const states = await statesOf(room);
@@ -444,11 +506,14 @@ function createRoomApi(store, config) {
 
   async function invite(user, id, body) {
     if (typeof body.tag !== "string" || !TAG_RE.test(body.tag)) return err(400, "invalid_opponent", "Choose a friend to invite.");
-    const found = await findOpponent(store, user, body.tag);
+    const cfg = await settings.get();
+    const alley = async (tag) => (cfg["alley.enabled"] && Alley.byTag(tag) ? Alley.asUser(Alley.byTag(tag)) : null);
+    const found = await findOpponent(store, user, body.tag, { alley });
     if (found.error) return found.error;
     const friend = found.opponent;
     const res = await update(id, (room) => {
       if (!isPlayer(room, user.uid)) return gone();
+      if (friend.alley && gameOf(room) !== "riddles") return err(404, "opponent_not_found", "We couldn't find that player.");
       if (room.status === "closed") return closedError(room);
       if (room.status !== "lobby") return err(409, "already_started", "This game already started.");
       if (isPlayer(room, friend.uid) || isInvited(room, friend.uid)) return json(200, { room: roomView(room, user.uid, now(), {}) });
@@ -457,7 +522,7 @@ function createRoomApi(store, config) {
       if (room.invited.length >= MAX_INVITES) return err(409, "too_many_invites", "That's a lot of invites! Share the room code instead.");
       room.invited.push({ ...seat(friend), at: now() });
       return null;
-    }, (room) => [indexRow(friend.uid, room)]);
+    }, (room) => (friend.alley ? [] : [indexRow(friend.uid, room)]));
     if (res.error) return res.error;
     return json(200, { room: roomView(res.room, user.uid, now(), {}) });
   }
@@ -508,10 +573,15 @@ function createRoomApi(store, config) {
     if (!Number.isInteger(body.q) || typeof body.answer !== "string" || body.answer.length > 60) {
       return err(400, "invalid_answer", "That answer isn't right.");
     }
+    const cfg = await settings.get();
     const res = await update(id, (room) => {
       if (!isPlayer(room, user.uid)) return gone();
       if (gameOf(room) !== "riddles") return err(400, "wrong_game", "This room isn't a Riddle Race.");
       const t = now();
+      // A Moku Alley friend whose answer came before this one wins that riddle.
+      // (When this answer is late or wrong nothing is saved here, but the
+      // friend's win is worked out the same way again on the next read.)
+      alleySettle(room, t, cfg);
       const tl = MokuRiddles.raceTimeline(room, t);
       if (tl.phase !== "question" || tl.q !== body.q) {
         return json(200, { correct: MokuRiddles.isCorrect(room.riddles[body.q], body.answer), first: false, late: true, room: roomView(room, user.uid, t, {}) });

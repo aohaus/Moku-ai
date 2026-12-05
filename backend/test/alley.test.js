@@ -169,10 +169,84 @@ test("Moku Bridge: a friend who stays away lets the challenge run out", async ()
   assert.equal(ch.theyPlayed, false);
 });
 
-test("room games can't invite a CPU friend (yet)", async () => {
-  const t = await setup(aroundFor(MIN, Date.parse("2026-11-29T02:00:00Z"), 1));
-  const room = await t.call("room", "POST", "/rooms", { game: "riddles", count: 5 });
-  assert.equal(room.status, 201, JSON.stringify(room.body));
-  const r = await t.call("room", "POST", `/rooms/${room.body.room.id}/invite`, { tag: "ua11e0" });
-  assert.equal(r.status, 404);
+const MokuRiddles = require("../src/riddles");
+
+// A Riddle Race room with Moku Min invited, joined and the race started.
+async function raceWithMin(t) {
+  const made = await t.call("room", "POST", "/rooms", { game: "riddles", count: 5 });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const id = made.body.room.id;
+  const inv = await t.call("room", "POST", `/rooms/${id}/invite`, { tag: "ua11e0" });
+  assert.equal(inv.status, 200, JSON.stringify(inv.body));
+  assert.deepEqual(inv.body.room.invited.map((p) => p.tag), ["ua11e0"]);
+  t.tick(11 * 1000);   // the join delay is 3–10 s
+  const lobby = (await t.call("room", "GET", `/rooms/${id}`)).body.room;
+  assert.deepEqual(lobby.players.map((p) => p.tag), ["ua0a0a", "ua11e0"]);
+  assert.equal(lobby.invited.length, 0);
+  const started = await t.call("room", "POST", `/rooms/${id}/start`, {});
+  assert.equal(started.status, 200, JSON.stringify(started.body));
+  return { id, room: started.body.room };
+}
+
+test("Riddle Race: a CPU friend joins the lobby and wins some riddles, in time", async () => {
+  const t = await setup(aroundFor(MIN, Date.parse("2026-11-29T02:00:00Z"), 2));
+  const { id, room } = await raceWithMin(t);
+  t.tick(room.startAt - t.now() + 1);
+  // Nobody answers: Moku Min wins the riddles she gets, the rest time out.
+  t.tick(10 * 60 * 1000);
+  const done = (await t.call("room", "GET", `/rooms/${id}`)).body.room;
+  assert.equal(done.status, "done");
+  const cfg = settings.defaults();
+  const key = (await t.store.getRoom(id)).key;
+  let expected = 0;
+  done.riddles.forEach((rid, q) => {
+    const ms = Alley.riddleAnswerMs(key, q, MIN, MokuRiddles.get(rid).level, MokuRiddles.RACE.LIMIT_MS, cfg);
+    if (ms !== null) expected++;
+  });
+  assert.equal(done.wins.length, expected);
+  assert.ok(done.wins.every((w) => w.tag === "ua11e0"));
+  assert.equal(done.players.find((p) => p.tag === "ua11e0").score, expected);
+  // Every win is inside its riddle's time, and the race ended (the same on every read).
+  const again = (await t.call("room", "GET", `/rooms/${id}`)).body.room;
+  assert.deepEqual(again.wins, done.wins);
+});
+
+test("Riddle Race: a quick right answer beats the CPU friend, a slow one doesn't", async () => {
+  const t = await setup(aroundFor(MIN, Date.parse("2026-11-29T02:00:00Z"), 2));
+  const { id, room } = await raceWithMin(t);
+  t.tick(room.startAt - t.now() + 1000);   // riddle 1, one second in: before Moku Min (2 s at the soonest)
+  const first = await t.call("room", "POST", `/rooms/${id}/answer`, { q: 0, answer: MokuRiddles.get(room.riddles[0]).answer });
+  assert.equal(first.body.first, true, JSON.stringify(first.body));
+  // Wait out riddle 2 entirely, then answer it: if Moku Min solves it she already won.
+  const cfg = settings.defaults();
+  const key = (await t.store.getRoom(id)).key;
+  const q1 = Alley.riddleAnswerMs(key, 1, MIN, MokuRiddles.get(room.riddles[1]).level, MokuRiddles.RACE.LIMIT_MS, cfg);
+  const startQ1 = t.now() + MokuRiddles.RACE.GAP_MS;
+  t.set(startQ1 + MokuRiddles.RACE.LIMIT_MS - 500);
+  const late = await t.call("room", "POST", `/rooms/${id}/answer`, { q: 1, answer: MokuRiddles.get(room.riddles[1]).answer });
+  assert.equal(late.body.first, q1 === null, JSON.stringify(late.body));
+  const view = (await t.call("room", "GET", `/rooms/${id}`)).body.room;
+  assert.equal(view.wins[0].tag, "ua0a0a");
+  assert.equal(view.wins[1].tag, q1 === null ? "ua0a0a" : "ua11e0");
+});
+
+test("Riddle Race: an away CPU friend doesn't join; other room games can't invite them", async () => {
+  // 02:00 MYT: nobody from the Alley is around
+  const t = await setup(Date.parse("2026-11-28T18:00:00Z"));
+  const made = await t.call("room", "POST", "/rooms", { game: "riddles", count: 5 });
+  const id = made.body.room.id;
+  assert.equal((await t.call("room", "POST", `/rooms/${id}/invite`, { tag: "ua11e1" })).status, 200);
+  t.tick(60 * 1000);
+  const lobby = (await t.call("room", "GET", `/rooms/${id}`)).body.room;
+  assert.equal(lobby.players.length, 1);
+  assert.deepEqual(lobby.invited.map((p) => p.tag), ["ua11e1"]);
+  for (const game of ["moyomoyo", "wolf"]) {
+    const r = await t.call("room", "POST", "/rooms", { game });
+    assert.equal((await t.call("room", "POST", `/rooms/${r.body.room.id}/invite`, { tag: "ua11e0" })).status, 404);
+  }
+  // Switched off by the admin: not found at all.
+  const t2 = await setup(aroundFor(MIN, Date.parse("2026-11-29T02:00:00Z"), 1));
+  await t2.store.putSettings({ values: { "alley.enabled": 0 } });
+  const r2 = await t2.call("room", "POST", "/rooms", { game: "riddles", count: 5 });
+  assert.equal((await t2.call("room", "POST", `/rooms/${r2.body.room.id}/invite`, { tag: "ua11e0" })).status, 404);
 });
