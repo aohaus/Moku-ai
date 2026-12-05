@@ -521,6 +521,8 @@ PINはどこにも記録しない。DynamoDB の `ttl` で90日後に自動削�
 `{ "tag": "u7e8f9" }` → **200** `{ "room": … }`。部屋のプレイヤーなら誰でも、ロビーの間だけ。招待された人の `GET /rooms` に出る。
 `400 invalid_opponent` / `404 opponent_not_found`(管理者も選べない)/ `409 already_started` / `too_many_invites`
 
+- **Moku Alley の CPU の友達**(2026-12-05〜、Riddle Race の部屋だけ): `tag` に `ua11e0` / `ua11e1` を渡せる(Moyomoyo / Moku Wolf の部屋と、`alley.enabled` が 0 の時は `404 opponent_not_found`)。CPU は招待から 3〜10 秒あと、招待の有効時間の中で CPU がいる最初の時にロビーに入る(`players` に移る)。レースでは、まだだれも取っていない問題を、「Riddle Race で解ける確率」(`alley.riddleSolvePercent`。Easy +20% / Tricky −20%)で解き、問題が出てから「答えるまでの時間」(`alley.riddleSeconds` の 0.5〜1.5 倍、45秒の制限の中)に正解したことになる。どちらも部屋の `key` から決まり、だれかが部屋を読んだ・答えた時にサーバーが書く(タイマーなし)。人の正解がサーバーにそれより先に届いていれば人の勝ち。始まったあとは CPU がいなくなっても最後まで遊ぶ。
+
 ## `POST /rooms/{code}/leave`
 
 本文なし。ロビーの間だけ抜けられる(ホストが抜けると部屋は `closed`)。始まった後は何もしない(ページを閉じるだけでよい)。→ **200** `{ "ok": true }`
