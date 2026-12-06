@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261129"></script>
-<script src="shared/moku-gate.js?v=20261129"></script>
+<script src="shared/moku-errors.js?v=20261206"></script>
+<script src="shared/moku-gate.js?v=20261206"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Moku Series</title>
 <!-- Icons: made by scripts/make-icons.py. Bump ?v= when they change so browsers refetch. -->
@@ -3652,7 +3652,24 @@ html.me-open #ceoPeek { display: none; }
   // finished event can be merged early and still go public at a set time. When it opens,
   // Sir CEO Moku's peek (bottom of this file) tells the player about it until they open it. The card shows from
   // `from` to `until` (local dates, YYYY-MM-DD); `date` is the day of the event.
+  // Moku-ristmas(アドベントカレンダー、event-moku-ristmas.html): 今日のとびらをまだ開けていなければ、
+  // カードの一言を「今日のとびら」にして、CEO のひょっこりも毎回知らせる(fresh)。
+  function xmasTodayClosed() {
+    var d = new Date();
+    if (d.getFullYear() !== 2026 || d.getMonth() !== 11 || d.getDate() > 25) return false;
+    try {
+      var p = JSON.parse(localStorage.getItem('moku:event-moku-ristmas:progress') || 'null');
+      return !(p && p.opened && p.opened[d.getDate()]);
+    } catch (e) { return true; }
+  }
   var EVENTS = [
+    { name: 'Moku-ristmas', gameId: 'event-moku-ristmas', flags: '🎄 🎁', result: 'Merry Moku-ristmas! 🎄',
+      tag: 'Open one door a day for a Christmas gift for Moku!',
+      date: '2026-12-25', from: '2026-12-01', until: '2026-12-31',
+      hi: '#D9463E', lo: '#2F7A4A',
+      fresh: xmasTodayClosed, freshTag: '🎁 Today\'s door is waiting! A new gift for Moku is inside.',
+      peek: 'Moku-ristmas is here! Open a door every day for a Christmas gift, moku!',
+      freshPeek: 'Today\'s Moku-ristmas door is waiting for you, moku! 🎁' },
     { name: 'Japan vs Paraguay', gameId: 'event-japan-paraguay', flags: '🇯🇵 🇵🇾', result: 'Final: Japan 1–2 Paraguay',
       tag: 'The results are in! See how many starters you got right & collect your Moints',
       date: '2026-11-17', from: '2026-11-16', until: '2026-12-31', opensAt: '2026-11-16T00:00:00+08:00',
@@ -3677,8 +3694,11 @@ html.me-open #ceoPeek { display: none; }
   window.MOKU_NEW_EVENTS = function () {
     var seen = {};
     try { seen = JSON.parse(localStorage.getItem('moku:hub:events-seen') || '{}') || {}; } catch (e) { seen = {}; }
-    return liveEvents().filter(function (ev) { return !seen[ev.gameId]; })
-      .map(function (ev) { return { gameId: ev.gameId, name: ev.name, peek: ev.peek || ('Special Event: ' + ev.name + '! Take a look, moku!') }; });
+    return liveEvents().filter(function (ev) { return !seen[ev.gameId] || (ev.fresh && ev.fresh()); })
+      .map(function (ev) {
+        var peek = seen[ev.gameId] && ev.freshPeek ? ev.freshPeek : ev.peek;
+        return { gameId: ev.gameId, name: ev.name, peek: peek || ('Special Event: ' + ev.name + '! Take a look, moku!') };
+      });
   };
   // A card that opens while the hub is open shows up right away, and the CEO comes to tell.
   (function () {
@@ -3720,7 +3740,7 @@ html.me-open #ceoPeek { display: none; }
       if (when) eyebrow.appendChild(el('span', 'event-when', when));
       body.appendChild(eyebrow);
       body.appendChild(el('span', 'event-title', ev.name));
-      body.appendChild(el('span', 'event-tag', ev.tag));
+      body.appendChild(el('span', 'event-tag', ev.fresh && ev.fresh() && ev.freshTag ? ev.freshTag : ev.tag));
       a.appendChild(body);
       a.appendChild(el('span', 'event-go', 'Open ›'));
       host.appendChild(a);
@@ -4090,6 +4110,8 @@ html.me-open #ceoPeek { display: none; }
   })();
 
   buildEvents();
+  // 戻るボタンでハブに戻った時も(Moku-ristmas のとびらを開けたあと)カードの一言を新しくする
+  window.addEventListener('pageshow', function (e) { if (e.persisted) buildEvents(); });
   buildTease();
   buildShelves();
   setupTodayPick();
@@ -5069,8 +5091,8 @@ html.me-open #ceoPeek { display: none; }
   };
 })();
 </script>
-<script src="shared/moku-account.js?v=20261129"></script>
-<script src="shared/moku-moint.js?v=20261129"></script>
+<script src="shared/moku-account.js?v=20261206"></script>
+<script src="shared/moku-moint.js?v=20261206"></script>
 <script>
 // ---------- Invites (SPEC.md §7) ----------
 // Friends waiting for you in a multiplayer game, at the top of the hub:

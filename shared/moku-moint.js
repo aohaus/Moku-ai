@@ -139,7 +139,7 @@
   // → 'ok' | 'owned' | 'poor' | 'unknown'
   function buy(id) {
     var item = ITEM_BY_ID[id];
-    if (!item) return 'unknown';
+    if (!item || item.gift || item.blind) return 'unknown';   // gifts and box items are never sold
     var c = readCloset();
     if (c.owned.indexOf(id) >= 0) return 'owned';
     if (balance() < item.price) return 'poor';
@@ -1552,8 +1552,344 @@
     return { result: 'ok', id: it.id };
   }
 
+  // ---------- Moku-ristmas 2026 (Special Event, event-moku-ristmas.html) ----------
+  // 25 gifts from the advent calendar, one a day from Dec 1 to Dec 25 (`day`).
+  // Not sold anywhere: like box items they only show in the Closet once you have
+  // one, with a "★ MOKU-RISTMAS" tag. A missed day's gift is gone for this year
+  // (保護者と決定 2026-12-06)。Added with gift(id), never bought.
+  var XM_INK = '#5A3A22';
+  function snowflakePath(x, y, r) {
+    var d = '';
+    for (var i = 0; i < 6; i++) {
+      var a = i / 6 * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+      var ex = x + c * r, ey = y + s * r, mx = x + c * r * 0.6, my = y + s * r * 0.6;
+      d += 'M' + x + ' ' + y + ' L' + ex.toFixed(2) + ' ' + ey.toFixed(2);
+      [-1, 1].forEach(function (k) {
+        var b = a + k * 0.75;
+        d += ' M' + mx.toFixed(2) + ' ' + my.toFixed(2) + ' L' + (mx + Math.cos(b) * r * 0.32).toFixed(2) + ' ' + (my + Math.sin(b) * r * 0.32).toFixed(2);
+      });
+      d += ' ';
+    }
+    return d;
+  }
+  function snowflake(x, y, r, color, w) {
+    return '<path d="' + snowflakePath(x, y, r) + '" stroke="' + (color || '#FFFFFF') + '" stroke-width="' + (w || 0.8) + '" stroke-linecap="round" fill="none"/>';
+  }
+  function holly(x, y, s, rot) {
+    s = s || 1;
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + (rot || 0) + ') scale(' + s + ')">' +
+      '<path d="M0 0 Q-3 -3.4 -7 -2.6 Q-5.6 -0.4 -6.4 1.6 Q-3 1.4 0 0 Z M0 0 Q3 -3.4 7 -2.6 Q5.6 -0.4 6.4 1.6 Q3 1.4 0 0 Z" fill="#3E9A5A" stroke="#2A6A3C" stroke-width="0.4" stroke-linejoin="round"/>' +
+      '<circle cx="-1.1" cy="0.6" r="1.4" fill="#E8473C"/><circle cx="1.2" cy="0.9" r="1.4" fill="#D63A30"/><circle cx="0" cy="-0.9" r="1.4" fill="#E8473C"/></g>';
+  }
+  function xmPine(x, base, h, w, snow) {
+    return '<path d="M' + x + ' ' + (base - h) + ' L' + (x + w) + ' ' + base + ' L' + (x - w) + ' ' + base + ' Z" fill="#2F7A4A" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M' + x + ' ' + (base - h * 0.62) + ' L' + (x + w * 1.15) + ' ' + (base - h * 0.12) + ' L' + (x - w * 1.15) + ' ' + (base - h * 0.12) + ' Z" fill="#3A8E57" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"/>' +
+      (snow ? '<path d="M' + (x - w * 0.3) + ' ' + (base - h * 0.85) + ' L' + x + ' ' + (base - h) + ' L' + (x + w * 0.3) + ' ' + (base - h * 0.85) + ' Q' + x + ' ' + (base - h * 0.8) + ' ' + (x - w * 0.3) + ' ' + (base - h * 0.85) + ' Z" fill="#FFFFFF"/>' : '') +
+      '<path d="M' + (x - 1.4) + ' ' + base + ' L' + (x - 1.4) + ' ' + (base + 4) + ' L' + (x + 1.4) + ' ' + (base + 4) + ' L' + (x + 1.4) + ' ' + base + '" fill="#8A5A3A" stroke="' + INK + '" stroke-width="0.9"/>';
+  }
+  function snowDots(seed, n, color) {
+    var s = '', v = seed;
+    for (var i = 0; i < n; i++) {
+      v = (v * 9301 + 49297) % 233280; var x = v / 233280 * 100;
+      v = (v * 9301 + 49297) % 233280; var y = v / 233280 * 80;
+      v = (v * 9301 + 49297) % 233280; var r = 0.7 + v / 233280 * 1.1;
+      s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' + (color || '#FFFFFF') + '"/>';
+    }
+    return s;
+  }
+  // small toys that sit on the head: drawn small, shown 1.35× around (50, y)
+  function bigger(y, art) { return '<g transform="translate(50 ' + y + ') scale(1.35) translate(-50 ' + (-y) + ')">' + art + '</g>'; }
+  var XMAS_ITEMS = [
+    // ---- Hats (6) ----
+    { day: 1, id: 'xm-antlers', slot: 'head', name: 'Reindeer Antlers', box: [22, -5, 56, 25],
+      svg: function () {
+        var antler = function (k) {
+          var X = function (x) { return 50 + (x - 50) * k; };
+          return '<path d="M' + X(38) + ' 12.4 Q' + X(36) + ' 5 ' + X(29) + ' -2 M' + X(34) + ' 6.4 Q' + X(29) + ' 5.4 ' + X(25.6) + ' 1.4 M' + X(36) + ' 9 Q' + X(39.6) + ' 4.6 ' + X(40) + ' 0" stroke="#B9814E" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+            '<path d="M' + X(38) + ' 12.4 Q' + X(36) + ' 5 ' + X(29) + ' -2" stroke="' + XM_INK + '" stroke-width="0.5" fill="none" stroke-dasharray="1.4 2.4"/>';
+        };
+        return antler(1) + antler(-1) +
+          '<path d="M29.6 18 Q50 8.4 70.4 18" stroke="#8A5A3A" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+          holly(30.6, 15.6, 0.62, -30);
+      } },
+    { day: 6, id: 'xm-elf-hat', slot: 'head', name: 'Elf Hat', box: [26, -8, 56, 27],
+      svg: function () {
+        return '<path d="M30 15.6 Q33 4 47 -2 Q60 -7 75 -2.4 Q67 1 63 5.6 Q68 10 70 15.6 Z" fill="#3E9A5A"/>' +
+          '<path d="M47 -2 Q56 -2 63 5.6" stroke="#2F7A44" stroke-width="0.8" fill="none"/>' +
+          '<path d="M28.4 13.4 Q50 9.4 71.6 13.4 L71.6 18.2 Q50 14.2 28.4 18.2 Z" fill="#E8473C" stroke="#C0342B" stroke-width="0.5"/>' +
+          '<path d="M30 16.8 L33 14 L36 16.1 L39 13.3 L42 15.5 L45 12.9 L48 15.2 L51 12.8 L54 15.2 L57 13 L60 15.5 L63 13.4 L66 16 L69 14 L71 16.6" stroke="#FFFFFF" stroke-width="0.8" fill="none" stroke-linejoin="round"/>' +
+          '<circle cx="76" cy="-2" r="2.8" fill="#FFD25A" stroke="#C98A14" stroke-width="0.6"/><path d="M74.6 -1.4 L77.4 -1.4" stroke="#C98A14" stroke-width="0.6"/>';
+      } },
+    { day: 12, id: 'xm-holly-crown', slot: 'head', name: 'Holly Wreath', box: [23, 1, 54, 20],
+      svg: function () {
+        var s = '';
+        along(27.4, 15.4, 50, 5.6, 72.6, 15.4, 8).forEach(function (p, i) {
+          var a = (i - 3.5) * 9;
+          s += '<ellipse cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" rx="4.4" ry="2.2" fill="' + (i % 2 ? '#3E9A5A' : '#2F8A4A') + '" stroke="#24603A" stroke-width="0.4" transform="rotate(' + (a + (i % 2 ? 24 : -24)) + ' ' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + ')"/>';
+        });
+        along(30, 13.6, 50, 5, 70, 13.6, 5).forEach(function (p) {
+          s += '<circle cx="' + p[0].toFixed(2) + '" cy="' + (p[1] - 0.6).toFixed(2) + '" r="1.5" fill="#E8473C" stroke="#B02A22" stroke-width="0.3"/>';
+        });
+        return s + '<path d="M44 9.6 Q40 6 41.6 4.4 Q45 4.6 50 8.4 Q55 4.6 58.4 4.4 Q60 6 56 9.6 Z" fill="#E8473C" stroke="#B02A22" stroke-width="0.5"/>';
+      } },
+    { day: 17, id: 'xm-snowman', slot: 'head', name: 'Snowman Buddy', box: [32.5, -24.4, 35.1, 37.8],
+      svg: function () {
+        return bigger(8, '<circle cx="50" cy="5.4" r="6.2" fill="#FFFFFF" stroke="#C9D2DE" stroke-width="0.7"/>' +
+          '<circle cx="50" cy="-4" r="4.4" fill="#FFFFFF" stroke="#C9D2DE" stroke-width="0.7"/>' +
+          '<path d="M44.6 0.4 Q50 3 55.4 0.4 L55.4 2.4 Q50 5 44.6 2.4 Z" fill="#E8473C"/><path d="M53 2 L55.6 8 L57.4 7.2 L54.8 1.6 Z" fill="#E8473C"/>' +
+          '<circle cx="48.4" cy="-4.8" r="0.7" fill="' + XM_INK + '"/><circle cx="51.6" cy="-4.8" r="0.7" fill="' + XM_INK + '"/>' +
+          '<path d="M50 -3.4 L54.4 -2.6 L50 -2.2 Z" fill="#F08A2E"/>' +
+          '<circle cx="50" cy="5" r="0.7" fill="' + XM_INK + '"/><circle cx="50" cy="7.6" r="0.7" fill="' + XM_INK + '"/>' +
+          '<path d="M46.4 -7.6 L53.6 -7.6 L53 -13.6 L47 -13.6 Z" fill="#3A3548"/><path d="M44.8 -7.6 L55.2 -7.6" stroke="#3A3548" stroke-width="1.4" stroke-linecap="round"/>' +
+          '<path d="M43.6 4 L39.6 0.6 M56.4 4 L60.4 0.6" stroke="#8A5A3A" stroke-width="0.9" stroke-linecap="round"/>');
+      } },
+    { day: 22, id: 'xm-star-topper', slot: 'head', name: 'Tree-Top Star', box: [32.5, -21.7, 35.1, 36.5],
+      svg: function () {
+        return bigger(8, '<path d="M50 11 Q48.6 7 50 4.6 Q51.4 7 50 11" stroke="#C98A14" stroke-width="1.2" fill="none"/>' +
+          '<path d="' + starPath(50, -2.4, 8.4) + '" fill="#FFD25A" stroke="#C98A14" stroke-width="0.9" stroke-linejoin="round"/>' +
+          '<path d="' + starPath(50, -2.4, 4) + '" fill="#FFF1A8"/>' +
+          sparkle(40, -9, 1.8, '#FFE27A') + sparkle(61, -10, 1.5, '#FFE27A') + sparkle(60.4, 4, 1.2, '#FFE27A'));
+      } },
+    { day: 25, id: 'xm-crown', slot: 'head', name: 'Moku-ristmas Crown', box: [26, -12, 48, 31],
+      svg: function () {
+        return BOX_GOLD +
+          '<path d="M31 15 L29 1 L38.6 8 L44 -3 L50 7 L56 -3 L61.4 8 L71 1 L69 15 Z" fill="url(#mmGoldB)" stroke="#B9831A" stroke-width="0.9" stroke-linejoin="round"/>' +
+          '<path d="M28.4 13.4 Q50 9.4 71.6 13.4 L71.6 18.4 Q50 14.4 28.4 18.4 Z" fill="#FFFFFF" stroke="#EADFD3" stroke-width="0.6"/>' +
+          '<circle cx="38.6" cy="9.6" r="1.9" fill="#3E9A5A"/><circle cx="50" cy="8.6" r="2.3" fill="#E8473C"/><circle cx="61.4" cy="9.6" r="1.9" fill="#3E9A5A"/>' +
+          '<circle cx="29" cy="1" r="1.4" fill="#FFF6C8"/><circle cx="71" cy="1" r="1.4" fill="#FFF6C8"/><circle cx="44" cy="-3" r="1.4" fill="#FFF6C8"/><circle cx="56" cy="-3" r="1.4" fill="#FFF6C8"/>' +
+          snowflake(50, -6.4, 4.4, '#9ED3F2', 1.1) + sparkle(36, -6, 1.8) + sparkle(65, -8, 1.6);
+      } },
+    // ---- Face (5) ----
+    { day: 3, id: 'xm-snowflake-glasses', slot: 'face', name: 'Snowflake Glasses', box: [15, 26, 70, 26],
+      svg: function () {
+        return '<circle cx="35" cy="41.5" r="8.4" fill="rgba(220,240,255,0.2)" stroke="#5AA8E0" stroke-width="1.8"/>' +
+          '<circle cx="65" cy="41.5" r="8.4" fill="rgba(220,240,255,0.2)" stroke="#5AA8E0" stroke-width="1.8"/>' +
+          '<path d="M43.4 40 Q50 37.6 56.6 40 M26.6 40.2 L19 38.6 M73.4 40.2 L81 38.6" stroke="#5AA8E0" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="24.6" cy="32.4" r="4.6" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="75.4" cy="32.4" r="4.6" fill="#FFFFFF" fill-opacity="0.8"/>' +
+          snowflake(24.6, 32.4, 4, '#5AA8E0', 1) + snowflake(75.4, 32.4, 4, '#5AA8E0', 1);
+      } },
+    { day: 8, id: 'xm-tree-glasses', slot: 'face', name: 'Xmas Tree Glasses', box: [17, 25, 66, 27],
+      svg: function () {
+        var tree = function (x) {
+          return '<path d="M' + x + ' 31.4 L' + (x + 10) + ' 49 L' + (x - 10) + ' 49 Z" fill="rgba(140,210,150,0.25)" stroke="#2F8A4A" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<circle cx="' + (x - 4) + '" cy="45.6" r="1" fill="#E8473C"/><circle cx="' + (x + 3.6) + '" cy="42" r="1" fill="#FFD25A"/><circle cx="' + (x + 5.4) + '" cy="46.4" r="1" fill="#5AA8E0"/>' +
+            '<path d="' + starPath(x, 30.6, 2.8) + '" fill="#FFD25A" stroke="#C98A14" stroke-width="0.4"/>';
+        };
+        return tree(35) + tree(65) + '<path d="M44.6 44 Q50 41.4 55.4 44 M25.4 45 L19 41 M74.6 45 L81 41" stroke="#2F8A4A" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+      } },
+    { day: 13, id: 'xm-candy-glasses', slot: 'face', name: 'Candy Cane Glasses', box: [17, 30, 66, 22],
+      svg: function () {
+        var frames = '<rect x="26.6" y="34.6" width="16.8" height="13.6" rx="5" fill="rgba(255,230,236,0.18)" STROKE/>' +
+          '<rect x="56.6" y="34.6" width="16.8" height="13.6" rx="5" fill="none" STROKE/>' +
+          '<path d="M43.4 39 Q50 36.6 56.6 39 M26.6 39.4 L19 38 M73.4 39.4 L81 38" fill="none" STROKE stroke-linecap="round"/>';
+        return frames.replace(/STROKE/g, 'stroke="#FFFFFF" stroke-width="2.2"') +
+          frames.replace(/STROKE/g, 'stroke="#E8473C" stroke-width="2.2" stroke-dasharray="2 2"');
+      } },
+    { day: 18, id: 'xm-ornament-glasses', slot: 'face', name: 'Ornament Glasses', box: [17, 26, 66, 26],
+      svg: function () {
+        var orn = function (x, fill, ring) {
+          return '<circle cx="' + x + '" cy="42" r="8.2" fill="' + fill + '" stroke="' + ring + '" stroke-width="1.7"/>' +
+            '<path d="M' + (x - 8) + ' 42 Q' + x + ' 45.4 ' + (x + 8) + ' 42" stroke="#FFD25A" stroke-width="0.9" fill="none"/>' +
+            '<rect x="' + (x - 2.6) + '" y="31.4" width="5.2" height="2.8" rx="0.8" fill="#FFD25A" stroke="#C98A14" stroke-width="0.5"/>' +
+            '<path d="M' + (x - 3) + ' 37.6 Q' + (x - 1.4) + ' 36.2 ' + x + ' 36.2" stroke="rgba(255,255,255,0.8)" stroke-width="1" fill="none" stroke-linecap="round"/>';
+        };
+        return orn(35, 'rgba(232,71,60,0.22)', '#D63A30') + orn(65, 'rgba(62,154,90,0.22)', '#2F8A4A') +
+          '<path d="M43.2 40.4 Q50 38 56.8 40.4 M26.8 40.6 L19 39 M73.2 40.6 L81 39" stroke="#C98A14" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+      } },
+    { day: 23, id: 'xm-red-nose', slot: 'face', name: 'Shiny Red Nose', box: [40, 40, 20, 20],
+      svg: function () {
+        return '<circle cx="50" cy="50.4" r="8" fill="rgba(255,110,90,0.22)"/>' +
+          '<circle cx="50" cy="50.4" r="4.8" fill="#E8473C" stroke="#B02A22" stroke-width="0.6"/>' +
+          '<ellipse cx="48.4" cy="48.6" rx="1.6" ry="1.1" fill="rgba(255,255,255,0.85)"/>';
+      } },
+    // ---- Necklaces (4) ----
+    { day: 4, id: 'xm-jingle-collar', slot: 'neck', name: 'Jingle Bell Collar', box: [27, 55, 46, 25],
+      svg: function () {
+        var s = '<path d="M30 58 Q50 73 70 58" stroke="#C62F3E" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        along(36, 62.6, 50, 71, 64, 62.6, 3).forEach(function (p) {
+          s += '<circle cx="' + p[0].toFixed(2) + '" cy="' + (p[1] + 2.6).toFixed(2) + '" r="3" fill="#FFD25A" stroke="#C98A14" stroke-width="0.6"/>' +
+            '<path d="M' + (p[0] - 1.6).toFixed(2) + ' ' + (p[1] + 3.2).toFixed(2) + ' L' + (p[0] + 1.6).toFixed(2) + ' ' + (p[1] + 3.2).toFixed(2) + '" stroke="#9A6A10" stroke-width="0.7"/>' +
+            '<circle cx="' + p[0].toFixed(2) + '" cy="' + (p[1] + 4.3).toFixed(2) + '" r="0.6" fill="#9A6A10"/>';
+        });
+        return s;
+      } },
+    { day: 9, id: 'xm-knit-scarf', slot: 'neck', name: 'Cozy Knit Scarf', box: [22, 54, 56, 34],
+      svg: function () {
+        return '<path d="M24 57.6 Q50 72 76 57.6 L76.8 64 Q50 79 23.2 64 Z" fill="#D9463E" stroke="#A8302A" stroke-width="0.6"/>' +
+          '<path d="M24 60.8 Q50 75.4 76.4 60.8" stroke="#FFFFFF" stroke-width="1.2" fill="none" stroke-dasharray="2.4 1.6"/>' +
+          '<path d="M60 67.6 L58.4 85 L66.4 85 L67 66.4 Z" fill="#D9463E" stroke="#A8302A" stroke-width="0.6"/>' +
+          '<path d="M59 74 L66.7 73.4 M58.7 79 L66.6 78.6" stroke="#FFFFFF" stroke-width="1.2"/>' +
+          '<path d="M59 85 L59 88 M61 85 L61 88.4 M63 85 L63 88.4 M65 85 L65 88 M66.4 85 L66.4 87.6" stroke="#D9463E" stroke-width="0.9" stroke-linecap="round"/>';
+      } },
+    { day: 14, id: 'xm-lights', slot: 'neck', name: 'Twinkle Lights', box: [27, 56, 46, 22],
+      svg: function () {
+        var colors = ['#E8473C', '#FFD25A', '#3E9A5A', '#5AA8E0', '#FF8FB8'];
+        var s = '<path d="M29.5 59 Q50 74 70.5 59" stroke="#2F5A3A" stroke-width="0.8" fill="none"/>';
+        along(31, 60, 50, 74.4, 69, 60, 8).forEach(function (p, i) {
+          var c = colors[i % colors.length];
+          s += '<circle cx="' + p[0].toFixed(2) + '" cy="' + (p[1] + 3.4).toFixed(2) + '" r="4" fill="' + c + '" fill-opacity="0.32"/>' +
+            '<ellipse cx="' + p[0].toFixed(2) + '" cy="' + (p[1] + 3).toFixed(2) + '" rx="2" ry="3" fill="' + c + '" stroke="' + XM_INK + '" stroke-width="0.4"/>' +
+            '<rect x="' + (p[0] - 0.9).toFixed(2) + '" y="' + (p[1] - 0.4).toFixed(2) + '" width="1.8" height="1.2" fill="#2F5A3A"/>';
+        });
+        return s;
+      } },
+    { day: 21, id: 'xm-wreath-necklace', slot: 'neck', name: 'Wreath Pendant', box: [29, 56, 42, 30],
+      svg: function () {
+        var s = chain('#C98A14', 0.8) + '<circle cx="50" cy="75" r="6.2" fill="none" stroke="#2F8A4A" stroke-width="3.4"/>';
+        for (var i = 0; i < 10; i++) {
+          var a = i / 10 * Math.PI * 2, x = 50 + Math.cos(a) * 6.2, y = 75 + Math.sin(a) * 6.2;
+          s += '<ellipse cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" rx="2" ry="1.1" fill="#3E9A5A" transform="rotate(' + (a * 180 / Math.PI + 90).toFixed(1) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ')"/>';
+        }
+        return s + '<circle cx="45" cy="78.4" r="1" fill="#E8473C"/><circle cx="55.6" cy="77" r="1" fill="#E8473C"/><circle cx="52" cy="81.2" r="1" fill="#E8473C"/>' +
+          '<path d="M50 69.6 Q46 66.4 45.4 69.4 Q46.4 71.6 50 70.4 Q53.6 71.6 54.6 69.4 Q54 66.4 50 69.6 Z" fill="#E8473C" stroke="#B02A22" stroke-width="0.4"/>';
+      } },
+    // ---- Goods (5): drawn small by the wing tip, then made 1.5× (asGood) ----
+    { day: 2, id: 'xm-candy-cane', name: 'Candy Cane', box: [84, 48, 19, 33],
+      svg: function () {
+        var d = 'M89 79 L89 58 Q89 51.4 95 51.4 Q100.6 51.4 100.6 57';
+        return '<path d="' + d + '" stroke="' + XM_INK + '" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+          '<path d="' + d + '" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+          '<path d="' + d + '" stroke="#E8473C" stroke-width="2.6" fill="none" stroke-dasharray="1.8 1.8"/>' + grip(89, 74);
+      } },
+    { day: 7, id: 'xm-gingerbread', name: 'Gingerbread Pal', box: [81, 48, 20, 30],
+      svg: function () {
+        var c = 'fill="#C9864A" stroke="#8A5A3A" stroke-width="0.6"';
+        return '<ellipse cx="88.4" cy="70.6" rx="1.9" ry="3.8" ' + c + ' transform="rotate(14 88.4 70.6)"/>' +
+          '<ellipse cx="93.6" cy="70.6" rx="1.9" ry="3.8" ' + c + ' transform="rotate(-14 93.6 70.6)"/>' +
+          '<ellipse cx="91" cy="61.6" rx="7.4" ry="2.1" ' + c + '/>' +
+          '<ellipse cx="91" cy="64.4" rx="3.8" ry="5.2" ' + c + '/>' +
+          '<circle cx="91" cy="55.6" r="3.8" ' + c + '/>' +
+          '<circle cx="89.6" cy="55" r="0.55" fill="' + XM_INK + '"/><circle cx="92.4" cy="55" r="0.55" fill="' + XM_INK + '"/>' +
+          '<path d="M89.6 57 Q91 58.2 92.4 57" stroke="#FFFFFF" stroke-width="0.5" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="91" cy="62.6" r="0.6" fill="#E8473C"/><circle cx="91" cy="65" r="0.6" fill="#3E9A5A"/>' +
+          '<path d="M84.4 61 Q85 62.4 84.4 63 M97.6 61 Q97 62.4 97.6 63" stroke="#FFFFFF" stroke-width="0.5" fill="none"/>' + grip(88.6, 74.6);
+      } },
+    { day: 10, id: 'xm-snow-globe', name: 'Snow Globe', box: [81, 50, 20, 27],
+      svg: function () {
+        return '<path d="M84.6 66 L97.4 66 L96 71 L86 71 Z" fill="#8A5A3A" stroke="' + XM_INK + '" stroke-width="0.6"/>' +
+          '<circle cx="91" cy="59.6" r="7" fill="rgba(200,230,255,0.6)" stroke="#6FA8D8" stroke-width="0.8"/>' +
+          '<path d="M91 54.4 L94.6 62.4 L87.4 62.4 Z" fill="#3E9A5A"/><path d="M86 63.4 Q91 61.4 96 63.4 L96 65 L86 65 Z" fill="#FFFFFF"/>' +
+          '<circle cx="87.6" cy="56.4" r="0.6" fill="#FFFFFF"/><circle cx="94" cy="57.6" r="0.6" fill="#FFFFFF"/><circle cx="89" cy="60.4" r="0.5" fill="#FFFFFF"/><circle cx="95" cy="54.6" r="0.5" fill="#FFFFFF"/>' +
+          '<path d="M86.6 55.6 Q88 53.6 90 53.2" stroke="rgba(255,255,255,0.8)" stroke-width="0.8" fill="none" stroke-linecap="round"/>' + grip(90, 73);
+      } },
+    { day: 15, id: 'xm-present', name: 'Little Present', box: [81, 49, 20, 27],
+      svg: function () {
+        return '<rect x="83.4" y="58" width="15.2" height="13" rx="1.2" fill="#E8473C" stroke="' + XM_INK + '" stroke-width="0.6"/>' +
+          '<rect x="82.6" y="56" width="16.8" height="3.6" rx="1" fill="#F05A4E" stroke="' + XM_INK + '" stroke-width="0.6"/>' +
+          '<path d="M91 56 L91 71" stroke="#FFD25A" stroke-width="2.2"/><path d="M83.4 64.4 L98.6 64.4" stroke="#FFD25A" stroke-width="1.6"/>' +
+          '<path d="M91 56 Q86 50.6 85.4 54 Q85.6 56.2 91 56 Q96.4 56.2 96.6 54 Q96 50.6 91 56 Z" fill="#FFD25A" stroke="#C98A14" stroke-width="0.5"/>' + grip(89, 72.6);
+      } },
+    { day: 19, id: 'xm-cocoa', name: 'Hot Cocoa', box: [80, 46, 22, 30],
+      svg: function () {
+        return '<path d="M96 61 Q100.6 61 100.6 64.6 Q100.6 68 96 68" stroke="#C0342B" stroke-width="1.6" fill="none"/>' +
+          '<path d="M84 59 L97 59 L96 71.4 Q90.4 73 85 71.4 Z" fill="#E8473C" stroke="' + XM_INK + '" stroke-width="0.6"/>' +
+          '<ellipse cx="90.5" cy="59" rx="6.5" ry="1.7" fill="#7A4A2A" stroke="' + XM_INK + '" stroke-width="0.5"/>' +
+          '<rect x="86.6" y="57" width="2.6" height="2.4" rx="0.6" fill="#FFFFFF" stroke="#E5DCD0" stroke-width="0.3"/><rect x="90.4" y="56.6" width="2.6" height="2.4" rx="0.6" fill="#FFF0F5" stroke="#E5DCD0" stroke-width="0.3"/>' +
+          snowflake(90.5, 65.4, 2.4, '#FFFFFF', 0.6) +
+          '<path d="M87.6 54.6 Q86.4 52.4 87.8 50.4 Q89 48.6 87.8 46.8 M92.6 54.4 Q91.4 52.2 92.8 50.2" stroke="rgba(255,255,255,0.85)" stroke-width="0.8" fill="none" stroke-linecap="round"/>' + grip(89, 73);
+      } },
+    // ---- Moods (2) ----
+    { day: 11, id: 'xm-mood-snowflake', slot: 'mood', name: 'Snowflake Eyes', art: function () {
+        return both(function (x, y) {
+          return '<circle cx="' + x + '" cy="' + y + '" r="6.4" fill="#FFFFFF" fill-opacity="0.7"/>' + snowflake(x, y, 6, '#3E86C8', 1.6);
+        }) + '<ellipse cx="27" cy="51" rx="4" ry="2.4" fill="#FF9FB8" fill-opacity="0.6"/><ellipse cx="73" cy="51" rx="4" ry="2.4" fill="#FF9FB8" fill-opacity="0.6"/>';
+      } },
+    { day: 20, id: 'xm-mood-peppermint', slot: 'mood', name: 'Peppermint Eyes', art: function () {
+        return both(function (x, y) {
+          var s = '<circle cx="' + x + '" cy="' + y + '" r="6.2" fill="#FFFFFF" stroke="' + EYE_INK + '" stroke-width="1"/>';
+          for (var i = 0; i < 6; i++) {
+            var a0 = i / 6 * Math.PI * 2, a1 = a0 + Math.PI / 6;
+            s += '<path d="M' + x + ' ' + y + ' Q' + (x + Math.cos(a0 + 0.5) * 5).toFixed(2) + ' ' + (y + Math.sin(a0 + 0.5) * 5).toFixed(2) + ' ' +
+              (x + Math.cos(a1) * 5.6).toFixed(2) + ' ' + (y + Math.sin(a1) * 5.6).toFixed(2) + ' L' + (x + Math.cos(a0) * 5.6).toFixed(2) + ' ' + (y + Math.sin(a0) * 5.6).toFixed(2) + ' Z" fill="#E8473C"/>';
+          }
+          return s + '<path d="M' + (x - 6.2) + ' ' + y + ' L' + (x - 9.4) + ' ' + (y - 2.6) + ' L' + (x - 9.4) + ' ' + (y + 2.6) + ' Z M' + (x + 6.2) + ' ' + y + ' L' + (x + 9.4) + ' ' + (y - 2.6) + ' L' + (x + 9.4) + ' ' + (y + 2.6) + ' Z" fill="#FFFFFF" stroke="' + EYE_INK + '" stroke-width="0.6" stroke-linejoin="round"/>';
+        });
+      } },
+    // ---- Backgrounds (3) ----
+    { day: 5, id: 'xm-bg-snowy-hollow', slot: 'bg', name: 'Snowy Hollow',
+      svg: function () {
+        return bgBase('mmDotXa', '#CDE8F7', '#DDF1FB', 'rgba(70,130,200,0.16)', 50, 14) +
+          '<circle cx="50" cy="14" r="8" fill="#FFF6E0" stroke="' + INK + '" stroke-width="1.1"/>' +
+          // the big hollow tree (left) with snow on its branches
+          '<path d="M-4 100 L-4 20 Q6 14 14 22 L18 100 Z" fill="#8A5A3A" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>' +
+          '<ellipse cx="6" cy="58" rx="4.6" ry="6.4" fill="#4A2F1D" stroke="' + INK + '" stroke-width="1"/>' +
+          '<path d="M14 34 Q24 30 30 34" stroke="#8A5A3A" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+          '<path d="M-4 20 Q6 12 14 22 Q8 18 -4 23 Z M15 31.6 Q24 27.4 31 32 Q24 30.6 15 33.4 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="0.8"/>' +
+          // snowy pines (right)
+          xmPine(80, 74, 30, 9, true) + xmPine(93, 80, 24, 7, true) +
+          // snow on the ground
+          '<path d="M0 100 L0 86 Q22 78 46 86 Q70 76 100 84 L100 100 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.1"/>' +
+          snowDots(7, 26);
+      } },
+    { day: 16, id: 'xm-bg-fireplace', slot: 'bg', name: 'Cozy Fireplace',
+      svg: function () {
+        var stocking = function (x, c) {
+          return '<path d="M' + x + ' 46 L' + (x + 5) + ' 46 L' + (x + 5) + ' 55 Q' + (x + 5) + ' 59 ' + (x + 1) + ' 59 L' + (x - 3) + ' 59 Q' + (x - 4) + ' 55.4 ' + x + ' 55 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="0.9" stroke-linejoin="round"/>' +
+            '<rect x="' + (x - 0.6) + '" y="44.4" width="6.2" height="3" rx="1" fill="#FFFFFF" stroke="' + INK + '" stroke-width="0.7"/>';
+        };
+        var s = bgBase('mmDotXb', '#F6D2A4', '#F9E0BE', 'rgba(200,90,40,0.16)', 50, 20);
+        // garland along the top
+        s += '<path d="M-2 6 Q25 18 50 8 Q75 18 102 6" stroke="#2F8A4A" stroke-width="4" fill="none"/>';
+        along(-2, 6, 25, 18, 50, 8, 5).concat(along(50, 8, 75, 18, 102, 6, 5)).forEach(function (p, i) {
+          s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + (p[1] + 2).toFixed(1) + '" r="1.6" fill="' + ['#E8473C', '#FFD25A', '#5AA8E0'][i % 3] + '" stroke="' + INK + '" stroke-width="0.5"/>';
+        });
+        // fireplace (left)
+        s += '<path d="M-2 100 L-2 42 L30 42 L30 100 Z" fill="#C2604A" stroke="' + INK + '" stroke-width="1.2"/>' +
+          '<path d="M-2 52 L30 52 M-2 62 L30 62 M-2 72 L30 72 M8 42 L8 52 M20 52 L20 62 M8 62 L8 72" stroke="#A04A38" stroke-width="0.8"/>' +
+          '<path d="M-4 38 L32 38 L32 43 L-4 43 Z" fill="#8A5A3A" stroke="' + INK + '" stroke-width="1.1"/>' +
+          '<path d="M3 100 L3 78 Q14 68 25 78 L25 100 Z" fill="#3A2418" stroke="' + INK + '" stroke-width="1.1"/>' +
+          '<path d="M9 98 Q7 90 12 84 Q12 89 15 88 Q14 82 17 78 Q22 86 20 98 Z" fill="#FF9A3C"/><path d="M12 98 Q11 93 14 90 Q15 94 17 92 Q18 96 17 98 Z" fill="#FFE27A"/>' +
+          stocking(4, '#E8473C') + stocking(18, '#3E9A5A');
+        // decorated tree (right)
+        s += xmPine(86, 92, 52, 14, false) +
+          '<path d="M74 80 Q86 74 98 78 M78 62 Q86 58 94 61" stroke="#FFD25A" stroke-width="1.1" fill="none"/>' +
+          '<circle cx="80" cy="84" r="1.8" fill="#E8473C"/><circle cx="91" cy="70" r="1.8" fill="#5AA8E0"/><circle cx="84" cy="66" r="1.6" fill="#FFD25A"/><circle cx="93" cy="85" r="1.8" fill="#FF8FB8"/>' +
+          '<path d="' + starPath(86, 40, 4.6) + '" fill="#FFD25A" stroke="' + INK + '" stroke-width="0.8"/>' +
+          '<rect x="70" y="92" width="10" height="8" fill="#5AA8E0" stroke="' + INK + '" stroke-width="0.9"/><path d="M75 92 L75 100" stroke="#FFFFFF" stroke-width="1.4"/>';
+        return s + '<path d="M0 96 L100 96 L100 100 L0 100 Z" fill="#B97A4A" stroke="' + INK + '" stroke-width="0.9"/>';
+      } },
+    { day: 24, id: 'xm-bg-eve-sky', slot: 'bg', name: 'Christmas Eve Sky',
+      svg: function () {
+        var roof = function (x, w, y, c) {
+          return '<path d="M' + (x - w) + ' 100 L' + (x - w) + ' ' + (y + 8) + ' L' + x + ' ' + y + ' L' + (x + w) + ' ' + (y + 8) + ' L' + (x + w) + ' 100 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="1.1" stroke-linejoin="round"/>' +
+            '<path d="M' + (x - w - 1) + ' ' + (y + 8.6) + ' L' + x + ' ' + (y - 0.6) + ' L' + (x + w + 1) + ' ' + (y + 8.6) + '" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linejoin="round"/>' +
+            '<rect x="' + (x - 3) + '" y="' + (y + 14) + '" width="6" height="6" fill="#FFD25A" stroke="' + INK + '" stroke-width="0.8"/>';
+        };
+        var s = bgBase('mmDotXc', '#6F68B8', '#7D77C4', 'rgba(255,230,160,0.14)', 70, 22) +
+          '<circle cx="70" cy="22" r="13" fill="#FFF1C2" stroke="' + INK + '" stroke-width="1.2"/>' +
+          '<circle cx="66" cy="19" r="2" fill="#F2DFA0"/><circle cx="74" cy="27" r="1.4" fill="#F2DFA0"/>';
+        // Santa's sleigh and two reindeer flying across the moon (silhouettes)
+        s += '<g fill="#3A2F5A">' +
+          '<path d="M48 30 Q52 28 56 30 L58 26 L60 27 L58 31 Q62 33 61 36 L49 36 Q46 34 48 30 Z"/>' +
+          '<path d="M64 25 Q67 22 72 24 L74 20 L75 21 L74 24 Q77 24 78 22 L79 23 L77 26 L76 30 L74 30 L74 27 L68 28 L67 31 L65 31 L66 27 Q63 27 64 25 Z"/>' +
+          '<path d="M80 20 Q83 17 88 19 L90 15 L91 16 L90 19 Q93 19 94 17 L95 18 L93 21 L92 25 L90 25 L90 22 L84 23 L83 26 L81 26 L82 22 Q79 22 80 20 Z"/>' +
+          '<path d="M46 36 Q53 38 62 35" stroke="#3A2F5A" stroke-width="0.8" fill="none"/></g>' +
+          '<path d="M61 31 L65 27 M76 25 L81 21" stroke="#3A2F5A" stroke-width="0.6"/>';
+        s += '<path d="' + starPath(14, 14, 2.4) + '" fill="#FFE27A"/><path d="' + starPath(30, 8, 1.6) + '" fill="#FFE27A"/><path d="' + starPath(92, 44, 1.8) + '" fill="#FFE27A"/><path d="' + starPath(8, 38, 1.4) + '" fill="#FFE27A"/>';
+        s += roof(10, 12, 64, '#C2604A') + roof(90, 11, 70, '#4E6FB8') +
+          '<path d="M0 100 L0 92 Q50 84 100 92 L100 100 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1"/>' + snowDots(31, 20);
+        return s;
+      } }
+  ];
+  XMAS_ITEMS.forEach(function (it) {
+    it.gift = 'xmas2026';
+    if (!it.slot) asGood(it);
+    else if (it.slot === 'mood') { var art = it.art; it.svg = function () { return moodPatch() + art(); }; }
+  });
+  XMAS_ITEMS.sort(function (a, b) { return a.day - b.day; });
+  // Gifts (the advent calendar): → 'ok' | 'owned' | 'unknown'. Not put on: the page asks.
+  function gift(id) {
+    var item = ITEM_BY_ID[id];
+    if (!item || !item.gift) return 'unknown';
+    var c = readCloset();
+    if (c.owned.indexOf(id) >= 0) return 'owned';
+    c.owned.push(id);
+    saveCloset(c);
+    return 'ok';
+  }
+
   var ITEM_BY_ID = {};
-  ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS).forEach(function (it) { ITEM_BY_ID[it.id] = it; });
+  ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS, XMAS_ITEMS).forEach(function (it) { ITEM_BY_ID[it.id] = it; });
 
   function itemSVG(id, viewBox) {
     var it = ITEM_BY_ID[id];
@@ -1691,6 +2027,8 @@
     boxName: boxName,
     boxPrice: boxPrice,
     openBox: openBox,
+    XMAS_ITEMS: XMAS_ITEMS,
+    gift: gift,
     SLOTS: SLOTS,
     balance: balance,
     add: addMoints,
@@ -1830,6 +2168,7 @@
     '.mm-rare.is-gold{background:#FFD86A;color:#7A4A0C}',
     '.mm-rare.is-platinum{background:#E6E0FA;color:#5A4799}',
     '.mm-rare.is-titanium{background:#5E6C82;color:#E3F4FF}',
+    '.mm-rare.is-xmas{background:#E8473C;color:#FFFFFF;font-size:8px}',
     '.mm-reveal{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,18,10,0.6);animation:mmFade .2s ease-out}',
     '.mm-reveal-card{position:relative;width:min(300px,100%);padding:22px 18px 18px;border-radius:22px;background:#FFF6E8;color:#4A2F1A;text-align:center;overflow:hidden;',
     'box-shadow:0 18px 50px rgba(40,20,5,0.45),inset 0 0 0 3px #F1D9B5;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}',
@@ -2109,8 +2448,8 @@
       '<span class="mm-item-name">' + (isMood ? 'Usual' : 'Nothing') + '</span>' +
       (!worn ? '<span class="mm-tag is-wear">' + (isMood ? 'On' : 'Wearing') + '</span>' : '<span class="mm-tag">' + (isMood ? 'Use' : 'Take off') + '</span>') + '</button>';
     // box items only show up once you have found them
-    ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS).filter(function (it) {
-      return it.slot === closetState.tab && (!it.blind || c.owned.indexOf(it.id) >= 0);
+    ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS, XMAS_ITEMS).filter(function (it) {
+      return it.slot === closetState.tab && (!(it.blind || it.gift) || c.owned.indexOf(it.id) >= 0);
     }).forEach(function (it) {
       var have = c.owned.indexOf(it.id) >= 0;
       var wearing = worn === it.id;
@@ -2118,6 +2457,7 @@
       html += '<button class="mm-item' + (sel ? ' is-sel' : '') + '" type="button" data-mm-item="' + it.id + '" aria-label="' + it.name +
         (have ? (wearing ? ', wearing' : ', owned') : ', ' + it.price + ' Moints') + '">' + iconSVG(it.id) +
         (it.blind ? '<span class="mm-rare' + lookClass(boxLook(it.slot, it.blind)) + '">' + '★ ' + boxLabel(it.slot, it.blind).toUpperCase() + '</span>' : '') +
+        (it.gift ? '<span class="mm-rare is-xmas">★ MOKU-RISTMAS</span>' : '') +
         '<span class="mm-item-name">' + it.name + '</span>' +
         (wearing ? '<span class="mm-tag is-wear">Wearing</span>' : have ? '<span class="mm-tag">Owned</span>' :
           '<span class="mm-price">' + COIN + fmt(it.price) + '</span>') + '</button>';
