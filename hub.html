@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261206"></script>
-<script src="shared/moku-gate.js?v=20261206"></script>
+<script src="shared/moku-errors.js?v=20261206b"></script>
+<script src="shared/moku-gate.js?v=20261206b"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Moku Series</title>
 <!-- Icons: made by scripts/make-icons.py. Bump ?v= when they change so browsers refetch. -->
@@ -3674,7 +3674,23 @@ html.me-open #ceoPeek { display: none; }
       return !(p && p.opened && p.opened[d.getDate()]);
     } catch (e) { return true; }
   }
+  // Moku New Year(event-moku-new-year.html): 三が日に今日のとびらをまだ開けていなければ、同じように知らせる。
+  function newYearTodayClosed() {
+    var d = new Date();
+    if (d.getFullYear() !== 2027 || d.getMonth() !== 0 || d.getDate() > 3) return false;
+    try {
+      var p = JSON.parse(localStorage.getItem('moku:event-moku-new-year:progress') || 'null');
+      return !(p && p.opened && p.opened[d.getDate()]);
+    } catch (e) { return true; }
+  }
   var EVENTS = [
+    { name: 'Moku New Year', gameId: 'event-moku-new-year', flags: '🎍 🧧', result: 'Happy New Year! 🎍',
+      tag: 'Jan 1–3: a New Year gift for Moku each day, and Otoshidama on Jan 1!',
+      date: '2027-01-01', from: '2026-12-26', until: '2027-01-10',
+      hi: '#E8473C', lo: '#E0A23A',
+      fresh: newYearTodayClosed, freshFirst: true,   // 三が日はまだ開いていない人にも「今日のとびら」 freshTag: '🎍 Today\'s New Year door is waiting! Open it before the day ends.',
+      peek: 'A New Year surprise is coming for Moku! Otoshidama on Jan 1, moku! 🧧',
+      freshPeek: 'Happy New Year! Today\'s door is waiting for you, moku! 🎍' },
     { name: 'Moku-ristmas', gameId: 'event-moku-ristmas', flags: '🎄 🎁', result: 'Merry Moku-ristmas! 🎄',
       tag: 'Open one door a day for a Christmas gift for Moku!',
       date: '2026-12-25', from: '2026-12-01', until: '2026-12-31', opensAt: '2026-12-06T18:00:00+08:00',
@@ -3709,7 +3725,7 @@ html.me-open #ceoPeek { display: none; }
     try { seen = JSON.parse(localStorage.getItem('moku:hub:events-seen') || '{}') || {}; } catch (e) { seen = {}; }
     return liveEvents().filter(function (ev) { return !seen[ev.gameId] || (ev.fresh && ev.fresh()); })
       .map(function (ev) {
-        var peek = seen[ev.gameId] && ev.freshPeek ? ev.freshPeek : ev.peek;
+        var peek = (seen[ev.gameId] || ev.freshFirst) && ev.freshPeek && ev.fresh && ev.fresh() ? ev.freshPeek : ev.peek;
         return { gameId: ev.gameId, name: ev.name, peek: peek || ('Special Event: ' + ev.name + '! Take a look, moku!') };
       });
   };
@@ -5134,8 +5150,8 @@ html.me-open #ceoPeek { display: none; }
   };
 })();
 </script>
-<script src="shared/moku-account.js?v=20261206"></script>
-<script src="shared/moku-moint.js?v=20261206"></script>
+<script src="shared/moku-account.js?v=20261206b"></script>
+<script src="shared/moku-moint.js?v=20261206b"></script>
 <script>
 // ---------- Invites (SPEC.md §7) ----------
 // Friends waiting for you in a multiplayer game, at the top of the hub:

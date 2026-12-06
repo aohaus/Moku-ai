@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script src="shared/moku-errors.js?v=20261206b"></script>
+<script src="shared/moku-gate.js?v=20261206b"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Moku New Year · 2027</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!--
+  Special Event #4: Moku New Year(2027 の三が日。SPEC.md §15)
+  1/1・1/2・1/3 の3つのとびら。1日1つ開けると、その日のお正月のアイテム(鏡もちの帽子・羽子板・初日の出の壁紙)が
+  Moku Closet に入る。1/1 のとびらにはお年玉 2,027 Moint も入っている(保護者の依頼、2026-12-06)。
+  決まりは Moku-ristmas と同じ(保護者と決めたこと):
+  - 開けられるのはその日のとびらだけ。開け忘れた日は取れない(その年だけのアイテム。お店・Blind Box にも出さない)。
+  - 日付は端末の日付(子どもだけなので、時計をずらすことは考えない)。
+  - お年玉は 1/1 のとびらを開けた時だけ(1回だけ。上限 500/日の外)。
+  アイテムの絵とデータは shared/moku-moint.js の NEWYEAR_ITEMS(day = 何日のとびらか)。
+  セーブ: moku:event-moku-new-year:progress = { version, gameId, opened: { 日: 開けた時刻 }, otoshidama: 払った時刻, updatedAt }
+  もらったアイテムは moku:moint:closet の owned(クラウドセーブで2台が食いちがっても、ここで開けた日の分を入れ直す)。
+-->
+<style>
+:root {
+  --red: #D9463E; --red2: #A8302A; --green: #C0342B; --green2: #8A2018;
+  --gold: #FFD25A; --cream: #FFF6E6; --paper: #FBEBD2; --ink: #4A2F1D; --wood: #B97A4A; --wood2: #8A5A3A;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background: linear-gradient(180deg, #7FA8D8 0%, #F2B8B0 38%, #FFCF9E 66%, #FFF0D2 100%) fixed;
+  color: var(--ink);
+  font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ---------- falling plum petals (behind everything) ---------- */
+#snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+#snow i {
+  position: absolute; top: -12px; border-radius: 80% 0 80% 0; background: #FFB7C8; opacity: 0.85;
+  animation: fall linear infinite;
+}
+@keyframes fall { to { transform: translate3d(var(--dx, 20px), 105vh, 0); } }
+@media (prefers-reduced-motion: reduce) { #snow { display: none; } }
+
+/* ---------- top bar ---------- */
+.top {
+  position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 14px) 6px calc(env(safe-area-inset-left, 0px) + 14px);
+}
+#hub-link {
+  color: #fff; text-decoration: none; font-weight: 800; font-size: 14px; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px; background: rgba(74,47,29,0.28);
+}
+.count {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-size: 14px; color: var(--ink);
+  background: var(--cream); border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px;
+}
+
+main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 14px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+
+/* ---------- title + Moku ---------- */
+.hero { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.doll { position: relative; flex: none; width: 104px; height: 104px; }
+.doll img, .doll svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.doll.hop { animation: hop 0.6s ease; }
+@keyframes hop { 30% { transform: translateY(-12px) rotate(-4deg); } 60% { transform: translateY(0) rotate(3deg); } }
+.hero-text { min-width: 0; }
+h1 {
+  font-size: clamp(28px, 8vw, 40px); font-weight: 900; letter-spacing: 0.01em; line-height: 1;
+  color: #fff; text-shadow: 0 3px 0 var(--red2), 0 5px 10px rgba(74,47,29,0.35);
+}
+h1 b { color: var(--gold); }
+.bubble {
+  position: relative; margin-top: 10px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px;
+  padding: 8px 12px; font-size: 14px; font-weight: 700; line-height: 1.35;
+}
+.bubble::before {
+  content: ""; position: absolute; left: -9px; top: 14px; width: 14px; height: 14px; background: var(--cream);
+  border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg);
+}
+
+/* ---------- the calendar: a little shrine with 3 doors ---------- */
+.house { position: relative; margin-top: 26px; }
+.roof {
+  position: relative; height: 54px; margin: 0 -6px -2px;
+  background: var(--red); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.roof::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+  background: radial-gradient(circle at 8px 0, #fff 8px, transparent 8.5px) repeat-x; background-size: 16px 12px;
+}
+.star {
+  position: absolute; left: 50%; top: -34px; width: 56px; height: 56px; transform: translateX(-50%);
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+@keyframes twinkle { 50% { transform: translateX(-50%) scale(1.12) rotate(8deg); } }
+.board {
+  position: relative; padding: 12px; border-radius: 0 0 16px 16px; border: 3px solid var(--ink); border-top: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 22px),
+    linear-gradient(180deg, #C98A56, #A86C3E);
+  box-shadow: 0 10px 24px rgba(74,47,29,0.3);
+}
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+.door-wrap { position: relative; aspect-ratio: 1 / 1.35; perspective: 600px; }
+.inside {
+  position: absolute; inset: 0; border-radius: 10px; background: var(--paper); border: 2px solid var(--ink);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  box-shadow: inset 0 3px 6px rgba(74,47,29,0.25);
+}
+.inside svg { width: 82%; height: 82%; }
+.inside .bg-icon { width: 100%; height: 100%; }
+.inside .bg-icon svg { width: 100%; height: 100%; }
+.inside .mood-icon { position: relative; width: 92%; height: 92%; }
+.inside .mood-icon img, .inside .mood-icon svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.inside .day-tag {
+  position: absolute; left: 3px; top: 2px; font-size: 10px; font-weight: 900; color: var(--wood2);
+}
+.door {
+  position: absolute; inset: 0; border-radius: 10px; border: 2px solid var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--cream); color: var(--ink); font-weight: 900; font-size: clamp(16px, 5vw, 24px);
+  transform-origin: left center; transition: transform 0.7s cubic-bezier(.3,.7,.3,1);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.door::after {  /* the little door knob */
+  content: ""; position: absolute; right: 6px; top: 50%; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gold); border: 1px solid var(--wood2);
+}
+.door .sub { font-size: 10px; letter-spacing: 0.05em; font-weight: 900; }
+.door .big { font-size: clamp(34px, 10vw, 46px); line-height: 1; }
+.inside .otoshi { position: absolute; right: 4px; bottom: 4px; font-size: 18px; }
+.card .otoshi-line {
+  display: inline-flex; align-items: center; gap: 6px; margin: -2px 0 10px; padding: 6px 12px; border-radius: 999px;
+  background: #FFF0B8; border: 2px solid #C98A14; font-weight: 900; font-size: 15px; color: #7A4A0C;
+}
+.door-wrap:nth-child(3n+1) .door { background: #FCE3DA; }
+.door-wrap:nth-child(3n+2) .door { background: #FFF1D0; }
+.door-wrap.is-open .door { transform: rotateY(-112deg); pointer-events: none; }
+
+.door-wrap.is-today .door {
+  background: var(--red); color: #fff;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 18px 4px rgba(255,210,90,0.85);
+  animation: wiggle 1.6s ease-in-out infinite;
+}
+.door-wrap.is-catch .door { background: #FFE9A8; box-shadow: 0 0 0 2px var(--gold), 0 0 10px 2px rgba(255,210,90,0.6); }
+@keyframes wiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-4deg); } 84% { transform: rotate(4deg); } 92% { transform: rotate(-2deg); } }
+.door-wrap.is-missed .door { background: #D9DCE3; color: #8A8F9C; border-color: #8A8F9C; }
+.door-wrap.is-missed .door::after { background: #B9BEC8; border-color: #8A8F9C; }
+.door-wrap.is-future .door { cursor: default; }
+.door-wrap.shake .door { animation: shake 0.4s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .door-wrap.is-today .door, .star { animation: none; }
+}
+
+.note {
+  margin-top: 14px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink);
+  background: rgba(255,246,230,0.8); border-radius: 12px; padding: 8px 12px; line-height: 1.4;
+}
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-top: 10px; font-size: 12px; font-weight: 700; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--ink); display: inline-block; }
+
+#buildInfo { margin-top: 16px; text-align: center; font-size: 10.5px; color: rgba(74,47,29,0.45); }
+
+/* ---------- the gift popup ---------- */
+.pop {
+  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(58,36,24,0.5);
+}
+.card {
+  position: relative; width: min(340px, 100%); text-align: center; background: var(--cream); border: 3px solid var(--ink);
+  border-radius: 20px; padding: 18px 16px 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+  animation: popIn 0.45s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes popIn { from { transform: scale(0.6); opacity: 0; } }
+.card .eyebrow { font-size: 12px; font-weight: 900; letter-spacing: 0.08em; color: var(--red); }
+.card h2 { font-size: 24px; font-weight: 900; margin: 2px 0 10px; }
+.card .stage {
+  position: relative; width: 190px; height: 190px; margin: 0 auto 12px; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #FFF1C2, #F6D2A4 70%);
+  border: 2px solid var(--ink);
+}
+.card .stage .bgcard, .card .stage .bgcard svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .stage .doll { position: absolute; left: 50%; top: 52%; width: 150px; height: 150px; transform: translate(-50%, -50%); }
+.rays { position: absolute; inset: -40%; background: repeating-conic-gradient(rgba(255,255,255,0.55) 0 10deg, transparent 10deg 20deg); animation: spin 10s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.card p { font-size: 13px; font-weight: 600; line-height: 1.4; margin-bottom: 12px; }
+.btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  min-width: 120px; padding: 11px 16px; border-radius: 999px; font-weight: 900; font-size: 15px;
+  border: 2px solid var(--ink); background: #fff; box-shadow: 0 3px 0 var(--ink);
+}
+.btn:active { transform: translateY(3px); box-shadow: none; }
+.btn.main { background: var(--red); color: #fff; }
+
+#toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); z-index: 20; transform: translate(-50%, 20px);
+  background: var(--ink); color: #fff; font-weight: 800; font-size: 14px; padding: 10px 16px; border-radius: 999px;
+  opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; max-width: 90vw; text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- confetti when a door opens ---------- */
+.burst { position: fixed; z-index: 11; pointer-events: none; font-size: 18px; animation: burst 1.1s ease-out forwards; }
+@keyframes burst { to { transform: translate(var(--x), var(--y)) rotate(200deg); opacity: 0; } }
+
+@media (min-width: 700px) { .doll { width: 128px; height: 128px; } .grid { gap: 10px; } }
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+
+<div class="top">
+  <a id="hub-link" href="hub.html">◀ Hub</a>
+  <span class="count" id="count" aria-live="polite">🎍 0 / 3</span>
+</div>
+
+<main>
+  <div class="hero">
+    <span class="doll" id="doll"><img src="brand/mokumoku-hero.png" alt="Moku"></span>
+    <div class="hero-text">
+      <h1>Happy <b>2027</b>!</h1>
+      <div class="bubble" id="bubble">Open one door each day of the New Year!</div>
+    </div>
+  </div>
+
+  <div class="house">
+    <svg class="star" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#E8473C" stroke="#4A2F1D" stroke-width="2"/><circle cx="14" cy="14" r="4" fill="#F57A6E"/></svg>
+    <div class="roof" aria-hidden="true"></div>
+    <div class="board"><div class="grid" id="grid"></div></div>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <span><i style="background:#D9463E"></i>Today</span>
+    <span><i style="background:#D9DCE3;border-color:#8A8F9C"></i>Missed</span>
+  </div>
+  <div class="note" id="note">Each door opens only on its day: Jan 1, 2 and 3. A missed door stays closed!<br>Jan 1 has an Otoshidama (New Year money) gift of 2,027 Moints, too. 🧧<br>Your gifts go to the Moku Closet (My Moku › Dress up).</div>
+
+  <div id="buildInfo">v1.0.0 · Updated Dec 6, 2026</div>
+</main>
+
+<div class="pop" id="pop" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="popName">
+    <div class="eyebrow" id="popDay">JAN 1</div>
+    <h2 id="popName">Gift</h2>
+    <div class="stage" id="popStage"></div>
+    <div id="popOtoshi" hidden><span class="otoshi-line">🧧 Otoshidama +2,027 Moints!</span></div>
+    <p id="popText"></p>
+    <div class="btns">
+      <button class="btn main" id="popWear" type="button">Wear it now</button>
+      <button class="btn" id="popKeep" type="button">Keep it</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="shared/moku-account.js?v=20261206b" data-mode="background"></script>
+<script src="shared/moku-moint.js?v=20261206b" data-mode="none"></script>
+<script>
+(function () {
+  'use strict';
+  var GAME_ID = 'event-moku-new-year';
+  var SAVE_KEY = 'moku:' + GAME_ID + ':progress';
+  var YEAR = 2027, MONTH = 0;           // January (0-based month)
+  var LAST_DAY = 3;                     // 三が日
+  var OTOSHIDAMA = 2027;                // 1/1 のとびらのお年玉(Moint)
+  var LAYOUT = [1, 2, 3];
+  var SLOT_WORD = { head: 'hat', face: 'face item', neck: 'necklace', hand: 'treasure', mood: 'mood', bg: 'background' };
+
+  var M = window.MokuMoint;
+  var GIFTS = {};
+  (M && M.NEWYEAR_ITEMS || []).forEach(function (it) { GIFTS[it.day] = it; });
+
+  // ---- today (device date). Testing: ?now=2027-01-01 on file://, localhost or a preview (*.pages.dev) ----
+  function devHost() { return location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.pages\.dev$/.test(location.hostname); }
+  var nowParam = (location.search.match(/[?&]now=(\d{4}-\d{2}-\d{2})/) || [])[1];
+  function todayDate() {
+    if (nowParam && devHost()) { var p = nowParam.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+    var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function dayStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function doorStr(n) { return dayStr(new Date(YEAR, MONTH, n)); }
+  // → 0 before Jan 1, 1..3 during, 4 after
+  function eventDay() {
+    var t = todayDate();
+    if (t < new Date(YEAR, MONTH, 1)) return 0;
+    if (t > new Date(YEAR, MONTH, LAST_DAY)) return LAST_DAY + 1;
+    return t.getDate();
+  }
+
+  // ---- save ----
+  function load() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+    if (!s || s.version !== 1) s = { version: 1, gameId: GAME_ID, opened: {}, updatedAt: null };
+    if (!s.opened || typeof s.opened !== 'object') s.opened = {};
+    return s;
+  }
+  function save(s) {
+    s.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* private mode */ }
+  }
+  var state = load();
+  // クラウドセーブで食いちがった時も、開けた日のアイテムは Closet に入れ直す
+  if (M) Object.keys(state.opened).forEach(function (d) { if (GIFTS[d]) M.gift(GIFTS[d].id); });
+  // お年玉: 1/1 のとびらを開けた時に1回だけ(先に記録してから払う)
+  function payOtoshidama() {
+    if (!M || !state.opened[1] || state.otoshidama) return false;
+    state.otoshidama = new Date().toISOString();
+    save(state);
+    M.earn(GAME_ID, OTOSHIDAMA, { capped: false });
+    return true;
+  }
+  payOtoshidama();
+
+  // → 'open' | 'today' | 'missed' | 'future'
+  function doorState(n) {
+    if (state.opened[n]) return 'open';
+    var today = eventDay();
+    if (n > today) return 'future';
+    if (n === today) return 'today';
+    return 'missed';
+  }
+  function ownedCount() { return Object.keys(state.opened).filter(function (d) { return GIFTS[d]; }).length; }
+
+  // ---- sound (Web Audio, made on the fly; starts on the first tap for iOS) ----
+  var ctx = null;
+  function audio() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function bell(freq, at, len, vol) {
+    var a = audio(); if (!a) return;
+    var t = a.currentTime + (at || 0);
+    [1, 2.76, 5.4].forEach(function (h, i) {
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = freq * h;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime((vol || 0.18) / (i * 2.4 + 1), t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 0.9) / (i + 1));
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + (len || 0.9) + 0.05);
+    });
+  }
+  // お正月らしい音(ミヤコ節の音階: E F A B C)
+  function sfxOpen() { [659, 698, 880, 988, 1319].forEach(function (f, i) { bell(f, i * 0.1, 1.0, 0.14); }); }
+  function sfxCreak() { bell(330, 0, 0.25, 0.08); }
+  function sfxNope() { bell(196, 0, 0.3, 0.1); bell(185, 0.12, 0.3, 0.08); }
+  document.addEventListener('pointerdown', audio, { once: true });
+
+  // ---- drawing ----
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function equipped() { return M ? Object.assign({}, M.closet().equipped) : {}; }
+  function dollHTML(eq) {
+    return '<img src="brand/mokumoku-hero.png" alt="Moku">' + (M ? M.outfitSVG(eq) : '');
+  }
+  function iconHTML(it) {
+    if (!M) return '';
+    if (it.slot === 'bg') return '<span class="bg-icon">' + M.itemSVG(it.id) + '</span>';
+    if (it.slot === 'mood') {
+      return '<span class="mood-icon"><img src="brand/mokumoku-hero.png" alt=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" overflow="visible">' + it.svg() + '</svg></span>';
+    }
+    var b = it.box, size = Math.max(b[2], b[3]) + 4;
+    return M.itemSVG(it.id, (b[0] + b[2] / 2 - size / 2) + ' ' + (b[1] + b[3] / 2 - size / 2) + ' ' + size + ' ' + size);
+  }
+  function monthDay(n) { return 'Jan ' + n; }
+
+  function renderDoll() {
+    var d = document.getElementById('doll');
+    d.innerHTML = dollHTML(equipped());
+  }
+  function renderBubble() {
+    var today = eventDay(), b = document.getElementById('bubble');
+    var msg;
+    if (today === 0) {
+      var days = Math.round((new Date(YEAR, MONTH, 1) - todayDate()) / 86400000);
+      msg = 'The doors open on New Year\'s Day! ' + days + ' day' + (days > 1 ? 's' : '') + ' to go. Jan 1 has an Otoshidama gift, moku! 🧧';
+    }
+    else if (today > LAST_DAY) msg = 'Happy New Year! You found ' + ownedCount() + ' of 3 gifts. Have a great 2027, moku!';
+    else if (doorState(today) === 'today') msg = today === 1 ? 'Happy New Year! Open the Jan 1 door. There\'s Otoshidama inside, moku! 🧧' : 'Today is ' + monthDay(today) + '. Open today\'s door, moku!';
+    else if (today === LAST_DAY) msg = 'Happy New Year! You found ' + ownedCount() + ' of 3 gifts, moku!';
+    else msg = 'See you tomorrow for the ' + monthDay(today + 1) + ' door, moku!';
+    b.textContent = msg;
+    document.getElementById('count').textContent = '🎍 ' + ownedCount() + ' / 3';
+  }
+  function renderGrid() {
+    var g = document.getElementById('grid');
+    g.textContent = '';
+    LAYOUT.forEach(function (n) {
+      var st = doorState(n), it = GIFTS[n];
+      var w = el('div', 'door-wrap is-' + st);
+      w.setAttribute('data-day', n);
+      var inside = el('div', 'inside');
+      if (st === 'open' && it) {
+        inside.innerHTML = iconHTML(it);
+        inside.appendChild(el('span', 'day-tag', 'JAN ' + n));
+        if (n === 1) inside.appendChild(el('span', 'otoshi', '🧧'));
+        inside.setAttribute('aria-label', monthDay(n) + ': ' + it.name);
+        inside.setAttribute('role', 'img');
+      }
+      w.appendChild(inside);
+      var door = el('button', 'door');
+      door.type = 'button';
+      door.appendChild(el('span', 'sub', 'JAN'));
+      door.appendChild(el('span', 'big', String(n)));
+      if (n === 1 && st !== 'missed') door.appendChild(el('span', 'sub', '🧧 +' + OTOSHIDAMA.toLocaleString('en-US')));
+      if (st === 'today') door.appendChild(el('span', 'sub', 'TODAY'));
+      if (st === 'missed') door.appendChild(el('span', 'sub', 'MISSED'));
+      door.setAttribute('aria-label', monthDay(n) + (st === 'today' ? ', today, open it' : st === 'catch' ? ', you can open it' : st === 'missed' ? ', missed' : st === 'future' ? ', not yet' : ''));
+      door.addEventListener('click', function () { tapDoor(n, w); });
+      w.appendChild(door);
+      g.appendChild(w);
+    });
+  }
+  function renderAll() { renderDoll(); renderBubble(); renderGrid(); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+  function shake(w) { w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+
+  function burst(x, y) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (var i = 0; i < 14; i++) {
+      var s = el('span', 'burst', ['🌸', '✨', '⭐', '🌸'][i % 4]);
+      var a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 90;
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.setProperty('--x', Math.cos(a) * r + 'px'); s.style.setProperty('--y', Math.sin(a) * r + 'px');
+      document.body.appendChild(s);
+      setTimeout(function (n) { n.remove(); }.bind(null, s), 1200);
+    }
+  }
+
+  var busy = false;
+  function tapDoor(n, w) {
+    var st = doorState(n), it = GIFTS[n];
+    if (busy) return;
+    if (st === 'future') { sfxNope(); shake(w); toast('Not yet! Come back on ' + monthDay(n) + '.'); return; }
+    if (st === 'missed') { sfxNope(); shake(w); toast('Oh no, this door was missed. It stays closed.'); return; }
+    if (st === 'open' || !it) return;
+    // 開ける: 先にセーブとアイテム(途中でページを閉じても消えない)
+    state.opened[n] = new Date().toISOString();
+    save(state);
+    if (M) M.gift(it.id);
+    var gotMoney = payOtoshidama();
+    busy = true;
+    sfxCreak();
+    var inside = w.querySelector('.inside');
+    inside.innerHTML = iconHTML(it);
+    inside.appendChild(el('span', 'day-tag', 'JAN ' + n));
+    w.classList.remove('is-today');
+    w.classList.add('is-open');
+    var r = w.getBoundingClientRect();
+    setTimeout(function () {
+      sfxOpen();
+      burst(r.left + r.width / 2, r.top + r.height / 2);
+      showGift(n, it, gotMoney);
+      busy = false;
+    }, 650);
+  }
+
+  var popItem = null;
+  function showGift(n, it, money) {
+    popItem = it;
+    var eq = equipped();
+    eq[it.slot] = it.id;
+    document.getElementById('popDay').textContent = 'JAN ' + n + ' · ' + (n === 1 ? 'NEW YEAR\'S DAY' : 'NEW YEAR GIFT');
+    document.getElementById('popOtoshi').hidden = !money;
+    document.getElementById('popName').textContent = it.name;
+    var stage = document.getElementById('popStage');
+    stage.innerHTML = (it.slot === 'bg' ? '<span class="bgcard">' + M.itemSVG(it.id) + '</span>' : '<span class="rays"></span>') +
+      '<span class="doll">' + dollHTML(eq) + '</span>';
+    var worn = equipped()[it.slot] === it.id;
+    document.getElementById('popText').textContent = 'A new ' + SLOT_WORD[it.slot] + ' for Moku! It\'s only here this New Year.';
+    var wear = document.getElementById('popWear');
+    wear.hidden = worn;
+    document.getElementById('popKeep').textContent = worn ? 'OK' : 'Keep it';
+    document.getElementById('pop').hidden = false;
+    (worn ? document.getElementById('popKeep') : wear).focus();
+  }
+  function closeGift() {
+    document.getElementById('pop').hidden = true;
+    popItem = null;
+    renderAll();
+  }
+  document.getElementById('popWear').addEventListener('click', function () {
+    if (popItem && M) M.equip(popItem.id);
+    var d = document.getElementById('doll');
+    closeGift();
+    d.classList.remove('hop'); void d.offsetWidth; d.classList.add('hop');
+    toast('Happy New Year, Moku! 🎍');
+  });
+  document.getElementById('popKeep').addEventListener('click', closeGift);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('pop').hidden) closeGift(); });
+
+  // ---- falling plum petals ----
+  (function () {
+    var host = document.getElementById('snow');
+    for (var i = 0; i < 22; i++) {
+      var f = el('i');
+      var size = 6 + Math.random() * 5;
+      f.style.left = (Math.random() * 100) + '%';
+      f.style.width = f.style.height = size + 'px';
+      f.style.animationDuration = (7 + Math.random() * 9) + 's';
+      f.style.animationDelay = (-Math.random() * 16) + 's';
+      f.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+      host.appendChild(f);
+    }
+  })();
+
+  // マークしておく: ハブの Special Events のカードから来たのと同じ(CEO のひょっこりの「まだ開いていない」)
+  try {
+    var seen = JSON.parse(localStorage.getItem('moku:hub:events-seen') || '{}') || {};
+    if (!seen[GAME_ID]) { seen[GAME_ID] = new Date().toISOString(); localStorage.setItem('moku:hub:events-seen', JSON.stringify(seen)); }
+  } catch (e) { /* private mode */ }
+
+  renderAll();
+  // 開いたまま日付が変わった時・ほかのタブから戻った時
+  var shownDay = eventDay();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    state = load();
+    if (eventDay() !== shownDay) shownDay = eventDay();
+    if (document.getElementById('pop').hidden) renderAll();
+  });
+  if (M && M.onChange) M.onChange(function () { if (document.getElementById('pop').hidden) renderDoll(); });
+})();
+</script>
+</body>
+</html>

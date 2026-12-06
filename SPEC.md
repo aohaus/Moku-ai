@@ -319,6 +319,7 @@ Mokuシリーズ全体で使う軽量な共有バックエンド。§1の「外�
   - **Backgrounds**(2026-10-25〜): My Moku 画面の左の Moku の後ろに敷く背景カード(Closet のプレビューにも出る)。各 300 Moint。Japan / Kuala Lumpur / Singapore / Vietnam / Indonesia / Thailand / Cambodia。シンプルな色数のポップアート調(平らな空+サンバースト+網点+太い輪郭線のランドマーク)。Moku が真ん中に立つので、ランドマークは上と左右に置く。絵は `moku-moint.js` の `BACKGROUNDS`(自分の 100×100 グリッド)。`[data-moku-doll data-moku-scene]` のスロットが背景つきで描く(ハブの帯・下部ナビ・ゲームのタイトル画面は背景なし)。
   - 服の絵は `brand/mokumoku-hero.png` にぴったり重なる 100×100 グリッドの SVG(頭のてっぺん ≈ y 8、目 ≈ (35, 41.5) / (65, 41.5)、葉の蝶ネクタイ ≈ y 44〜58)。どの大きさの Moku にも同じ絵を重ねられる。新しい服は `moku-moint.js` の `ITEMS` に足す。
   - **Moku-ristmas のアイテム**(2026-12-06〜、`XMAS_ITEMS`、§15 の第3弾): アドベントカレンダーで1日1つもらう 25 個(Hats 6 / Face 5 / Necklaces 4 / Goods 5 / Moods 2 / Backgrounds 3。`day` = 何日のとびらか)。`gift: 'xmas2026'` の印があり、値段はなく `buy()` では買えない(`gift(id)` で入る)。Blind Box の物と同じく、持っている物だけ Closet に「★ MOKU-RISTMAS」の印つきで出る。
+  - **お正月のアイテム**(2026-12-06〜、`NEWYEAR_ITEMS`、§15 の第4弾): 三が日のとびらで1日1つ。1/1 Kagami Mochi Hat(帽子)/ 1/2 Hagoita Paddle(グッズ。羽根つきの羽根も)/ 1/3 First Sunrise(背景。初日の出・門松・鶴)。`gift: 'newyear2027'`、Closet では「★ NEW YEAR」の印。買えないのは Moku-ristmas と同じ。
   - Moku Bridge はタイトル画面のヒーロー画像に全部の服を、プレイ中の後ろ姿の Moku には帽子だけを描く。他のタイトルでも `MokuMoint.outfitSVG()` / `layerImage()` で同じ服を着せられる。
   - Moku Future Run(2026-10-30〜)も後ろ姿の 3D Moku に帽子だけを載せる(帽子の SVG を Canvas に描いて板ポリゴンのテクスチャにし、頭の上・少しカメラ側に置く。Moku の体の幅 = 76 マス)。それまでのベリーで買う独自の Outfits は廃止した(古いセーブの `outfit` / `unlockedOutfits` は読まないだけで残っていても害はない)。
 - 最初に導入したのは Moku Bridge。財布は `localStorage` の `moku:moint:wallet` = `{ version: 1, balance, updatedAt }`(ゲームIDを付けないシリーズ共通キー。`moku:` 接頭辞なのでクラウドセーブ・引き継ぎコードの対象)。
@@ -543,6 +544,13 @@ Moku とは直接関係がないが、家族のイベント(試合を見に行�
   - ハブ: `EVENTS` の先頭(`date` = 12/25 で「In n days」、12/31 まで)。公開の時刻までは**告知のカード**(`EVENTS[].tease`。押せない・「🎁 COMING TODAY · 6:00 PM」と「Opens in 2h 55m」のカウントダウン・中身は内緒の一言)を出し、時刻になったらハブを開いたままでもふつうのカードに切り替わる(CEO のひょっこりもその時に知らせる)。`tease` を書いたイベントだけ。終わったサッカーの2つは `compact: true` で高さ半分の細いカード(一言は出さない、2026-12-06、保護者の依頼)。今日のとびらをまだ開けていなければ(`fresh()`)、カードの一言を「🎁 Today's door is waiting!」にし、Sir CEO Moku のひょっこりも毎回それを知らせる(一度ページを開いた人にも。`freshPeek`)。
   - セーブ: `moku:event-moku-ristmas:progress` = `{ version: 1, gameId, opened: { 日: 開けた時刻 }, updatedAt }`。開けた日のアイテムは Closet の `owned` に入る。クラウドセーブで2台が食いちがっても、ページを開いた時に開けた日の分を Closet に入れ直す。
   - 確かめ方: ファイルを直接開いた時・localhost・プレビュー(`*.pages.dev`)では `?now=2026-12-14` でその日として見られる。
+
+- **第4弾: Moku New Year**(`event-moku-new-year.html`、v1.0.0。2026-12-06 保護者の依頼「お正月の3日間も。アイテムと、初日はお年玉を 2027 Moint」): 2027-01-01〜03 の三が日に、とびら3つ(神社のような赤い屋根の板)。開けると Moku Closet のお正月のアイテム(§13 の `NEWYEAR_ITEMS`)。
+  - **決まり**は Moku-ristmas と同じ: その日のとびらだけ・開け忘れた日は「MISSED」で取れない・端末の日付。公開より前の日の分はない(三が日の前に公開するので)。
+  - **お年玉**: 1/1 のとびらを開けた時に 2,027 Moint(`MokuMoint.earn('event-moku-new-year', 2027, { capped: false })`、1回だけ。先に `otoshidama` を記録してから払う)。1/1 を開け忘れたらお年玉も取れない。
+  - ハブ: `EVENTS` の先頭。12/26 から出して(`date` = 1/1 で「In n days」)、1/10 まで。`opensAt` はなし(三が日の前はとびらが「まだ」の状態で見られ、楽しみに待てる)。三が日に今日のとびらをまだ開けていなければ、カードの一言と CEO のひょっこりで知らせる(`fresh` = `newYearTodayClosed()`)。
+  - セーブ: `moku:event-moku-new-year:progress` = `{ version: 1, gameId, opened: { 日: 開けた時刻 }, otoshidama: 払った時刻, updatedAt }`。
+  - 確かめ方: Moku-ristmas と同じく `?now=2027-01-01`。
 
 ## 16. オフラインモード(2026-11-21〜。2026-11-26 から ON / OFF のスイッチ)
 

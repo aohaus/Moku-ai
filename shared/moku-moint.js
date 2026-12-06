@@ -1877,6 +1877,62 @@
     else if (it.slot === 'mood') { var art = it.art; it.svg = function () { return moodPatch() + art(); }; }
   });
   XMAS_ITEMS.sort(function (a, b) { return a.day - b.day; });
+  // ---------- Moku New Year 2027 (event-moku-new-year.html, Jan 1–3) ----------
+  // 三が日に1日1つ。その年だけ・お店や Blind Box には出さない(Moku-ristmas と同じ決まり)。
+  var NEWYEAR_ITEMS = [
+    { day: 1, id: 'ny-kagami-mochi', slot: 'head', name: 'Kagami Mochi Hat', box: [33, -20, 34, 30],
+      svg: function () {
+        return bigger(8,
+          // folded paper with a red edge, under the rice cakes
+          '<path d="M38.6 9.6 L50 2.4 L61.4 9.6 L50 12.4 Z" fill="#FFFFFF" stroke="#E8473C" stroke-width="0.9" stroke-linejoin="round"/>' +
+          '<ellipse cx="50" cy="4.2" rx="9.2" ry="4.4" fill="#FFFBF0" stroke="' + XM_INK + '" stroke-width="0.8"/>' +
+          '<ellipse cx="50" cy="-1.4" rx="6.8" ry="3.8" fill="#FFFBF0" stroke="' + XM_INK + '" stroke-width="0.8"/>' +
+          '<ellipse cx="47.6" cy="-2.6" rx="2.6" ry="1" fill="#FFFFFF"/>' +
+          '<circle cx="50" cy="-7.2" r="3.4" fill="#F5962C" stroke="' + XM_INK + '" stroke-width="0.8"/>' +
+          '<circle cx="49" cy="-8.2" r="0.8" fill="#FFC06A"/>' +
+          '<path d="M50 -10.4 Q53.6 -13.6 57 -11.4 Q53.6 -9 50 -10.4 Z" fill="#3E9A5A" stroke="#24603A" stroke-width="0.5"/>');
+      } },
+    { day: 2, id: 'ny-hagoita', name: 'Hagoita Paddle', box: [80, 40, 20, 42],
+      svg: function () {
+        return '<path d="M87.8 79 L87.8 64 L90.2 64 L90.2 79 Z" fill="#C9864A" stroke="' + XM_INK + '" stroke-width="0.7"/>' +
+          '<path d="M83.6 64.6 L83 47 Q83 42.6 89 42.6 Q95 42.6 95 47 L94.4 64.6 Q89 66.4 83.6 64.6 Z" fill="#F7E3B5" stroke="' + XM_INK + '" stroke-width="0.9" stroke-linejoin="round"/>' +
+          '<path d="M84.2 52 Q89 49.4 93.8 52 L93.6 58.6 Q89 61 84.4 58.6 Z" fill="#E8473C" stroke="#B02A22" stroke-width="0.4"/>' +
+          '<circle cx="89" cy="55.2" r="2.6" fill="#FFD25A" stroke="#C98A14" stroke-width="0.4"/>' +
+          '<circle cx="89" cy="55.2" r="0.9" fill="#E8473C"/>' +
+          '<path d="M85.4 46.6 Q87 45 88.6 46.6 M89.6 46.6 Q91.2 45 92.8 46.6" stroke="#3E9A5A" stroke-width="0.8" fill="none" stroke-linecap="round"/>' +
+          // the shuttlecock: a black seed with red, yellow and green feathers
+          '<circle cx="97.6" cy="40.4" r="1.3" fill="' + XM_INK + '"/>' +
+          '<path d="M97.6 39.4 L95.8 35.6 M97.6 39.4 L97.8 35.2 M97.6 39.4 L99.6 35.8" stroke-width="1.2" stroke-linecap="round" stroke="#E8473C"/>' +
+          '<path d="M97.8 39.4 L97.8 35.4" stroke="#FFD25A" stroke-width="1.1" stroke-linecap="round"/><path d="M97.6 39.4 L99.6 35.8" stroke="#3E9A5A" stroke-width="1.1" stroke-linecap="round"/>' +
+          grip(89, 74);
+      } },
+    { day: 3, id: 'ny-bg-first-sunrise', slot: 'bg', name: 'First Sunrise',
+      svg: function () {
+        var crane = function (x, y, k) {
+          return '<path d="M' + x + ' ' + y + ' q' + (-4 * k) + ' ' + (-3 * k) + ' ' + (-8 * k) + ' ' + (-1 * k) + ' q' + (4 * k) + ' ' + (0.4 * k) + ' ' + (8 * k) + ' ' + (1.6 * k) + ' q' + (4 * k) + ' ' + (-3 * k) + ' ' + (8 * k) + ' ' + (-1.6 * k) + ' q' + (-4 * k) + ' ' + (0.4 * k) + ' ' + (-8 * k) + ' ' + (1 * k) + ' Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="0.7" stroke-linejoin="round"/>' +
+            '<circle cx="' + x + '" cy="' + (y - 0.4 * k) + '" r="' + (0.7 * k) + '" fill="#E8473C"/>';
+        };
+        var pine = function (x) {   // kadomatsu: three bamboo stalks with pine, in a straw pot
+          return '<path d="M' + (x - 5) + ' 72 L' + (x - 5) + ' 56 L' + (x - 2) + ' 52 L' + (x - 2) + ' 72 Z M' + (x - 1.6) + ' 72 L' + (x - 1.6) + ' 50 L' + (x + 1.6) + ' 46 L' + (x + 1.6) + ' 72 Z M' + (x + 2) + ' 72 L' + (x + 2) + ' 54 L' + (x + 5) + ' 50 L' + (x + 5) + ' 72 Z" fill="#5BAE5A" stroke="' + INK + '" stroke-width="0.9" stroke-linejoin="round"/>' +
+            '<ellipse cx="' + (x - 6) + '" cy="68" rx="5" ry="3.4" fill="#2F7A44" stroke="' + INK + '" stroke-width="0.8"/><ellipse cx="' + (x + 6) + '" cy="67" rx="5" ry="3.4" fill="#2F7A44" stroke="' + INK + '" stroke-width="0.8"/>' +
+            '<path d="M' + (x - 8) + ' 72 L' + (x + 8) + ' 72 L' + (x + 7) + ' 92 L' + (x - 7) + ' 92 Z" fill="#E2C27A" stroke="' + INK + '" stroke-width="1" stroke-linejoin="round"/>' +
+            '<path d="M' + (x - 7.6) + ' 78 L' + (x + 7.6) + ' 78 M' + (x - 7.3) + ' 85 L' + (x + 7.3) + ' 85" stroke="#B8954A" stroke-width="1.4"/>';
+        };
+        var s = bgBase('mmDotNy', '#FFD9A8', '#FFE6C2', 'rgba(232,71,60,0.16)', 50, 56) +
+          // the first sun of the year, rising out of the sea
+          '<circle cx="50" cy="56" r="20" fill="#E8473C" stroke="' + INK + '" stroke-width="1.3"/>' +
+          '<path d="M-2 56 L102 56 L102 100 L-2 100 Z" fill="#4E8FC8" stroke="' + INK + '" stroke-width="1.2"/>' +
+          '<path d="M38 62 L62 62 M41 68 L59 68 M44 74 L56 74" stroke="#F79A6A" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="M6 82 Q12 79 18 82 M78 88 Q84 85 90 88 M60 94 Q66 91 72 94" stroke="#FFFFFF" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
+          crane(18, 18, 1) + crane(32, 10, 0.75) + crane(84, 20, 0.85) +
+          pine(9) + pine(91);
+        return s;
+      } }
+  ];
+  NEWYEAR_ITEMS.forEach(function (it) {
+    it.gift = 'newyear2027';
+    if (!it.slot) asGood(it);
+  });
   // Gifts (the advent calendar): → 'ok' | 'owned' | 'unknown'. Not put on: the page asks.
   function gift(id) {
     var item = ITEM_BY_ID[id];
@@ -1889,7 +1945,7 @@
   }
 
   var ITEM_BY_ID = {};
-  ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS, XMAS_ITEMS).forEach(function (it) { ITEM_BY_ID[it.id] = it; });
+  ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS, XMAS_ITEMS, NEWYEAR_ITEMS).forEach(function (it) { ITEM_BY_ID[it.id] = it; });
 
   function itemSVG(id, viewBox) {
     var it = ITEM_BY_ID[id];
@@ -2028,6 +2084,7 @@
     boxPrice: boxPrice,
     openBox: openBox,
     XMAS_ITEMS: XMAS_ITEMS,
+    NEWYEAR_ITEMS: NEWYEAR_ITEMS,
     gift: gift,
     SLOTS: SLOTS,
     balance: balance,
@@ -2169,6 +2226,7 @@
     '.mm-rare.is-platinum{background:#E6E0FA;color:#5A4799}',
     '.mm-rare.is-titanium{background:#5E6C82;color:#E3F4FF}',
     '.mm-rare.is-xmas{background:#E8473C;color:#FFFFFF;font-size:8px}',
+    '.mm-rare.is-newyear{background:#FFFFFF;color:#C0342B;box-shadow:inset 0 0 0 1px #E8473C;font-size:8px}',
     '.mm-reveal{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(30,18,10,0.6);animation:mmFade .2s ease-out}',
     '.mm-reveal-card{position:relative;width:min(300px,100%);padding:22px 18px 18px;border-radius:22px;background:#FFF6E8;color:#4A2F1A;text-align:center;overflow:hidden;',
     'box-shadow:0 18px 50px rgba(40,20,5,0.45),inset 0 0 0 3px #F1D9B5;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}',
@@ -2448,7 +2506,7 @@
       '<span class="mm-item-name">' + (isMood ? 'Usual' : 'Nothing') + '</span>' +
       (!worn ? '<span class="mm-tag is-wear">' + (isMood ? 'On' : 'Wearing') + '</span>' : '<span class="mm-tag">' + (isMood ? 'Use' : 'Take off') + '</span>') + '</button>';
     // box items only show up once you have found them
-    ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS, XMAS_ITEMS).filter(function (it) {
+    ITEMS.concat(MOODS, BACKGROUNDS, BOX_ITEMS, XMAS_ITEMS, NEWYEAR_ITEMS).filter(function (it) {
       return it.slot === closetState.tab && (!(it.blind || it.gift) || c.owned.indexOf(it.id) >= 0);
     }).forEach(function (it) {
       var have = c.owned.indexOf(it.id) >= 0;
@@ -2457,7 +2515,7 @@
       html += '<button class="mm-item' + (sel ? ' is-sel' : '') + '" type="button" data-mm-item="' + it.id + '" aria-label="' + it.name +
         (have ? (wearing ? ', wearing' : ', owned') : ', ' + it.price + ' Moints') + '">' + iconSVG(it.id) +
         (it.blind ? '<span class="mm-rare' + lookClass(boxLook(it.slot, it.blind)) + '">' + '★ ' + boxLabel(it.slot, it.blind).toUpperCase() + '</span>' : '') +
-        (it.gift ? '<span class="mm-rare is-xmas">★ MOKU-RISTMAS</span>' : '') +
+        (it.gift === 'newyear2027' ? '<span class="mm-rare is-newyear">★ NEW YEAR</span>' : it.gift ? '<span class="mm-rare is-xmas">★ MOKU-RISTMAS</span>' : '') +
         '<span class="mm-item-name">' + it.name + '</span>' +
         (wearing ? '<span class="mm-tag is-wear">Wearing</span>' : have ? '<span class="mm-tag">Owned</span>' :
           '<span class="mm-price">' + COIN + fmt(it.price) + '</span>') + '</button>';
