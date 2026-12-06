@@ -538,7 +538,7 @@ Moku とは直接関係がないが、家族のイベント(試合を見に行�
   - **結果**(v1.3.0、2026-11-17): 試合は日本 1–2 パラグアイ(`FINAL`。負けたので結果の文の絵文字は 🎉 ではなく ⚽)。本当のスタメンを `ACTUAL_XI` に入れて結果発表を始めた(日本: 鈴木彩艶・菅原・板倉・渡辺剛・鈴木淳之介・相馬・鈴木唯人・佐野航大・佐野海舟・坂元・後藤啓介 / パラグアイ: Gill・Alderete・Cáceres・Gamarra・G.Gómez・D.Gómez・Almirón・Bobadilla・Cuenca・Allan Wlk・Enciso)。ハブのカードは「Final: Japan 1–2 Paraguay」、CEO のひょっこりは結果が出たことを知らせる。
   - ハブ: パラグアイ戦のカードを先に、ブラジル戦は「Japan won 3–2! 🎉」(`EVENTS[].result`。イベントの日を過ぎたら日付の横に出す)を付けて残す。CEO のひょっこりはパラグアイ戦を知らせる(まだ開いていない人に)。
 
-- **第3弾: Moku-ristmas**(`event-moku-ristmas.html`、v1.0.0。2026-12-06〜、保護者の企画): 12/1〜12/25 のアドベントカレンダー。木の家の形の板に 25 のとびら(並びはばらばら、`LAYOUT`)。開けると Moku Closet のクリスマスのアイテム(§13 の `XMAS_ITEMS`)がもらえ、「Wear it now」ですぐ着られる。
+- **第3弾: Moku-ristmas**(`event-moku-ristmas.html`、v1.0.1。2026-12-06 18:00 マレーシア時間に公開(hub の `opensAt` とページの `OPENS_AT`)、保護者の企画): 12/1〜12/25 のアドベントカレンダー。木の家の形の板に 25 のとびら(並びはばらばら、`LAYOUT`)。開けると Moku Closet のクリスマスのアイテム(§13 の `XMAS_ITEMS`)がもらえ、「Wear it now」ですぐ着られる。
   - **決まり**(保護者と決定): 開けられるのは**その日のとびらだけ**。開け忘れた日は「❄ MISSED」で取れない(その年だけのアイテム)。ただし公開より前の日(`CATCH_UP_BEFORE` = 2026-12-07 より前、つまり 12/1〜12/6)は 12/25 までいつでも開けられる(黄色の「OPEN ME」)。日付は端末の日付(子どもだけなので、時計をずらすことは考えない)。Moint はなし。
   - ハブ: `EVENTS` の先頭(`date` = 12/25 で「In n days」、12/31 まで)。今日のとびらをまだ開けていなければ(`fresh()`)、カードの一言を「🎁 Today's door is waiting!」にし、Sir CEO Moku のひょっこりも毎回それを知らせる(一度ページを開いた人にも。`freshPeek`)。
   - セーブ: `moku:event-moku-ristmas:progress` = `{ version: 1, gameId, opened: { 日: 開けた時刻 }, updatedAt }`。開けた日のアイテムは Closet の `owned` に入る。クラウドセーブで2台が食いちがっても、ページを開いた時に開けた日の分を Closet に入れ直す。
