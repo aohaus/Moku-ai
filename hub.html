@@ -1305,7 +1305,7 @@ html, body { overscroll-behavior-y: contain; }   /* we draw our own; stop the br
 /* portrait phones / iPad: Moku and the background card fill the card (about 90% of a phone's width) */
 @media (max-width: 819px) and (orientation: portrait) {
   .me-hero { padding-left: 10px; padding-right: 10px; }
-  .me-stage { width: min(100%, 460px); }
+  .me-stage-wrap { width: min(100%, 460px); }
   .me-stage-tip { font-size: 14px; padding: 7px 13px; }
 }
 .me-stage .mm-doll { width: 100%; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.35)); }
@@ -1324,6 +1324,42 @@ html, body { overscroll-behavior-y: contain; }   /* we draw our own; stop the br
   padding: 5px 10px;
   border-radius: 999px;
 }
+.me-stage-wrap { position: relative; width: min(200px, 56vw); }
+.me-stage-wrap .me-stage { width: 100%; }
+/* 📷 Save: a PNG of the dressed-up Moku and his background card */
+.me-shot-btn {
+  position: absolute;
+  left: -4px;
+  bottom: 10px;
+  appearance: none;
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: #2A1F3D;
+  background: linear-gradient(180deg, #FFFFFF, #DCE4EE);
+  box-shadow: 0 2px 0 #8C99AB;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.me-shot-btn:active { transform: translateY(2px); box-shadow: none; }
+.me-shot-btn[disabled] { opacity: 0.6; }
+@media (max-width: 819px) and (orientation: portrait) {
+  .me-shot-btn { font-size: 14px; padding: 7px 13px; }
+}
+.me-shot { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(8,9,16,0.72); }
+.me-shot-card { width: min(380px, 100%); max-height: 100%; overflow-y: auto; background: #FFF6E8; color: #4A2F1A; border-radius: 22px; padding: 16px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.5); text-align: center; }
+.me-shot-card h3 { margin: 0 0 10px; font-size: 19px; font-weight: 900; color: #6B3A12; }
+.me-shot-card img { display: block; width: 100%; border-radius: 16px; -webkit-touch-callout: default; user-select: auto; }
+.me-shot-card p { margin: 8px 0 12px; white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; font-weight: 700; color: #8A5A2E; }
+.me-shot-row { display: flex; gap: 8px; }
+.me-shot-row button { flex: 1; appearance: none; border: none; font: inherit; font-size: 16px; font-weight: 900; padding: 12px; border-radius: 14px; cursor: pointer; }
+.me-shot-save { color: #5A3A0A; background: linear-gradient(180deg, #FFE7A3, #F5B83D); box-shadow: 0 3px 0 #9A6512; }
+.me-shot-close { color: #6B3A12; background: #F1E2CB; box-shadow: 0 3px 0 #D2B58C; }
 .me-name { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.01em; overflow-wrap: anywhere; }
 .me-tag { font-size: 13px; font-weight: 700; color: rgba(237,238,246,0.5); }
 .me-level { display: flex; align-items: center; gap: 10px; width: 100%; }
@@ -1915,10 +1951,13 @@ html.me-open #ceoPeek { display: none; }
   <div class="me-grid">
     <aside class="me-side">
       <div class="me-card me-hero">
-        <button class="me-stage" type="button" data-moku-closet aria-label="Dress up Moku in the Moku Closet">
-          <span data-moku-doll data-moku-scene></span>
-          <span class="me-stage-tip">👒 Dress up</span>
-        </button>
+        <div class="me-stage-wrap">
+          <button class="me-stage" type="button" data-moku-closet aria-label="Dress up Moku in the Moku Closet">
+            <span data-moku-doll data-moku-scene></span>
+            <span class="me-stage-tip">👒 Dress up</span>
+          </button>
+          <button class="me-shot-btn" type="button" id="meShotBtn" aria-label="Save a picture of your Moku">📷 Save</button>
+        </div>
         <h2 class="me-name"><span data-moku-name>Guest</span> <span class="me-tag" data-moku-tag hidden></span></h2>
         <div class="me-level">
           <div class="me-lv" data-xp-level>Lv.1</div>
@@ -4219,6 +4258,156 @@ html.me-open #ceoPeek { display: none; }
   // the hub. shared/moku-account.js fills [data-moku-profile] / [data-moku-name],
   // shared/moku-moint.js fills [data-moku-doll] / [data-moku-moint-bar].
   var mePage = document.getElementById('mePage');
+
+  // ---------- 📷 Save a picture of my Moku (PNG) ----------
+  // Draws the same picture as the My Moku stage (background card + Moku +
+  // what he wears) on a 1080×1080 canvas, then shows it with a Save button
+  // (share sheet on iPhone → Save Image, a download on PC). On iPhone the
+  // picture can also be pressed and held.
+  (function () {
+    var btn = document.getElementById('meShotBtn');
+    if (!btn) return;
+    var SIZE = 1080;
+    function loadImg(src) {
+      return new Promise(function (resolve, reject) {
+        var im = new Image();
+        im.onload = function () { resolve(im); };
+        im.onerror = function () { reject(new Error('image')); };
+        im.src = src;
+      });
+    }
+    function svgImg(svg) {
+      return loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function makePicture() {
+      var M = window.MokuMoint;
+      var eq = (M && M.closet().equipped) || {};
+      var bgSvg = M && eq.bg ? M.itemSVG(eq.bg) : '';
+      // the outfit may stick out of Moku's square (hats, goods): draw it on a bigger grid
+      var PAD = 30;
+      var outfit = M ? M.outfitSVG(eq)
+        .replace('viewBox="0 0 100 100"', 'viewBox="' + (-PAD) + ' ' + (-PAD) + ' ' + (100 + PAD * 2) + ' ' + (100 + PAD * 2) + '" width="' + (SIZE) + '" height="' + (SIZE) + '"')
+        .replace(' class="mm-outfit"', '') : '';
+      if (outfit.indexOf('xmlns=') < 0) outfit = outfit.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      if (bgSvg) bgSvg = bgSvg.replace('<svg ', '<svg width="' + SIZE + '" height="' + SIZE + '" ');
+      return Promise.all([
+        loadImg('brand/mokumoku-hero.png'),
+        outfit ? svgImg(outfit) : null,
+        bgSvg ? svgImg(bgSvg) : null
+      ]).then(function (imgs) {
+        var hero = imgs[0], dress = imgs[1], bg = imgs[2];
+        var c = document.createElement('canvas');
+        c.width = c.height = SIZE;
+        var ctx = c.getContext('2d');
+        var r = Math.round(SIZE * 18 / 460);
+        ctx.save();
+        roundRect(ctx, 0, 0, SIZE, SIZE, r);
+        ctx.clip();
+        var doll;
+        if (bg) {
+          ctx.drawImage(bg, 0, 0, SIZE, SIZE);
+          doll = { x: SIZE * 0.16, w: SIZE * 0.68 };
+          doll.y = SIZE * 0.99 - doll.w;
+        } else {
+          // no background card: a warm paper card (Moku the same size, so goods still fit)
+          var g = ctx.createLinearGradient(0, 0, 0, SIZE);
+          g.addColorStop(0, '#FFF3DF'); g.addColorStop(1, '#F3D9AE');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, SIZE, SIZE);
+          doll = { x: SIZE * 0.16, w: SIZE * 0.68 };
+          doll.y = SIZE * 0.95 - doll.w;
+        }
+        ctx.save();
+        ctx.shadowColor = 'rgba(42,31,61,0.35)';
+        ctx.shadowBlur = SIZE * 0.02;
+        ctx.shadowOffsetY = SIZE * 0.008;
+        ctx.drawImage(hero, doll.x, doll.y, doll.w, doll.w);
+        ctx.restore();
+        if (dress) {
+          var k = doll.w / 100;
+          ctx.drawImage(dress, doll.x - PAD * k, doll.y - PAD * k, (100 + PAD * 2) * k, (100 + PAD * 2) * k);
+        }
+        ctx.restore();
+        // the card's dark outline, like on the My Moku page
+        ctx.lineWidth = Math.round(SIZE * 2.5 / 460) * 2;
+        ctx.strokeStyle = '#2A1F3D';
+        roundRect(ctx, 0, 0, SIZE, SIZE, r);
+        ctx.stroke();
+        return new Promise(function (resolve, reject) {
+          c.toBlob(function (b) { b ? resolve(b) : reject(new Error('png')); }, 'image/png');
+        });
+      });
+    }
+    function fileName() {
+      var d = new Date();
+      return 'my-moku-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.png';
+    }
+    function download(url, name) {
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    function showPicture(blob) {
+      var url = URL.createObjectURL(blob);
+      var name = fileName();
+      var ov = document.createElement('div');
+      ov.className = 'me-shot';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', 'Picture of your Moku');
+      ov.innerHTML = '<div class="me-shot-card"><h3>📷 Your Moku</h3><img alt="Your Moku" src="' + url + '">' +
+        '<p>Tip: on iPhone or iPad you can also press and hold the picture.</p>' +
+        '<div class="me-shot-row"><button class="me-shot-close" type="button" data-close>Close</button>' +
+        '<button class="me-shot-save" type="button" data-save>⬇ Save PNG</button></div></div>';
+      function close() {
+        ov.remove();
+        document.removeEventListener('keydown', onKey);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        btn.focus();
+      }
+      function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+      ov.addEventListener('click', function (e) {
+        if (e.target === ov || e.target.closest('[data-close]')) { close(); return; }
+        if (!e.target.closest('[data-save]')) return;
+        var file = null;
+        try { file = new File([blob], name, { type: 'image/png' }); } catch (err) {}
+        if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(function (err) {
+            if (!err || err.name !== 'AbortError') download(url, name);
+          });
+        } else {
+          download(url, name);
+        }
+      });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(ov);
+      ov.querySelector('[data-save]').focus();
+    }
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      var label = btn.textContent;
+      btn.textContent = '📷 …';
+      makePicture().then(showPicture).catch(function () {
+        alert('Sorry, the picture could not be made. Please try again.');
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = label;
+      });
+    });
+  })();
 
   function meIsOpen() { return Boolean(mePage) && !mePage.hidden; }
 
