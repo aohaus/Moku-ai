@@ -318,6 +318,7 @@ Mokuシリーズ全体で使う軽量な共有バックエンド。§1の「外�
     - データ: `moku-moint.js` の `BOX_ITEMS`(各アイテムに `blind: 'silver' | 'gold'`)、`BLIND_BOXES`(名前と値段)、`openBox(slot, tier)`。持ち物は通常のアイテムと同じ `moku:moint:closet` の `owned`。Backgrounds タブには箱はない。
   - **Backgrounds**(2026-10-25〜): My Moku 画面の左の Moku の後ろに敷く背景カード(Closet のプレビューにも出る)。各 300 Moint。Japan / Kuala Lumpur / Singapore / Vietnam / Indonesia / Thailand / Cambodia。シンプルな色数のポップアート調(平らな空+サンバースト+網点+太い輪郭線のランドマーク)。Moku が真ん中に立つので、ランドマークは上と左右に置く。絵は `moku-moint.js` の `BACKGROUNDS`(自分の 100×100 グリッド)。`[data-moku-doll data-moku-scene]` のスロットが背景つきで描く(ハブの帯・下部ナビ・ゲームのタイトル画面は背景なし)。
   - 服の絵は `brand/mokumoku-hero.png` にぴったり重なる 100×100 グリッドの SVG(頭のてっぺん ≈ y 8、目 ≈ (35, 41.5) / (65, 41.5)、葉の蝶ネクタイ ≈ y 44〜58)。どの大きさの Moku にも同じ絵を重ねられる。新しい服は `moku-moint.js` の `ITEMS` に足す。
+  - **Moku-ristmas のアイテム**(2026-12-06〜、`XMAS_ITEMS`、§15 の第3弾): アドベントカレンダーで1日1つもらう 25 個(Hats 6 / Face 5 / Necklaces 4 / Goods 5 / Moods 2 / Backgrounds 3。`day` = 何日のとびらか)。`gift: 'xmas2026'` の印があり、値段はなく `buy()` では買えない(`gift(id)` で入る)。Blind Box の物と同じく、持っている物だけ Closet に「★ MOKU-RISTMAS」の印つきで出る。
   - Moku Bridge はタイトル画面のヒーロー画像に全部の服を、プレイ中の後ろ姿の Moku には帽子だけを描く。他のタイトルでも `MokuMoint.outfitSVG()` / `layerImage()` で同じ服を着せられる。
   - Moku Future Run(2026-10-30〜)も後ろ姿の 3D Moku に帽子だけを載せる(帽子の SVG を Canvas に描いて板ポリゴンのテクスチャにし、頭の上・少しカメラ側に置く。Moku の体の幅 = 76 マス)。それまでのベリーで買う独自の Outfits は廃止した(古いセーブの `outfit` / `unlockedOutfits` は読まないだけで残っていても害はない)。
 - 最初に導入したのは Moku Bridge。財布は `localStorage` の `moku:moint:wallet` = `{ version: 1, balance, updatedAt }`(ゲームIDを付けないシリーズ共通キー。`moku:` 接頭辞なのでクラウドセーブ・引き継ぎコードの対象)。
@@ -536,6 +537,12 @@ Moku とは直接関係がないが、家族のイベント(試合を見に行�
   - ミニゲームのパラグアイは赤いシャツ・青いパンツ(GK は緑)。おまかせの11人(`DEFAULT_XI`)は日本 = ブラジル戦のスタメンの鎌田を佐野海舟に、パラグアイ = シンガポール戦のスタメン(Gill / A.Benítez・Coronel・Alonso・Maidana / Villasanti・Galarza・Maurício・Delmás / Caballero・Morales)。
   - **結果**(v1.3.0、2026-11-17): 試合は日本 1–2 パラグアイ(`FINAL`。負けたので結果の文の絵文字は 🎉 ではなく ⚽)。本当のスタメンを `ACTUAL_XI` に入れて結果発表を始めた(日本: 鈴木彩艶・菅原・板倉・渡辺剛・鈴木淳之介・相馬・鈴木唯人・佐野航大・佐野海舟・坂元・後藤啓介 / パラグアイ: Gill・Alderete・Cáceres・Gamarra・G.Gómez・D.Gómez・Almirón・Bobadilla・Cuenca・Allan Wlk・Enciso)。ハブのカードは「Final: Japan 1–2 Paraguay」、CEO のひょっこりは結果が出たことを知らせる。
   - ハブ: パラグアイ戦のカードを先に、ブラジル戦は「Japan won 3–2! 🎉」(`EVENTS[].result`。イベントの日を過ぎたら日付の横に出す)を付けて残す。CEO のひょっこりはパラグアイ戦を知らせる(まだ開いていない人に)。
+
+- **第3弾: Moku-ristmas**(`event-moku-ristmas.html`、v1.0.1。2026-12-06 18:00 マレーシア時間に公開(hub の `opensAt` とページの `OPENS_AT`)、保護者の企画): 12/1〜12/25 のアドベントカレンダー。木の家の形の板に 25 のとびら(並びはばらばら、`LAYOUT`)。開けると Moku Closet のクリスマスのアイテム(§13 の `XMAS_ITEMS`)がもらえ、「Wear it now」ですぐ着られる。
+  - **決まり**(保護者と決定): 開けられるのは**その日のとびらだけ**。開け忘れた日は「❄ MISSED」で取れない(その年だけのアイテム)。ただし公開より前の日(`CATCH_UP_BEFORE` = 2026-12-07 より前、つまり 12/1〜12/6)は 12/25 までいつでも開けられる(黄色の「OPEN ME」)。日付は端末の日付(子どもだけなので、時計をずらすことは考えない)。Moint はなし。
+  - ハブ: `EVENTS` の先頭(`date` = 12/25 で「In n days」、12/31 まで)。公開の時刻までは**告知のカード**(`EVENTS[].tease`。押せない・「🎁 COMING TODAY · 6:00 PM」と「Opens in 2h 55m」のカウントダウン・中身は内緒の一言)を出し、時刻になったらハブを開いたままでもふつうのカードに切り替わる(CEO のひょっこりもその時に知らせる)。`tease` を書いたイベントだけ。終わったサッカーの2つは `compact: true` で高さ半分の細いカード(一言は出さない、2026-12-06、保護者の依頼)。今日のとびらをまだ開けていなければ(`fresh()`)、カードの一言を「🎁 Today's door is waiting!」にし、Sir CEO Moku のひょっこりも毎回それを知らせる(一度ページを開いた人にも。`freshPeek`)。
+  - セーブ: `moku:event-moku-ristmas:progress` = `{ version: 1, gameId, opened: { 日: 開けた時刻 }, updatedAt }`。開けた日のアイテムは Closet の `owned` に入る。クラウドセーブで2台が食いちがっても、ページを開いた時に開けた日の分を Closet に入れ直す。
+  - 確かめ方: ファイルを直接開いた時・localhost・プレビュー(`*.pages.dev`)では `?now=2026-12-14` でその日として見られる。
 
 ## 16. オフラインモード(2026-11-21〜。2026-11-26 から ON / OFF のスイッチ)
 
