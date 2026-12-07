@@ -2402,8 +2402,8 @@ html.me-open #ceoPeek { display: none; }
     var p = readJSON('moku:moku-night-jungle:progress'), f = p && p.found;
     return f && typeof f === 'object' ? Math.min(MNJ_TOTAL, Object.keys(f).filter(function (k) { return f[k] > 0; }).length) : 0;
   }
-  // Moku Badminton: 勝った大会の数(moku-badminton.html の STAGES = 4 大会。beaten は相手ペアのキー → 勝った回数)
-  var MBD_CUPS = 4;
+  // Moku Badminton: 勝った大会の数(moku-badminton.html の STAGES = 24 大会(2026-12-07 に 4 → 24)。beaten は大会のキー → 勝った回数)
+  var MBD_CUPS = 24;
   function mbdCups() {
     var p = readJSON('moku:moku-badminton:progress'), b = p && p.beaten;
     return b && typeof b === 'object' ? Math.min(MBD_CUPS, Object.keys(b).filter(function (k) { return b[k] > 0; }).length) : 0;
@@ -3190,7 +3190,7 @@ html.me-open #ceoPeek { display: none; }
       name: 'Moku Badminton',
       card: 'mbd',
       gameId: 'moku-badminton',
-      // 完了 = 4 つの大会(Moku Malaysia / Singapore / Thailand / Indonesia Masters)に全部勝った
+      // 完了 = 24 の大会(東南アジアの 4 つ+ BWF の大会がある地域の 20)に全部勝った
       isCompleted: function () {
         if (isExplicitlyMarked('completed', 'mbd')) return true;
         return mbdCups() >= MBD_CUPS;
@@ -3207,7 +3207,7 @@ html.me-open #ceoPeek { display: none; }
       badge: function () {
         var p = readJSON('moku:moku-badminton:progress');
         if (!p || !this.isPlayed()) return null;
-        var line = '🏆 ' + mbdCups() + ' / ' + MBD_CUPS + ' Masters';
+        var line = '🏆 ' + mbdCups() + ' / ' + MBD_CUPS + ' cups';
         return p.bestRally ? line + ' · Longest rally ' + p.bestRally : line;
       }
     },
@@ -3482,7 +3482,7 @@ html.me-open #ceoPeek { display: none; }
     mbd: { name: 'Moku Badminton', gameId: 'moku-badminton', genre: 'Doubles Badminton', cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
            tease: { flag: '🏸', title: 'Moku Badminton', tag: 'YOU and Moku team up for doubles! Win the Moku Masters across Southeast Asia.' },
            tag: 'YOU and Moku vs the rivals — doubles!',
-           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: Malaysia, Singapore, Thailand and Indonesia Masters. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
+           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: 24 cups from Southeast Asia to East Asia, Australia, America and Europe, all the way to the World Tour Finals. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
     ceo: { name: 'Sir CEO Moku', gameId: 'ceo-moku', genre: 'Chat & Quiz', cta: 'Visit', hi: '#D9925A', lo: '#6A3A1C', newUntil: '2026-12-08',
            tag: 'Meet the boss of Moku games!',
            desc: 'Visit Sir CEO Moku in his office. He picks a game for you every day, gives surprise quizzes, and listens to your game ideas. He is a little silly… and a little greedy.',

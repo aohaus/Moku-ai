@@ -74,6 +74,18 @@
     Try it(その場面をもう一度打つ練習)は保留(2026-11-27、保護者)。
   - v0.8.5: NET を HAIRPIN(ネットのすぐ向こうにふわっと。内部の種類は 'net' のまま)と PUSH(ネット前から速く低く相手の横へ
     押し込む。高さ 0.9m 以上の球だけ)に分けた(保護者の依頼)。ボタンは 5 つ。キーは L / O。
+  - v0.11.0(2026-12-07、保護者の依頼):
+    ①操作のボタンを Badminton App 側の版(SmashTour v0.16)に合わせた。右下に十字(上 SMASH・左 DROP・下 NET・右 CLEAR。
+      キーボードは今までどおり I・J・K・L)、ボタンは一回り大きく外枠の線なし。サーブは右の端に縦に(上 LONG・下 SHORT)、
+      コートにかからない高さに、ほかのボタンと同じ透け具合で。NET の短押しはいつも PUSH(高さ 0.85m 以上の球。前は 1.1m 以上)で、
+      白帯すれすれを越えて相手コートの手前半分に鋭く刺さる(Late の時は前のまま)。
+    ②東南アジアの 4 大会のあとに、BWF の大会がある地域の 20 大会を足して全部で 24(STAGES)。地域ごとのレッグ(LEGS):
+      🌴 Southeast Asia(1〜4)→ 🏯 East Asia(Taipei・Macau・Hong Kong・Korea・Japan)→ 🌊 Across the Pacific(Australia・Canada・US)
+      → 🏰 Europe(Spain・France・Swiss・German・Denmark・Arctic・All England)→ 🏆 Road to the Finals(India・Lucknow・China Masters・
+      China Open・World Tour Finals)。地図はレッグごと(左上に名前、◀ ▶ でほかの地域)。次のレッグへは地図のはしから飛んでくる。
+      強さと速さは大会の番号ではなく STAGES の lv(0〜5)で決める(速さは lv 4 で頭打ち、相手が攻める割合は 80% まで)。
+      勝った記録(beaten)のキーは STAGES[].key(最初の4つは前の版と同じ相手ペアのキーなので、前のセーブがそのまま読める)。
+      窓の外の目じるしも 20 の街ぶん描いた(cityLandmarks())。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -299,29 +311,31 @@ body.playing #hud { display:block; }
   width:40px; height:40px; border-radius:12px; border:3px solid var(--ink); background:var(--paper); font-size:15px; font-weight:800; color:var(--ink); }
 body.playing #pauseBtn { display:block; }
 
-/* ── ショットのボタン(右の列) ── */
-#shots, #serves { position:fixed; right:calc(10px + var(--sar)); top:50%; transform:translateY(-50%); z-index:320;
-  display:none; flex-direction:column; gap:16px; } /* ボタンは前より約3割大きく、間も広く(2026-11-27) */
-body.playing #shots { display:flex; }
+/* ── ショットのボタン(右下の十字) ── */
+/* v0.11.0(2026-12-07、Badminton App 側の SmashTour v0.16 に合わせた。保護者の依頼): 縦一列をやめて、右下に十字(I・J・K・L と同じ形)。
+   上 SMASH・左 DROP・下 NET・右 CLEAR。ボタンは一回り大きく、外枠の線はなし。場所は layoutPad() が決める */
+#shots, #serves { display:none; }
+body.playing #shots { display:block; }
 body.playing.serving #shots { display:none; }
-body.playing.serving.you-serve #serves { display:flex; }
-.shot { position:relative; width:88px; height:80px; border-radius:16px; border:3px solid var(--ink); background:rgba(255,246,230,.92);
+body.playing.serving.you-serve #serves { display:block; }
+#shots .shot, #serves .shot { position:fixed; z-index:320; }
+.shot { position:relative; width:104px; height:94px; border-radius:16px; border:none; background:rgba(255,246,230,.92);
   color:var(--ink); font-size:11px; font-weight:800; letter-spacing:.03em; display:flex; flex-direction:column; align-items:center;
-  justify-content:center; gap:1px; box-shadow:0 3px 0 rgba(74,46,26,.45); transition:transform .08s, background .12s, opacity .12s;
+  justify-content:center; gap:1px; box-shadow:0 2px 6px rgba(0,0,0,.3); transition:transform .08s, background .12s, opacity .12s;
   touch-action:manipulation; }
-.shot svg { width:52px; height:34px; }
+.shot svg { width:58px; height:38px; }
 .shot .key { position:absolute; top:2px; right:5px; font-size:9px; opacity:.45; display:none; }
 @media (hover:hover) and (pointer:fine) { .shot .key { display:block; } }
 .shot.dim { opacity:.32; }
 .shot.soon { border-color:#E0A21B; animation:soon .5s ease-in-out infinite alternate; }
-@keyframes soon { from { box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 0 0 rgba(255,205,70,.0); } to { box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 0 5px rgba(255,205,70,.55); } }
+@keyframes soon { from { box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 0 rgba(255,205,70,.0); } to { box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 5px rgba(255,205,70,.55); } }
 .shot.ready { background:linear-gradient(#FFE58A,#FFC23D); transform:scale(1.07); animation:none;
-  box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 14px 4px rgba(255,215,90,.9); }
+  box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 14px 4px rgba(255,215,90,.9); }
 .shot.charging { background:linear-gradient(#FFB070,#FF7A3D); color:#fff; transform:scale(1.1); }
-.shot.charging.full { box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 16px 6px rgba(255,140,60,.9); }
+.shot.charging.full { box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 16px 6px rgba(255,140,60,.9); }
 .shot .hold { font-size:8.5px; font-weight:800; opacity:.6; letter-spacing:0; }
 .shot:active, .shot.hit { transform:scale(.94) translateY(2px); }
-.serve { width:124px; height:90px; font-size:15px; }
+.serve { width:136px; height:100px; font-size:16px; }
 #hint { position:fixed; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); z-index:310;
   background:rgba(255,246,230,.92); border:2px solid var(--ink); border-radius:999px; padding:4px 14px; font-size:12.5px; font-weight:800;
   display:none; white-space:nowrap; }
@@ -334,12 +348,15 @@ body.playing.serving.you-serve #serves { display:flex; }
 @keyframes pop { from { transform:scale(.5); opacity:0; } to { transform:scale(1); opacity:1; } }
 
 @media (min-height:600px) {
-  .shot { width:106px; height:96px; font-size:14px; } .shot svg { width:60px; height:38px; }
-  .serve { width:140px; height:104px; font-size:16px; } #shots, #serves { gap:20px; }
+  .shot { width:124px; height:112px; font-size:15px; } .shot svg { width:68px; height:44px; }
+  .serve { width:152px; height:114px; font-size:17px; }
   #board { font-size:15px; } #board .num { font-size:26px; }
 }
-@media (max-height:440px) { #shots { gap:12px; } #shots .shot { width:84px; height:70px; font-size:12px; } #shots .shot svg { height:28px; } }
-@media (max-height:360px) { #shots .shot { width:76px; height:19vh; font-size:11px; } #shots .shot svg { height:7vh; } #shots { gap:4vh; } }
+@media (max-height:440px) { #shots .shot { width:98px; height:84px; font-size:13px; } #shots .shot svg { height:32px; } }
+@media (max-height:440px) { #serves .serve { width:120px; height:88px; font-size:15px; } }
+#serves .serve { opacity:.32; } /* サーブのボタンもほかのボタンと同じ透け具合 */
+#serves .serve:active, #serves .serve.hit { opacity:.6; }
+@media (max-height:360px) { #shots .shot { width:86px; height:22vh; font-size:12px; } #shots .shot svg { height:8vh; } }
 
 /* 横向き専用(SPEC.md §4): 縦持ちのスマホ・タブレットでは回転をお願いする */
 #rotate-hint { display:none; position:fixed; inset:0; z-index:2000; background:#F3D9A8; color:var(--ink);
@@ -355,7 +372,7 @@ body.playing.serving.you-serve #serves { display:flex; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.10.11 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v0.11.0 · Updated Dec 7, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -387,7 +404,7 @@ body.playing.serving.you-serve #serves { display:flex; }
 <div class="overlay show" id="title"><div class="tour">
   <!-- ホーム画面 = Moku World Tour(2026-11-27): 東南アジアの絵本の地図に大会をめぐる道すじ。勝った所にトロフィー、次の所に YOU & MOKU -->
   <div class="card tourMap">
-    <div class="tourHead"><div><div class="logo">Moku <span>Badminton</span></div><div class="sub">🌏 Moku World Tour · <b id="tourCount">0 / 4</b> 🏆</div></div>
+    <div class="tourHead"><div><div class="logo">Moku <span>Badminton</span></div><div class="sub">🌏 Moku World Tour · <b id="tourCount">0 / 24</b> 🏆</div></div>
       <a id="hub-link" href="hub.html">🏠 Home</a></div>
     <svg id="tourSvg" viewBox="0 0 980 630" preserveAspectRatio="xMidYMid meet" aria-label="Tour map"></svg>
   </div>
@@ -471,21 +488,48 @@ body.playing.serving.you-serve #serves { display:flex; }
   // fast = ⚡ の印(いちばん速い最後の大会)
   var STAGES = [
     // speed / react / q / fault / smashMul / leave は Match 1 の値だけを使う(setRivals())。2〜4 の値は前の版のなごり
-    { cup: 'Moku Malaysia Masters', city: 'kl', pair: ['kon', 'ponta'],  speed: 3.4, react: 0.34, q: [0.18, 0.52, 0.30], fault: 0.16, smashMul: 0.78, leave: 0.15 },
-    { cup: 'Moku Singapore Masters', city: 'sg', pair: ['chef', 'ninja'], speed: 3.9, react: 0.28, q: [0.26, 0.54, 0.20], fault: 0.14, smashMul: 0.86, leave: 0.4 },
-    { cup: 'Moku Thailand Masters', city: 'bkk', pair: ['moyo', 'nox'],   speed: 4.4, react: 0.22, q: [0.36, 0.52, 0.12], fault: 0.11, smashMul: 0.95, leave: 0.6 },
-    { cup: 'Moku Indonesia Masters', city: 'jkt', pair: ['goro', 'koro'],  speed: 5.0, react: 0.15, q: [0.50, 0.44, 0.06], fault: 0.09, smashMul: 1.05, leave: 0.85, boss: true, fast: true }
+    // lv = 強さの段階(setRivals() と gameSpeed())。key = progress.beaten のキー(最初の4つは前の版と同じ相手ペアのキー)
+    { cup: 'Moku Malaysia Masters', city: 'kl', pair: ['kon', 'ponta'], lv: 0, speed: 3.4, react: 0.34, q: [0.18, 0.52, 0.30], fault: 0.16, smashMul: 0.78, leave: 0.15 },
+    { cup: 'Moku Singapore Masters', city: 'sg', pair: ['chef', 'ninja'], lv: 1, speed: 3.9, react: 0.28, q: [0.26, 0.54, 0.20], fault: 0.14, smashMul: 0.86, leave: 0.4 },
+    { cup: 'Moku Thailand Masters', city: 'bkk', pair: ['moyo', 'nox'], lv: 2, speed: 4.4, react: 0.22, q: [0.36, 0.52, 0.12], fault: 0.11, smashMul: 0.95, leave: 0.6 },
+    { cup: 'Moku Indonesia Masters', city: 'jkt', pair: ['goro', 'koro'], lv: 3, speed: 5.0, react: 0.15, q: [0.50, 0.44, 0.06], fault: 0.09, smashMul: 1.05, leave: 0.85, boss: true, fast: true },
+    // v0.11.0(2026-12-07、保護者の依頼): 東南アジアのあとに、BWF の大会がある地域の大会を 20 足した(全部で 24)。
+    // 大会の名前は本物の BWF World Tour の大会と街から(会場の街は年によって変わることがある)。地域ごとに「レッグ」(LEGS)にまとめ、
+    // 各レッグの最後(boss)は ⚡。強さ(lv)はレッグの始めで少し下がり、レッグの中で上がる。相手のペアは 8 人の組み合わせを変えて、
+    // 最後の World Tour Finals だけ Indonesia Masters と同じ Goro & Koro(チャンピオンがもう一度)
+    { cup: 'Moku Taipei Open', city: 'tpe', pair: ['kon', 'chef'], lv: 2 },
+    { cup: 'Moku Macau Open', city: 'mfm', pair: ['ponta', 'moyo'], lv: 2.5 },
+    { cup: 'Moku Hong Kong Open', city: 'hkg', pair: ['ninja', 'kon'], lv: 3 },
+    { cup: 'Moku Korea Open', city: 'sel', pair: ['nox', 'ponta'], lv: 3.5 },
+    { cup: 'Moku Japan Open', city: 'tyo', pair: ['goro', 'ninja'], lv: 4, boss: true, fast: true },
+    { cup: 'Moku Australian Open', city: 'syd', pair: ['chef', 'moyo'], lv: 3 },
+    { cup: 'Moku Canada Open', city: 'yyc', pair: ['koro', 'kon'], lv: 3.5 },
+    { cup: 'Moku US Open', city: 'cbf', pair: ['nox', 'goro'], lv: 4, boss: true, fast: true },
+    { cup: 'Moku Spain Masters', city: 'mad', pair: ['ponta', 'chef'], lv: 3 },
+    { cup: 'Moku French Open', city: 'par', pair: ['ninja', 'nox'], lv: 3.5 },
+    { cup: 'Moku Swiss Open', city: 'bsl', pair: ['moyo', 'koro'], lv: 3.5 },
+    { cup: 'Moku German Open', city: 'mhm', pair: ['kon', 'nox'], lv: 4 },
+    { cup: 'Moku Denmark Open', city: 'ode', pair: ['chef', 'goro'], lv: 4 },
+    { cup: 'Moku Arctic Open', city: 'van', pair: ['ninja', 'koro'], lv: 4.5 },
+    { cup: 'Moku All England Open', city: 'bhx', pair: ['goro', 'moyo'], lv: 4.5, boss: true, fast: true },
+    { cup: 'Moku India Open', city: 'del', pair: ['ponta', 'ninja'], lv: 4 },
+    { cup: 'Moku Lucknow Masters', city: 'lko', pair: ['moyo', 'kon'], lv: 4.5 },
+    { cup: 'Moku China Masters', city: 'szx', pair: ['koro', 'chef'], lv: 4.5 },
+    { cup: 'Moku China Open', city: 'czx', pair: ['nox', 'koro'], lv: 5 },
+    { cup: 'Moku World Tour Finals', city: 'hgh', pair: ['goro', 'koro'], lv: 5, boss: true, fast: true }
   ];
+  STAGES.forEach(function (d, i) { d.key = i < 4 ? d.pair.join('-') : d.city; });
   function pairName(i) { return RIVALS[STAGES[i].pair[0]].name + ' & ' + RIVALS[STAGES[i].pair[1]].name; }
   // ゲームの速さ(2026-11-27 に変更、保護者の依頼): 最初から前の Slow(0.72)より約3割速く、大会が進むごとに約1割ずつ速く。
   // Match 1 0.94 → 2 1.03 → 3 1.13 → 4 1.25(シャトルも選手も同じ倍率なので、届く・届かないの計算は変わらない)
-  var SPEED_BASE = 0.72 * 1.3, SPEED_STEP = 1.1;
-  function gameSpeed() { return SPEED_BASE * Math.pow(SPEED_STEP, settings.stage); }
+  // v0.11.0: 大会が 24 になったので、大会の番号ではなく強さの段階(lv)で決め、lv 4(約 1.37)で頭打ち
+  var SPEED_BASE = 0.72 * 1.3, SPEED_STEP = 1.1, SPEED_LV_MAX = 4;
+  function gameSpeed() { return SPEED_BASE * Math.pow(SPEED_STEP, Math.min(STAGES[settings.stage].lv, SPEED_LV_MAX)); }
   var settings = { stage: 0 };
   try { var st = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); if (st) { if (STAGES[st.stage]) settings.stage = st.stage; } } catch (e) {}
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
 
-  // unlocked = 開いている相手の数(1〜4)、beaten = 相手ごとの勝った回数
+  // unlocked = 開いている大会の数(1〜24)、beaten = 大会ごとの勝った回数(キーは STAGES[].key)
   var progress = { version: 1, gameId: 'moku-badminton', played: 0, wins: 0, losses: 0, pointsWon: 0, bestRally: 0, unlocked: 1, beaten: {},
     // スタッツ(2026-11-27、保護者と子どもが選んだ: 最長ラリー・スマッシュの速さ・PERFECT の連続・YOU と Moku の決めた点・Shutout・Comeback)
     topSmash: 0, bestPerfectStreak: 0, youWinners: 0, mokuWinners: 0, badges: {}, updatedAt: null };
@@ -637,10 +681,11 @@ body.playing.serving.you-serve #serves { display:flex; }
       // 相手の強さ(2026-11-27、保護者と決定): 大会ごとに大きく変えない。足の速さ・反応・スマッシュは Match 1 のまま。
       // 変えるのは2つだけ: ①相手のミス(Late・ミスショット・アウトの球に手を出す)が大会ごとに1割ずつ減る(× 0.9)
       // ②こちらの判断ミス(打ちごろの球を渡した時)を見のがさず攻める割合が1割ずつ増える(30% → 40% → 50% → 60%)
-      var lv = settings.stage, B = STAGES[0], m = Math.pow(0.9, lv);
+      // v0.11.0: 大会の番号ではなく強さの段階(d.lv、0〜5)。攻める割合は 80% まで
+      var lv = d.lv, B = STAGES[0], m = Math.pow(0.9, lv);
       var late = B.q[2] * m, perf = B.q[0], good = 1 - perf - late;
       ch.ai = { speed: B.speed + r.spd, react: B.react + (i ? 0.04 : 0), q: [perf, good, late], fault: B.fault * m,
-        smashMul: B.smashMul * r.sm, leave: 1 - (1 - 0.5) * m, punish: PUNISH_BASE + PUNISH_STEP * lv };
+        smashMul: B.smashMul * r.sm, leave: 1 - (1 - 0.5) * m, punish: Math.min(0.8, PUNISH_BASE + PUNISH_STEP * lv) };
     });
     YOU.ai = demo ? MOKU_AI : null;
     document.getElementById('team1').textContent = pairName(settings.stage);
@@ -737,8 +782,26 @@ body.playing.serving.you-serve #serves { display:flex; }
         if (ang < 60 * D2R) ang += 6 * D2R; else dx += 0.35;
         v = solveSpeed(from, r * dx, tz, ang);
       }
+    } else if (type === 'push' && q !== 'late') {
+      // v0.11.0(2026-12-07、SmashTour v0.16.0 に合わせた): ネットの白帯すれすれを越えて、速い球で、相手コートの真ん中より手前に
+      // 鋭く床に刺さる。速さ(Perfect 22 / Good 19)から始めて、その速さでネットを越えられる一番低い角度(=いちばん鋭い弾道)を
+      // 下向き 45° からさがす。落ちる所が深すぎる(Perfect 3.0m / Good 3.4m より奥)時は、少しずつ遅くする(遅いほど手前で落ちる)
+      var top = q === 'perfect' ? 22 : 19, deep = q === 'perfect' ? 3.0 : 3.4 + rnd(-0.15, 0.15), sharpOk = false;
+      tz = sign(tz || 1) * 1.6;
+      // ネットのすぐ前の白帯より低い球は速く打てないので、ゆっくり(6 まで)押し込む。それでも越えられない時はヘアピンの弾道
+      var cleared = null;
+      for (var sp3 = top; sp3 >= 6 && !sharpOk; sp3 -= 1.5) {
+        for (var pa = -45; pa <= 40; pa += 1.5) {
+          v = velFor(from, r * 3, tz, pa * D2R, sp3);
+          if (netHeight(from, v) >= NET_H + 0.06) { sharpOk = range(from, v) <= deep + Math.abs(from[0]) + 0.1; if (range(from, v) < HL + Math.abs(from[0]) - 0.3) cleared = v; break; }
+        }
+      }
+      if (!sharpOk) {
+        if (cleared) v = cleared;
+        else { ang = 50 * D2R; dx = 1.2; v = solveSpeed(from, r * dx, tz, ang); for (var ph = 0; ph < 14 && netHeight(from, v) < NET_H + 0.12; ph++) { if (ang < 60 * D2R) ang += 6 * D2R; else dx += 0.35; v = solveSpeed(from, r * dx, tz, ang); } }
+      }
     } else if (type === 'push') {
-      // プッシュ(2026-11-27 に変更): 奥ではなく、相手コートの真ん中より手前(ネットから 2〜3m)へ、速く下向きに刺す。
+      // プッシュ(2026-11-27 に変更。v0.11.0 からは Late の時だけこちら): 奥ではなく、相手コートの真ん中より手前(ネットから 2〜3m)へ、速く下向きに刺す。
       // ネットを越えられる一番低い角度で、決まった速さで打つ。Late は遅く、少し奥にふわっと浮く(返されやすい)
       var pspd = q === 'perfect' ? 19 : q === 'good' ? 16 : 10;
       dx = q === 'perfect' ? 2.2 : q === 'good' ? 2.6 + rnd(-0.2, 0.2) : 3.6;
@@ -774,7 +837,7 @@ body.playing.serving.you-serve #serves { display:flex; }
   function canSmash(y) { return y >= 1.85; }
   function canNet(ch) { return Math.abs(ch.x) < 2.9; }
   function canNetAt(x) { return Math.abs(x) < 2.9; }
-  function canPush(ch, y) { return Math.abs(ch.x) < 3.2 && y >= 1.1; } // プッシュはネット前で、ある程度の高さの球だけ
+  function canPush(ch, y) { return Math.abs(ch.x) < 3.2 && y >= 0.85; } // プッシュはネット前で、ある程度の高さの球だけ(v0.11.0 で 1.1m → 0.85m。短押しがプッシュになりやすく)
   function doHit(ch, type, q, fault) {
     var y = shuttle.p[1];
     shuttle.v = makeShot(ch, type, q, fault);
@@ -1244,7 +1307,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     if (w === 0 && ms.maxBehind >= 5) badges.push(['comeback', '🔥 COMEBACK!', 'Won from ' + ms.maxBehind + ' points behind']);
     badges.forEach(function (b) { progress.badges[b[0]] = (progress.badges[b[0]] || 0) + 1; });
     if (w === 0) {
-      var key = STAGES[st].pair.join('-'); progress.beaten[key] = (progress.beaten[key] || 0) + 1;
+      var key = STAGES[st].key; progress.beaten[key] = (progress.beaten[key] || 0) + 1;
       if (st + 1 < STAGES.length && progress.unlocked < st + 2) { progress.unlocked = st + 2; opened = true; pendingFly = { from: st, to: st + 1 }; }
     }
     saveProgress();
@@ -1310,13 +1373,37 @@ body.playing.serving.you-serve #serves { display:flex; }
     W = window.innerWidth; H = window.innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     readSafe();
-    var left = safe.l + 8, right = W - safe.r - (H >= 600 ? 128 : H > 440 ? 108 : 100); // 大きくしたボタンの分をあける
+    var left = safe.l + 8, right = W - safe.r - (H >= 600 ? 146 : H > 440 ? 122 : 112); // 大きくしたボタンの分をあける(v0.11.0 で一回り大きく)
     var spanX = 2 * (HL + 0.9) + 2 * SHEAR * HW;
     S = (right - left) / spanX;
     var vis = H - safe.b - 22 - (safe.t + 56);
     S = Math.min(S, vis / (2 * HW * TILT + 3.6));
     OX = (left + right) / 2; GY = H - safe.b - 20 - HW * TILT * S;
-    buildBg();
+    buildBg(); layoutPad();
+  }
+  // v0.11.0(2026-12-07、SmashTour v0.16.1〜0.16.4 に合わせた): ショットのボタンを右下に十字に。並びは HTML のボタンの順
+  // (SMASH・CLEAR・DROP・NET)→ 上 SMASH・右 CLEAR・左 DROP・下 NET。サーブは右の端に縦に2つ(上 LONG・下 SHORT)、
+  // コートにかからない高さ(コートの奥の線より上)。上と下のボタンは左右のボタンと重ならないよう、ボタン1つ分(+すき間)上下にずらす
+  function layoutPad() {
+    [['shots', ['top', 'right', 'left', 'bottom']], ['serves', ['bottom', 'top']]].forEach(function (g) {
+      var bs = document.querySelectorAll('#' + g[0] + ' .shot');
+      if (!bs.length) return;
+      var cs = getComputedStyle(bs[0]), bw = parseFloat(cs.width), bh = parseFloat(cs.height), m = 8, gap = 8;
+      var dh = bw * 0.62, dv = bh + gap / 2;
+      dv = Math.min(dv, (H - safe.t - safe.b - 70 - 3 * bh) / 2 + bh); // 低い画面では上のボタンがスコア表にかからない所まで
+      var cx = m + dh + bw / 2, cy = m + dv + bh / 2;
+      if (g[0] === 'serves') {
+        dh = 0; dv = (bh + gap) / 2; cx = m + bw / 2;
+        var backTop = P(HL, 0.4, -HW - 0.6)[1]; // コートの向こうの奥の線の少し上(下のボタンがコートにかからない)
+        cy = H - backTop + 6 + dv + bh / 2;
+        cy = Math.min(cy, H - safe.t - safe.b - 12 - dv - bh / 2);
+      }
+      for (var i = 0; i < bs.length; i++) {
+        var pos = g[1][i], x = cx + (pos === 'left' ? dh : pos === 'right' ? -dh : 0), y = cy + (pos === 'top' ? dv : pos === 'bottom' ? -dv : 0);
+        bs[i].style.right = 'calc(' + Math.round(x - bw / 2) + 'px + var(--sar))';
+        bs[i].style.bottom = 'calc(' + Math.round(y - bh / 2) + 'px + var(--sab))';
+      }
+    });
   }
   function poly(g, pts, fill, stroke, lw) {
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath();
@@ -1458,11 +1545,113 @@ body.playing.serving.you-serve #serves { display:flex; }
       var tier = function (x0, h0, w0) { var pts = [], n = 5; for (var t = 0; t <= n; t++) { var yy = base - h0 * t / n, ww2 = w0 * (1 - t / n * 0.85); pts.push([x0 - ww2, yy]); if (t < n) pts.push([x0 - ww2 * 0.88, yy - h0 / n * 0.4]); } var r = pts.slice().reverse().map(function (q) { return [2 * x0 - q[0], q[1]]; }); shape(pts.concat([[x0, base - h0 - 10 * s]]).concat(r)); };
       tier(c1, 52 * s, 13 * s); tier(c1 - 24 * s, 30 * s, 8 * s); tier(c1 + 24 * s, 30 * s, 8 * s);
       shape([[c2 - 16 * s, base], [c2 - 16 * s, base - 14 * s], [c2, base - 24 * s], [c2 + 16 * s, base - 14 * s], [c2 + 16 * s, base]]);
-    } else { // ジャカルタのモナス(独立記念塔)
+    } else if (city === 'jkt') { // ジャカルタのモナス(独立記念塔)
       shape([[c1 - 22 * s, base], [c1 - 22 * s, base - 8 * s], [c1 + 22 * s, base - 8 * s], [c1 + 22 * s, base]]);
       shape([[c1 - 5 * s, base - 8 * s], [c1 - 2.5 * s, base - 58 * s], [c1 + 2.5 * s, base - 58 * s], [c1 + 5 * s, base - 8 * s]]);
       g.fillStyle = '#F2C14E'; g.beginPath(); g.moveTo(c1 - 3 * s, base - 59 * s); g.quadraticCurveTo(c1 - 4 * s, base - 66 * s, c1, base - 72 * s); g.quadraticCurveTo(c1 + 4 * s, base - 66 * s, c1 + 3 * s, base - 59 * s); g.closePath(); g.fill(); g.strokeStyle = ink; g.stroke();
       box(c2 - 10 * s, base - 40 * s, 20 * s, 40 * s);
+    }
+    else cityLandmarks(g, city, c1, c2, s, base, shape, box, col, ink);
+  }
+  // v0.11.0: 20 の街の目じるし(窓の外にのぞく影絵。KL などと同じ色・線)。c1 = 左から2つ目の窓のあたり、c2 = 3つ目
+  function cityLandmarks(g, city, c1, c2, s, base, shape, box, col, ink) {
+    function circ(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); }
+    function dome(x, y, r) { g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); }
+    function onion(x, y, r) { shape([[x - r, y], [x - r * 1.05, y - r * 0.7], [x - r * 0.5, y - r * 1.5], [x, y - r * 2.1], [x + r * 0.5, y - r * 1.5], [x + r * 1.05, y - r * 0.7], [x + r, y]]); }
+    function spire(x, y0, w, h) { shape([[x - w, y0], [x, y0 - h], [x + w, y0]]); }
+    function arch(x, y, w, h) { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w, y - h + w); g.arc(x, y - h + w, w, Math.PI, 0); g.lineTo(x + w, y); g.stroke(); }
+    function roof(x, y, w, h) { shape([[x - w, y], [x - w * 0.8, y - h * 0.4], [x - w * 0.55, y - h], [x + w * 0.55, y - h], [x + w * 0.8, y - h * 0.4], [x + w, y]]); } // 反った屋根
+    function pagoda(x, n, w0, th, sh) { var y = base; for (var t = 0; t < n; t++) { var w = w0 * (1 - t / n * 0.55); box(x - w * 0.62, y - th * 0.6, w * 1.24, th * 0.6); roof(x, y - th * 0.6, w, th * 0.4); y -= th; } spire(x, y, 1.2 * sh, 10 * sh); }
+    function mast(x, y0, h) { shape([[x - 0.6 * s, y0], [x, y0 - h], [x + 0.6 * s, y0]]); }
+    if (city === 'tpe') { // 台北 101 と低いビル
+      box(c1 - 8 * s, base - 12 * s, 16 * s, 12 * s);
+      for (var k = 0; k < 8; k++) { var y0 = base - 12 * s - k * 6.5 * s; shape([[c1 - 4.6 * s, y0], [c1 - 6.4 * s, y0 - 6.5 * s], [c1 + 6.4 * s, y0 - 6.5 * s], [c1 + 4.6 * s, y0]]); }
+      box(c1 - 3 * s, base - 70 * s, 6 * s, 6 * s); mast(c1, base - 70 * s, 12 * s);
+      box(c2 - 9 * s, base - 30 * s, 18 * s, 30 * s);
+    } else if (city === 'mfm') { // 聖ポール天主堂跡(正面の壁)とマカオタワー
+      box(c1 - 16 * s, base - 30 * s, 32 * s, 30 * s); box(c1 - 11 * s, base - 42 * s, 22 * s, 12 * s); spire(c1, base - 42 * s, 9 * s, 9 * s);
+      arch(c1, base, 3.5 * s, 14 * s); arch(c1 - 10 * s, base, 2.5 * s, 10 * s); arch(c1 + 10 * s, base, 2.5 * s, 10 * s);
+      shape([[c2 - 2.4 * s, base], [c2 - 1.6 * s, base - 52 * s], [c2 + 1.6 * s, base - 52 * s], [c2 + 2.4 * s, base]]);
+      g.beginPath(); g.ellipse(c2, base - 54 * s, 8 * s, 4 * s, 0, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke(); mast(c2, base - 57 * s, 16 * s);
+    } else if (city === 'hkg') { // 中国銀行タワー(ななめの屋根)と高いビル
+      shape([[c1 - 8 * s, base], [c1 - 8 * s, base - 50 * s], [c1 + 8 * s, base - 66 * s], [c1 + 8 * s, base]]);
+      g.strokeStyle = ink; g.beginPath(); g.moveTo(c1 - 8 * s, base - 20 * s); g.lineTo(c1 + 8 * s, base - 36 * s); g.moveTo(c1 + 8 * s, base - 20 * s); g.lineTo(c1 - 8 * s, base - 36 * s); g.stroke();
+      mast(c1 + 5 * s, base - 63 * s, 10 * s);
+      box(c1 - 26 * s, base - 38 * s, 12 * s, 38 * s); box(c1 + 14 * s, base - 44 * s, 11 * s, 44 * s);
+      box(c2 - 6 * s, base - 54 * s, 12 * s, 54 * s); box(c2 - 4 * s, base - 60 * s, 8 * s, 6 * s);
+    } else if (city === 'sel') { // 景福宮の屋根と N ソウルタワー(山の上)
+      box(c1 - 18 * s, base - 12 * s, 36 * s, 12 * s); roof(c1, base - 12 * s, 24 * s, 9 * s); box(c1 - 12 * s, base - 26 * s, 24 * s, 5 * s); roof(c1, base - 26 * s, 16 * s, 7 * s);
+      g.beginPath(); g.ellipse(c2, base, 30 * s, 16 * s, 0, Math.PI, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke();
+      shape([[c2 - 1.8 * s, base - 15 * s], [c2 - 1.3 * s, base - 46 * s], [c2 + 1.3 * s, base - 46 * s], [c2 + 1.8 * s, base - 15 * s]]);
+      box(c2 - 5 * s, base - 52 * s, 10 * s, 6 * s); mast(c2, base - 52 * s, 14 * s);
+    } else if (city === 'tyo') { // 東京タワーとスカイツリー
+      shape([[c1 - 13 * s, base], [c1 - 2 * s, base - 46 * s], [c1 - 1 * s, base - 66 * s], [c1 + 1 * s, base - 66 * s], [c1 + 2 * s, base - 46 * s], [c1 + 13 * s, base]]);
+      box(c1 - 6 * s, base - 26 * s, 12 * s, 4 * s); box(c1 - 3.5 * s, base - 47 * s, 7 * s, 3 * s); mast(c1, base - 66 * s, 8 * s);
+      shape([[c2 - 4 * s, base], [c2 - 1.6 * s, base - 60 * s], [c2 + 1.6 * s, base - 60 * s], [c2 + 4 * s, base]]);
+      box(c2 - 3.2 * s, base - 50 * s, 6.4 * s, 3 * s); box(c2 - 2.6 * s, base - 62 * s, 5.2 * s, 2.5 * s); mast(c2, base - 62 * s, 14 * s);
+    } else if (city === 'syd') { // オペラハウスとハーバーブリッジ
+      box(c1 - 22 * s, base - 5 * s, 44 * s, 5 * s);
+      [[-16, 18, 1], [-6, 24, 1], [4, 22, 1], [13, 16, 1]].forEach(function (q) { var x0 = c1 + q[0] * s; shape([[x0 - 6 * s, base - 5 * s], [x0 + 4 * s, base - (5 + q[1]) * s], [x0 + 6 * s, base - 5 * s]]); });
+      g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.moveTo(c2 - 30 * s, base - 4 * s); g.quadraticCurveTo(c2, base - 44 * s, c2 + 30 * s, base - 4 * s); g.stroke();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(c2 - 34 * s, base - 14 * s); g.lineTo(c2 + 34 * s, base - 14 * s); g.stroke();
+      box(c2 - 36 * s, base - 22 * s, 6 * s, 22 * s); box(c2 + 30 * s, base - 22 * s, 6 * s, 22 * s);
+    } else if (city === 'yyc') { // カルガリータワーとロッキー山脈
+      shape([[c2 - 44 * s, base], [c2 - 26 * s, base - 30 * s], [c2 - 14 * s, base - 18 * s], [c2 + 2 * s, base - 40 * s], [c2 + 20 * s, base - 14 * s], [c2 + 30 * s, base - 24 * s], [c2 + 46 * s, base]]);
+      g.fillStyle = '#FFFFFF'; [[-26, 30], [2, 40], [30, 24]].forEach(function (q) { var x0 = c2 + q[0] * s, y0 = base - q[1] * s; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 - 4 * s, y0 + 6 * s); g.lineTo(x0 + 4 * s, y0 + 6 * s); g.closePath(); g.fill(); });
+      shape([[c1 - 3 * s, base], [c1 - 2 * s, base - 46 * s], [c1 + 2 * s, base - 46 * s], [c1 + 3 * s, base]]);
+      g.beginPath(); g.ellipse(c1, base - 49 * s, 7 * s, 4.5 * s, 0, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke(); mast(c1, base - 53 * s, 7 * s);
+    } else if (city === 'cbf') { // アイオワの穀物サイロと赤い納屋
+      [[-12, 34], [-2, 40], [8, 30]].forEach(function (q) { var x0 = c1 + q[0] * s; box(x0 - 4.5 * s, base - q[1] * s, 9 * s, q[1] * s); dome(x0, base - q[1] * s, 4.5 * s); });
+      shape([[c2 - 14 * s, base], [c2 - 14 * s, base - 16 * s], [c2 - 9 * s, base - 24 * s], [c2, base - 28 * s], [c2 + 9 * s, base - 24 * s], [c2 + 14 * s, base - 16 * s], [c2 + 14 * s, base]]);
+      arch(c2, base, 4 * s, 10 * s);
+    } else if (city === 'mad') { // アルカラ門と KIO タワー(かたむいた2つのビル)
+      box(c1 - 24 * s, base - 22 * s, 48 * s, 22 * s); shape([[c1 - 10 * s, base - 22 * s], [c1, base - 30 * s], [c1 + 10 * s, base - 22 * s]]);
+      arch(c1, base, 4 * s, 15 * s); arch(c1 - 13 * s, base, 3 * s, 12 * s); arch(c1 + 13 * s, base, 3 * s, 12 * s);
+      shape([[c2 - 14 * s, base], [c2 - 2 * s, base - 46 * s], [c2 + 6 * s, base - 46 * s], [c2 - 6 * s, base]]);
+      shape([[c2 + 14 * s, base], [c2 + 2 * s, base - 46 * s], [c2 - 6 * s, base - 46 * s], [c2 + 6 * s, base]]);
+    } else if (city === 'par') { // エッフェル塔と凱旋門
+      shape([[c1 - 16 * s, base], [c1 - 5 * s, base - 30 * s], [c1 - 1.5 * s, base - 62 * s], [c1 + 1.5 * s, base - 62 * s], [c1 + 5 * s, base - 30 * s], [c1 + 16 * s, base]]);
+      arch(c1, base, 7 * s, 13 * s); box(c1 - 9 * s, base - 22 * s, 18 * s, 3 * s); box(c1 - 5.5 * s, base - 40 * s, 11 * s, 2.5 * s); mast(c1, base - 62 * s, 8 * s);
+      box(c2 - 15 * s, base - 30 * s, 30 * s, 30 * s); box(c2 - 16 * s, base - 34 * s, 32 * s, 4 * s); arch(c2, base, 6 * s, 20 * s);
+    } else if (city === 'bsl') { // バーゼル大聖堂の2本の塔とロシュ・タワー(段々のビル)
+      box(c1 - 16 * s, base - 22 * s, 32 * s, 22 * s); roof(c1, base - 22 * s, 10 * s, 6 * s);
+      [-12, 12].forEach(function (dx) { box(c1 + dx * s - 4 * s, base - 40 * s, 8 * s, 40 * s); spire(c1 + dx * s, base - 40 * s, 4.5 * s, 14 * s); });
+      [[0, 60, 12], [0, 44, 16], [0, 28, 20]].forEach(function (q) { box(c2 - q[2] / 2 * s, base - q[1] * s, q[2] * s, q[1] * s); });
+    } else if (city === 'mhm') { // ルール川の給水塔と教会の塔
+      shape([[c1 - 3 * s, base], [c1 - 2.5 * s, base - 34 * s], [c1 + 2.5 * s, base - 34 * s], [c1 + 3 * s, base]]);
+      g.beginPath(); g.ellipse(c1, base - 40 * s, 10 * s, 7 * s, 0, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke(); dome(c1, base - 46 * s, 5 * s);
+      box(c2 - 5 * s, base - 40 * s, 10 * s, 40 * s); spire(c2, base - 40 * s, 6 * s, 22 * s); box(c2 - 18 * s, base - 16 * s, 13 * s, 16 * s);
+    } else if (city === 'ode') { // アンデルセンの町の小さな家と大聖堂
+      [[-16, 12], [-4, 15], [8, 11]].forEach(function (q) { var x0 = c1 + q[0] * s; box(x0 - 5.5 * s, base - q[1] * s, 11 * s, q[1] * s); shape([[x0 - 6.5 * s, base - q[1] * s], [x0, base - (q[1] + 8) * s], [x0 + 6.5 * s, base - q[1] * s]]); });
+      box(c2 - 14 * s, base - 22 * s, 28 * s, 22 * s); box(c2 - 5 * s, base - 44 * s, 10 * s, 44 * s); spire(c2, base - 44 * s, 6 * s, 20 * s);
+    } else if (city === 'van') { // ヘルシンキ大聖堂の丸屋根と森(フィンランド)
+      box(c1 - 18 * s, base - 22 * s, 36 * s, 22 * s); shape([[c1 - 12 * s, base - 22 * s], [c1, base - 28 * s], [c1 + 12 * s, base - 22 * s]]);
+      box(c1 - 5 * s, base - 36 * s, 10 * s, 8 * s); dome(c1, base - 36 * s, 6.5 * s); mast(c1, base - 42 * s, 5 * s);
+      [-15, 15].forEach(function (dx) { box(c1 + dx * s - 2.5 * s, base - 30 * s, 5 * s, 8 * s); dome(c1 + dx * s, base - 30 * s, 3 * s); });
+      [-18, -6, 6, 18].forEach(function (dx, q) { var h = (26 + q % 2 * 8) * s; shape([[c2 + dx * s - 6 * s, base], [c2 + dx * s, base - h], [c2 + dx * s + 6 * s, base]]); });
+    } else if (city === 'bhx') { // バーミンガム図書館(積み木のような箱と丸い上の部屋)と BT タワー
+      box(c1 - 16 * s, base - 14 * s, 32 * s, 14 * s); box(c1 - 13 * s, base - 30 * s, 26 * s, 16 * s); box(c1 - 15 * s, base - 42 * s, 30 * s, 12 * s);
+      box(c1 - 4 * s, base - 47 * s, 8 * s, 5 * s); dome(c1, base - 47 * s, 4 * s);
+      box(c2 - 3.5 * s, base - 54 * s, 7 * s, 54 * s); box(c2 - 5 * s, base - 50 * s, 10 * s, 8 * s); mast(c2, base - 54 * s, 10 * s);
+    } else if (city === 'del') { // インド門とロータス寺院
+      box(c1 - 16 * s, base - 40 * s, 32 * s, 40 * s); box(c1 - 13 * s, base - 46 * s, 26 * s, 6 * s); dome(c1, base - 46 * s, 6 * s); arch(c1, base, 7 * s, 28 * s);
+      [[-14, 10], [-7, 16], [0, 20], [7, 16], [14, 10]].forEach(function (q) { var x0 = c2 + q[0] * s; shape([[x0 - 7 * s, base], [x0 - 4 * s, base - q[1] * 0.7 * s], [x0, base - q[1] * s], [x0 + 4 * s, base - q[1] * 0.7 * s], [x0 + 7 * s, base]]); });
+    } else if (city === 'lko') { // バラ・イマームバーラの丸屋根と時計塔
+      box(c1 - 24 * s, base - 18 * s, 48 * s, 18 * s); onion(c1, base - 18 * s, 6 * s); onion(c1 - 16 * s, base - 18 * s, 4 * s); onion(c1 + 16 * s, base - 18 * s, 4 * s);
+      arch(c1 - 8 * s, base, 3 * s, 10 * s); arch(c1 + 8 * s, base, 3 * s, 10 * s);
+      box(c2 - 5 * s, base - 46 * s, 10 * s, 46 * s); circ(c2, base - 38 * s, 3 * s); spire(c2, base - 46 * s, 6 * s, 12 * s);
+    } else if (city === 'szx') { // 平安国際金融センター(先のとがった高いビル)と街
+      shape([[c1 - 8 * s, base], [c1 - 6 * s, base - 62 * s], [c1, base - 70 * s], [c1 + 6 * s, base - 62 * s], [c1 + 8 * s, base]]); mast(c1, base - 70 * s, 8 * s);
+      box(c1 - 22 * s, base - 34 * s, 11 * s, 34 * s); box(c1 + 12 * s, base - 40 * s, 10 * s, 40 * s);
+      box(c2 - 7 * s, base - 46 * s, 14 * s, 46 * s); box(c2 + 9 * s, base - 30 * s, 10 * s, 30 * s);
+    } else if (city === 'czx') { // 天寧宝塔(高い塔)
+      pagoda(c1, 9, 12 * s, 7 * s, s);
+      box(c2 - 8 * s, base - 32 * s, 16 * s, 32 * s); box(c2 + 10 * s, base - 22 * s, 12 * s, 22 * s);
+    } else if (city === 'hgh') { // 西湖の雷峰塔(丘の上)とアーチの橋
+      g.beginPath(); g.ellipse(c1, base, 30 * s, 10 * s, 0, Math.PI, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke();
+      var b0 = base; base -= 8 * s; pagoda(c1, 5, 13 * s, 8.5 * s, s); base = b0;
+      g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.moveTo(c2 - 26 * s, base - 2 * s); g.quadraticCurveTo(c2, base - 20 * s, c2 + 26 * s, base - 2 * s); g.stroke();
+      g.beginPath(); g.arc(c2, base, 8 * s, Math.PI, 0); g.stroke();
     }
   }
   var builtCity = '';
@@ -1906,14 +2095,35 @@ body.playing.serving.you-serve #serves { display:flex; }
 
   // ── タイトル・一時停止・結果 ──
   // ── ホーム画面: Moku World Tour の地図 ──
-  // 経度・緯度を地図の座標に(絵本の地図なので、たてを少しつめている)
+  // 経度・緯度を地図の座標に(絵本の地図なので、たてを少しつめている)。東南アジアのレッグだけ(前の版の手描きの地図)
   function MP(lon, lat) { return [(lon - 94.5) * 42 + 10, (15.8 - lat) * 25 + 14]; }
   var PLACES_T = {
-    // off = 印をずらす量(KL とシンガポールは近いので重ならないように)、lab = 名前の置き場所
+    // off = 印をずらす量(近い街が重ならないように)、lab = 名前の置き場所 [揃え, x, y]
     kl: { city: 'Kuala Lumpur', flag: '🇲🇾', at: [101.7, 3.15], off: [-38, -16], lab: ['end', -42, 2] },
     sg: { city: 'Singapore', flag: '🇸🇬', at: [103.85, 1.3], off: [34, 22], lab: ['start', 42, 6] },
     bkk: { city: 'Bangkok', flag: '🇹🇭', at: [100.5, 13.75], off: [0, 0], lab: ['start', 42, 2] },
-    jkt: { city: 'Jakarta', flag: '🇮🇩', at: [106.85, -6.2], off: [0, 0], lab: ['start', 42, -6] }
+    jkt: { city: 'Jakarta', flag: '🇮🇩', at: [106.85, -6.2], off: [0, 0], lab: ['start', 42, -6] },
+    // v0.11.0: BWF の大会がある街
+    tpe: { city: 'Taipei', flag: '🇹🇼', at: [121.56, 25.03], off: [0, 0], lab: ['start', 42, 2] },
+    mfm: { city: 'Macau', flag: '🇲🇴', at: [113.55, 22.2], off: [-30, 22], lab: ['end', -42, 8] },
+    hkg: { city: 'Hong Kong', flag: '🇭🇰', at: [114.17, 22.32], off: [34, -28], lab: ['start', 42, 2] },
+    sel: { city: 'Seoul', flag: '🇰🇷', at: [126.98, 37.57], off: [0, 0], lab: ['start', 42, 2] },
+    tyo: { city: 'Tokyo', flag: '🇯🇵', at: [139.69, 35.69], off: [0, 0], lab: ['start', 42, 2] },
+    syd: { city: 'Sydney', flag: '🇦🇺', at: [151.21, -33.87], off: [0, 0], lab: ['start', 42, 2] },
+    yyc: { city: 'Calgary', flag: '🇨🇦', at: [-114.07, 51.05], off: [0, 8], lab: ['end', -42, 2] },
+    cbf: { city: 'Council Bluffs', flag: '🇺🇸', at: [-95.86, 41.26], off: [0, 0], lab: ['middle', 0, 58] },
+    mad: { city: 'Madrid', flag: '🇪🇸', at: [-3.7, 40.42], off: [0, 0], lab: ['start', 42, 2] },
+    par: { city: 'Paris', flag: '🇫🇷', at: [2.35, 48.86], off: [-10, 6], lab: ['end', -42, 2] },
+    bsl: { city: 'Basel', flag: '🇨🇭', at: [7.59, 47.56], off: [8, 14], lab: ['start', 42, 6] },
+    mhm: { city: 'Mülheim', flag: '🇩🇪', at: [6.88, 51.43], off: [6, -6], lab: ['start', 42, 2] },
+    ode: { city: 'Odense', flag: '🇩🇰', at: [10.39, 55.4], off: [0, 0], lab: ['start', 42, 2] },
+    van: { city: 'Vantaa', flag: '🇫🇮', at: [25.04, 60.29], off: [0, 0], lab: ['start', 42, 2] },
+    bhx: { city: 'Birmingham', flag: '🇬🇧', at: [-1.89, 52.49], off: [-12, -8], lab: ['end', -42, 2] },
+    del: { city: 'New Delhi', flag: '🇮🇳', at: [77.21, 28.61], off: [-6, -26], lab: ['middle', 0, -48] },
+    lko: { city: 'Lucknow', flag: '🇮🇳', at: [80.95, 26.85], off: [14, 22], lab: ['start', 42, 2] },
+    szx: { city: 'Shenzhen', flag: '🇨🇳', at: [114.06, 22.54], off: [0, 0], lab: ['end', -42, 2] },
+    czx: { city: 'Changzhou', flag: '🇨🇳', at: [119.97, 31.81], off: [-10, -32], lab: ['end', -42, 2] },
+    hgh: { city: 'Hangzhou', flag: '🇨🇳', at: [120.16, 30.27], off: [8, 34], lab: ['end', -42, 6] }
   };
   var LANDS = [ // おおまかな海岸線(経度, 緯度)
     [[96, 15.6], [97.8, 14.5], [98.6, 12.6], [98.6, 10], [98.3, 8], [99.6, 6.9], [100.3, 6.2], [100.4, 4.8], [101.3, 2.9], [102.6, 1.9], [103.5, 1.3], [104.3, 1.5], [103.4, 4], [102.3, 6.2], [100.5, 7.4], [99.8, 9.3], [99.2, 10.6], [100, 12.5], [100.9, 13.4], [102.3, 12.2], [103, 11], [104.8, 10.4], [105.2, 8.7], [106.8, 10.4], [108.9, 11.5], [109.4, 13.5], [109.3, 15.6]],
@@ -1921,33 +2131,74 @@ body.playing.serving.you-serve #serves { display:flex; }
     [[105.2, -6.8], [106, -5.9], [108.5, -6.3], [111, -6.4], [112.6, -6.9], [114.5, -7.7], [111, -8.2], [108, -7.8], [106.4, -7.4]],
     [[109.6, 1.9], [110.5, 1.5], [111.8, 2.8], [113.2, 3.3], [115.3, 5], [116.8, 6.9], [117.7, 6], [118.8, 5], [117.8, 1.2], [116.5, -1.5], [116, -3.8], [114.5, -3.4], [112, -3.4], [110.2, -2.9], [109, -0.5]]
   ];
-  var ROUTE_CTRL = [[105.4, 3.4], [104.6, 8.6], [108.6, 3.0]]; // 大会と大会のあいだの道すじが海の上を通るように
-  var tourBase = '';
-  function tourBaseSvg() {
-    var o = '<defs><pattern id="tw" width="70" height="30" patternUnits="userSpaceOnUse"><path d="M6 18 q8 -7 16 0 t16 0" stroke="#9FD3EC" stroke-width="2.5" fill="none" stroke-linecap="round"/></pattern></defs>';
-    o += '<rect x="0" y="0" width="980" height="630" rx="18" fill="#BFE6F5"/><rect x="0" y="0" width="980" height="630" rx="18" fill="url(#tw)"/>';
-    LANDS.forEach(function (L) { o += '<path d="M' + L.map(function (q) { return MP(q[0], q[1]).map(function (v) { return v.toFixed(0); }).join(' '); }).join(' L') + ' Z" fill="#CFE5A6" stroke="#4A2E1A" stroke-width="4" stroke-linejoin="round"/>'; });
+  var ROUTE_CTRL = [[105.4, 3.4], [104.6, 8.6], [108.6, 3.0]]; // 大会と大会のあいだの道すじが海の上を通るように(東南アジア)
+  // v0.11.0: 地域ごとの地図(レッグ)。東南アジアは前の版の手描きの地図のまま、ほかは Natural Earth(パブリックドメイン)の
+  // 1:50m の陸地を、レッグの地図の座標に直して線を間引いたもの(作り直す時は world-atlas@2 の land-50m.json から、
+  // proj と同じ投影で 980×630 の外 20px で切り、ダグラス・ポーカーで 3px(太平洋は 2.5px)に間引く)
+  var LAND_PATHS = {
+    east: 'M368 611L385 619L395 615L392 636L400 650L353 650L357 614L367 611ZM884 -20L867 3L836 -12L816 -6L805 -12L801 -5L820 8L809 8L797 18L790 -9L802 -20ZM822 19L827 18L826 36L834 47L838 70L827 96L816 103L817 130L807 153L814 166L804 172L802 180L789 186L796 170L790 168L787 181L777 178L769 195L766 193L769 184L765 182L753 196L728 196L733 191L726 189L724 193L722 184L716 193L723 203L711 206L697 224L684 211L684 204L691 195L676 191L640 203L621 203L617 215L608 210L589 212L591 201L599 200L635 172L685 166L689 171L702 169L706 165L705 156L720 140L723 123L734 119L724 130L732 139L756 127L781 103L790 84L795 65L794 59L788 57L794 48L793 37L800 33L803 23L808 24L811 33L821 31L821 23L812 25L814 17L819 17ZM667 204L673 205L676 216L663 231L651 224L643 228L633 243L628 243L623 226L615 228L635 209L639 213L647 212L650 205L664 203ZM595 221L607 221L603 230L612 230L614 240L606 251L599 278L593 278L594 282L584 289L587 272L584 270L582 284L573 281L573 261L583 247L574 232L576 245L570 243L564 248L562 235L569 241L560 228L565 229L585 213L593 220ZM366 507L360 524L345 493L347 480L367 444L380 438L387 446L370 503ZM139 575L141 584L129 608L108 621L89 613L88 593L103 577L132 576L133 571L137 575ZM655 -20L640 -15L630 -20L601 -20L595 -13L585 -14L585 -5L574 -2L562 14L562 33L514 61L510 76L531 89L554 126L555 158L559 158L551 180L535 182L534 188L517 186L517 192L510 190L509 199L507 191L491 203L485 193L492 190L488 190L485 181L496 162L490 141L482 139L490 133L498 138L501 135L493 113L487 110L481 114L474 107L464 114L456 109L461 105L449 104L458 93L469 89L460 86L464 67L451 61L448 65L442 55L436 59L426 58L370 88L369 83L381 78L385 71L372 71L372 67L395 42L385 30L383 33L370 32L354 49L330 61L321 76L294 78L289 89L291 96L299 102L320 106L324 128L338 129L349 115L361 111L381 121L404 123L396 137L387 134L362 143L364 147L358 156L348 154L350 159L331 177L325 189L350 204L363 237L363 246L385 266L383 271L355 260L344 265L360 263L385 287L386 291L362 306L348 309L355 307L358 312L372 307L391 318L378 328L386 325L388 328L387 338L382 334L376 338L381 342L377 350L380 359L369 358L360 367L357 382L345 403L341 403L340 397L334 399L341 410L332 418L324 416L329 420L335 419L335 435L325 433L328 439L321 440L313 455L295 459L300 465L284 482L274 480L264 498L242 504L235 502L228 507L223 503L221 509L215 509L215 515L206 513L209 510L198 494L193 499L198 517L189 521L188 518L185 525L177 529L172 524L170 530L162 527L155 534L141 536L131 543L128 540L122 550L130 562L126 567L117 567L111 551L117 537L108 531L108 535L98 538L87 526L85 533L69 536L55 550L44 549L45 556L40 567L28 577L20 602L40 628L39 634L36 633L52 650L-20 650L-20 -20ZM486 231L483 227L494 223L500 225L492 231Z',
+    pacific: 'M118 431L121 445L130 448L136 471L150 479L155 492L161 491L162 497L175 512L178 528L174 544L164 556L156 579L145 581L135 586L136 588L127 584L128 581L120 587L108 584L98 577L95 567L89 568L88 560L86 565L82 566L88 556L87 550L74 564L66 550L49 544L19 549L5 558L-20 561L-20 477L-9 474L1 457L5 463L5 455L12 457L10 451L24 441L32 447L31 450L34 447L40 449L38 445L46 433L58 432L53 426L71 432L76 430L77 433L80 431L82 433L73 448L101 464L108 455L112 425L114 424L117 431ZM319 462L322 466L314 466L319 462ZM29 356L34 352L32 357L36 360L30 359L33 367L29 363L27 354L31 349L29 356ZM-1 294L2 296L-4 301L-5 293L-2 294ZM3 309L-2 304L3 298L3 309ZM15 289L18 297L15 297L9 288L14 288ZM41 378L47 384L30 382L32 378L40 378ZM1 411L-9 413L-16 410L-2 411L1 408L1 411ZM939 613L936 612L938 604L941 606L940 612ZM919 254L925 258L920 259L913 255L919 254ZM485 26L489 27L479 32L475 28L485 26ZM596 35L605 44L596 35ZM168 386L171 387L169 393L160 398L148 395L157 390L162 393L168 386ZM26 410L6 421L14 412L26 410ZM128 598L147 599L145 612L141 610L139 614L134 614L127 598ZM291 564L297 566L299 575L304 577L303 573L307 580L321 580L306 600L298 601L302 595L293 589L298 587L300 576L290 564ZM290 601L296 599L296 603L287 612L289 616L279 618L276 627L267 632L252 628L262 617L278 610L285 598L289 596L289 600ZM19 307L22 319L20 325L17 319L15 329L8 324L6 316L-5 320L4 311L6 315L16 309L16 305L19 307ZM-9 253L-2 254L-1 262L-7 273L-5 279L6 281L8 289L-1 281L0 285L-5 281L-12 281L-10 276L-15 275L-17 267L-13 268L-9 253ZM62 366L66 366L66 375L71 381L87 370L125 384L132 393L144 398L139 401L149 414L162 421L159 423L144 420L134 408L125 405L112 409L119 412L115 416L106 415L100 407L93 409L95 403L90 394L65 384L64 379L59 385L54 378L65 374L55 374L48 370L49 366L61 365ZM13 356L6 360L-14 360L-12 369L4 366L-8 372L1 387L-6 389L-12 377L-13 394L-17 394L-20 374L-14 356L7 357L13 352L13 355ZM115 46L127 79L117 76L114 85L120 93L114 91L111 95L112 64L109 58L115 46ZM121 106L130 104L129 108L133 110L122 113L118 118L102 115L106 119L100 121L99 114L102 110L107 110L109 98L121 105ZM106 121L111 133L105 140L101 157L98 159L98 155L89 161L81 158L81 162L75 167L73 161L69 160L47 164L59 155L76 155L81 145L84 144L84 148L90 146L98 136L99 125L102 122L106 124L106 121ZM67 163L69 165L66 169L57 171L54 168L66 162ZM49 167L53 171L50 179L43 180L46 172L43 169L41 172L40 168L48 166ZM-10 230L-11 234L-15 227L-9 216L-4 217L-9 229ZM893 227L905 229L937 244L917 246L919 242L893 230L875 235L891 227ZM632 68L652 77L655 81L646 79L646 76L642 78L629 71L631 68L626 67L629 67ZM950 247L961 247L971 253L955 255L953 259L935 255L947 254L941 247L948 247ZM1000 -20L998 -15L987 -20L973 -20L993 -8L992 -5L989 -8L992 -4L989 -2L967 -8L984 1L982 3L953 -4L942 -13L915 -12L919 -18L930 -15L928 -17L940 -20ZM866 -20L847 -20L863 -16L845 -8L825 -11L842 -4L828 0L819 11L818 19L821 23L828 21L832 29L830 31L843 29L873 42L890 42L890 54L900 62L899 65L907 67L907 62L910 64L912 58L905 44L923 35L921 26L912 21L919 13L914 9L918 4L915 0L940 -1L953 7L964 7L963 13L957 13L965 17L960 21L970 21L966 26L984 23L991 11L999 18L996 19L1000 19L1000 70L981 70L963 82L955 80L961 85L934 100L968 81L987 76L994 78L993 81L980 83L991 85L988 88L1000 96L1000 102L988 109L983 107L984 103L999 98L990 98L992 95L968 103L955 116L961 120L953 119L938 125L938 122L938 131L933 136L929 132L932 129L930 131L932 139L927 146L928 141L925 137L927 132L923 134L925 140L919 139L921 136L919 139L925 142L920 140L925 146L919 145L927 147L929 154L927 149L928 152L922 151L928 154L921 155L924 159L899 173L895 181L903 206L901 214L897 216L882 188L873 189L868 185L845 185L850 187L850 193L835 188L818 189L801 202L805 210L801 230L804 236L802 234L813 253L820 256L837 254L845 239L864 237L852 269L875 269L884 273L881 296L892 310L909 306L922 315L930 300L952 289L954 292L950 294L952 300L949 304L952 309L955 305L953 298L962 295L961 291L972 301L989 303L1000 299L1000 600L989 599L990 606L997 606L998 609L990 609L994 611L988 614L986 622L975 628L985 636L974 650L936 650L939 649L935 640L941 641L934 638L937 637L936 633L928 633L938 625L936 629L940 627L939 631L940 625L944 625L941 623L946 620L942 618L948 602L941 604L938 600L942 589L940 578L951 557L952 529L961 485L959 468L927 446L911 411L897 396L896 386L905 376L904 373L902 377L898 375L898 368L903 357L910 354L920 339L919 323L913 315L916 314L907 309L901 314L903 318L899 320L897 316L883 312L873 302L874 306L871 304L871 297L861 284L838 280L821 267L809 271L769 255L757 246L759 237L755 230L735 213L735 208L722 196L710 178L703 176L705 186L722 206L727 220L735 225L731 229L719 217L718 209L703 201L708 201L708 197L699 189L688 168L670 161L659 144L665 141L657 141L653 136L648 113L651 93L655 94L650 93L647 81L658 82L656 87L659 83L659 88L661 83L657 75L651 74L652 70L647 72L646 66L639 69L630 65L635 62L629 62L631 58L635 59L634 55L627 61L628 55L621 51L628 52L625 49L619 53L614 50L619 47L614 46L619 40L616 42L616 37L613 44L610 36L604 39L607 35L596 30L598 26L594 22L590 23L586 17L587 24L581 19L576 19L582 22L578 24L560 16L565 14L562 13L535 13L532 10L514 6L510 9L513 11L510 13L491 18L495 15L491 15L494 9L507 8L501 7L504 5L484 12L486 13L477 18L482 21L453 36L425 43L459 28L462 18L451 19L450 23L442 19L432 21L435 19L430 12L433 9L423 15L413 10L424 9L412 7L409 3L419 -5L438 -7L435 -12L439 -14L409 -13L404 -17L409 -17L401 -20ZM892 -4L882 1L884 -3L892 -4ZM875 -17L902 -8L885 -11L873 -5L870 -8L862 -7L868 -11L869 -20L874 -18Z',
+    europe: 'M685 132L695 136L676 148L679 143L674 135L684 132ZM696 575L707 582L712 597L689 577L695 573ZM634 150L632 160L621 171L621 156L632 149ZM541 196L531 219L518 198L528 192L530 198L536 189L540 193ZM514 200L516 211L511 213L504 210L502 202L513 200ZM406 556L411 558L405 567L395 560L406 555ZM499 531L498 570L491 568L485 575L479 532L486 531L493 523L498 531ZM497 488L493 520L484 501L486 494L495 490L495 483L497 487ZM584 591L577 608L577 626L542 605L541 595L551 592L559 597L585 590ZM317 135L304 147L302 156L331 153L336 158L324 179L314 183L323 186L307 189L324 191L338 201L344 220L360 234L363 245L352 242L365 251L362 261L376 260L385 264L384 279L367 293L381 296L381 300L365 309L341 306L332 313L318 310L312 312L309 321L301 317L288 325L280 325L301 300L316 299L326 287L314 295L298 287L287 287L287 282L304 269L302 261L294 263L300 255L317 253L317 249L322 252L317 247L320 233L310 226L318 215L289 219L287 214L294 202L291 194L296 193L292 188L286 194L288 187L279 206L287 174L280 179L273 175L279 172L279 154L281 149L287 149L284 145L290 140L289 134L317 133ZM258 212L273 209L279 218L277 222L283 225L270 237L275 260L271 276L241 284L241 288L228 293L220 293L225 288L216 290L224 284L213 286L219 278L213 277L236 266L219 268L233 254L217 249L224 241L219 239L217 230L239 231L245 222L236 221L243 210L251 208L252 214L257 206L262 208L258 212ZM-20 -20L-20 -12L1000 -12L1000 650L276 650L284 643L286 650L347 650L360 645L379 630L415 621L429 621L437 627L454 617L474 622L500 611L502 616L507 614L510 625L519 617L511 637L519 650L873 650L877 621L868 628L858 623L843 637L831 640L808 623L800 622L797 635L786 638L776 625L754 625L765 618L751 619L755 615L749 604L751 597L737 590L740 582L743 589L750 586L744 580L748 576L743 567L746 561L735 563L736 551L744 542L776 542L776 537L788 535L778 530L778 524L808 526L824 512L839 506L862 505L866 512L877 513L882 523L888 521L911 530L925 526L937 530L954 519L959 509L954 490L915 455L885 435L889 429L900 430L904 416L912 414L902 402L912 401L911 398L923 393L922 388L874 402L863 414L865 406L860 412L862 423L869 432L885 430L882 437L869 437L847 453L840 449L841 437L826 430L843 417L842 414L817 410L819 407L813 404L827 402L820 402L816 389L817 402L813 399L802 404L794 419L785 423L784 442L777 444L775 440L770 472L764 475L755 496L765 516L777 524L776 529L755 529L736 550L745 537L735 538L720 529L701 534L710 548L701 544L704 552L696 545L700 552L696 551L689 538L685 540L685 550L695 570L689 567L691 573L684 577L705 593L705 604L698 595L691 599L697 609L693 611L686 607L693 631L686 623L682 631L677 618L675 625L664 599L674 589L689 597L693 592L682 586L663 588L658 577L663 573L652 566L639 545L641 511L628 496L605 483L615 487L603 475L590 472L579 457L583 455L569 432L566 431L560 442L556 421L537 429L539 456L555 471L569 501L578 508L593 509L589 517L618 537L625 546L624 555L617 545L603 541L598 557L606 565L607 574L599 578L591 598L585 595L593 575L586 551L575 546L573 536L566 538L558 523L548 523L528 500L521 497L512 484L507 462L487 452L449 482L419 470L408 479L405 487L408 508L371 533L374 535L357 562L364 579L354 589L351 605L338 610L330 624L299 625L281 641L270 627L272 621L270 623L263 612L249 619L232 618L234 586L237 587L229 586L229 581L235 572L226 580L237 528L237 500L230 480L251 467L260 471L277 469L333 476L340 471L346 427L353 439L344 423L345 409L331 397L331 388L336 389L325 387L321 380L299 375L294 370L299 367L296 365L300 364L294 363L294 359L315 352L323 359L341 357L335 333L343 333L345 340L367 339L364 333L381 324L387 305L410 295L422 295L411 292L422 293L419 283L429 260L440 253L459 249L464 252L464 244L470 243L476 243L479 249L480 245L483 250L485 239L501 246L485 230L489 224L485 206L478 200L478 178L485 180L493 175L492 168L487 175L480 174L485 166L496 165L513 152L508 177L518 181L510 186L498 203L497 213L505 221L502 226L519 228L517 236L524 237L541 226L548 227L570 244L559 233L567 238L620 217L630 221L625 219L631 228L639 228L663 200L656 214L664 215L662 177L672 156L684 152L700 169L710 163L712 138L701 138L697 119L726 109L760 114L763 106L767 108L778 101L793 103L787 97L771 93L769 86L741 92L741 87L730 95L691 105L693 101L689 97L683 101L684 93L668 88L670 65L663 42L671 33L670 29L681 27L684 19L699 10L713 -7L724 -11L724 -20L669 -20L664 -7L669 1L658 14L627 30L625 36L617 37L619 43L610 46L614 51L611 63L606 66L608 86L618 88L633 107L618 116L627 115L623 121L604 132L593 132L603 135L600 136L598 167L590 186L573 188L565 195L564 205L552 206L546 204L547 197L540 185L544 185L546 177L522 138L521 124L524 122L516 120L513 107L507 124L498 121L499 124L478 143L458 145L441 132L441 123L448 127L452 124L445 122L453 111L435 120L436 111L450 105L443 104L449 96L454 92L455 98L461 90L449 93L435 109L436 99L443 98L435 91L442 86L434 87L433 78L458 76L462 80L470 74L468 69L464 75L434 75L433 69L438 68L432 59L458 59L437 58L435 53L455 47L449 47L452 42L468 44L477 40L458 40L470 32L485 37L478 30L485 26L481 23L485 20L515 23L525 11L505 22L499 16L526 -6L523 -6L526 -11L544 -16L546 -19L539 -15L535 -20L854 -20L863 1L897 15L906 11L904 4L893 2L884 -10L893 -16L930 -2L940 -6L930 -20ZM165 -20L167 -13L155 -6L153 1L94 25L72 21L69 16L58 12L37 15L36 9L46 10L54 3L46 4L52 -3L45 -1L40 -7L18 -7L48 -12L50 -15L40 -16L60 -20ZM272 138L262 152L260 143L273 136Z',
+    finals: 'M854 650L864 628L868 645L860 650ZM918 623L929 624L929 629L922 639L908 646L911 622L907 619L916 621ZM924 650L926 637L931 635L937 639L932 650ZM955 628L963 631L967 649L958 650L958 639L952 637L950 625L954 627ZM967 604L972 611L976 634L966 632L950 604L965 604ZM886 585L895 586L901 593L898 609L894 610L879 587L885 585ZM893 483L906 489L914 486L911 502L918 513L911 531L902 536L898 549L905 572L913 576L912 572L920 569L928 580L932 574L941 578L936 582L941 593L947 594L945 604L943 597L932 594L919 577L919 591L905 576L897 582L884 579L890 562L884 557L881 566L875 558L869 530L880 533L880 502L884 485L892 483ZM891 403L886 416L874 392L875 382L892 354L902 349L907 356L894 399ZM711 455L713 462L703 480L686 491L672 484L671 469L683 457L709 455ZM1000 -20L1000 162L996 166L990 169L985 162L991 159L985 152L993 138L989 121L983 120L989 115L997 116L991 99L982 100L976 95L969 101L962 96L966 93L957 92L963 84L972 81L965 79L969 64L958 60L956 63L951 55L924 63L894 80L893 77L906 67L896 67L896 64L914 44L906 36L894 37L882 50L862 60L855 71L835 71L831 78L833 89L854 94L854 108L860 112L869 112L887 98L902 106L921 107L915 118L908 116L888 122L885 132L876 131L878 135L858 158L878 170L888 202L906 219L882 213L874 216L886 215L907 237L877 250L896 249L910 258L900 265L908 265L907 272L899 272L903 276L899 282L902 289L894 288L886 295L875 322L866 319L871 328L864 334L858 333L866 335L866 347L859 346L860 350L855 351L849 363L835 366L839 370L826 383L818 382L810 396L781 403L778 400L771 409L764 407L758 393L754 397L758 411L750 411L741 419L737 415L736 420L730 418L723 424L702 428L698 436L704 445L701 449L694 449L689 437L694 425L686 421L679 426L668 417L668 422L656 425L644 436L636 435L633 449L623 456L617 476L633 496L630 500L674 547L685 603L681 602L677 628L646 647L642 642L641 647L637 644L634 650L599 650L586 642L582 645L582 634L573 637L572 626L564 612L547 601L533 602L534 586L527 584L517 588L517 612L502 650L490 650L497 621L492 620L491 592L485 576L483 581L478 558L476 524L470 525L461 507L459 521L453 525L449 520L451 526L435 541L434 533L431 538L427 539L426 531L422 537L422 525L414 535L420 504L411 469L409 477L401 468L407 470L410 466L405 457L396 454L394 458L393 447L389 451L387 444L387 449L380 439L372 408L365 397L355 403L349 383L343 386L349 390L346 400L349 408L343 418L342 412L337 413L338 406L331 420L329 409L327 421L322 413L322 422L316 423L314 413L313 422L305 422L306 412L302 408L306 413L302 418L283 430L285 441L281 449L271 457L254 460L253 463L257 462L233 489L202 513L201 524L183 528L178 540L172 537L166 541L161 554L166 585L161 583L166 588L155 629L157 649L92 650L42 526L33 482L36 475L32 473L35 469L30 458L34 442L29 426L38 420L27 421L28 412L32 410L21 410L19 431L-2 441L-20 428L-20 405L-9 395L-20 398L-20 -20ZM939 609L945 620L935 611L929 616L931 603L937 607ZM387 624L384 618L388 610L389 588L393 584L393 590L388 622Z'
+  };
+  var LEGS = [
+    { name: 'Southeast Asia', icon: '🌴', from: 0, to: 3 },
+    { name: 'East Asia', icon: '🏯', from: 4, to: 8, proj: { lon0: 126.5, lat0: 30, k: 26 }, land: 'east',
+      labels: [['CHINA', 112.5, 31.5], ['JAPAN', 135.3, 35.6]], trees: [[110.5, 27], [116.5, 35.5], [133.5, 34.2]] },
+    { name: 'Across the Pacific', icon: '🌊', from: 9, to: 11, proj: { lon0: 208, lat0: 8, k: 5.8, wrap: true }, land: 'pacific',
+      labels: [['AUSTRALIA', 134, -24], ['PACIFIC OCEAN', 192, 18], ['USA', 262, 34], ['CANADA', 258, 58]], trees: [[143, -30], [255, 45], [275, 38]] },
+    { name: 'Europe', icon: '🏰', from: 12, to: 18, proj: { lon0: 9, lat0: 50.5, k: 22.5 }, land: 'europe',
+      labels: [['SPAIN', -6, 38.0], ['FRANCE', 0.5, 45.3], ['GERMANY', 13.5, 49.3], ['FINLAND', 27, 63]], trees: [[-6.5, 42.3], [4, 45], [16, 48.5], [24, 56.5]] },
+    { name: 'Road to the Finals', icon: '🏆', from: 19, to: 23, proj: { lon0: 98.5, lat0: 27, k: 20 }, land: 'finals',
+      labels: [['INDIA', 78.5, 21], ['CHINA', 103, 33.5]], trees: [[86, 24], [96, 36], [108, 27], [112, 34]] }
+  ];
+  function legOf(i) { for (var l = 0; l < LEGS.length; l++) if (i >= LEGS[l].from && i <= LEGS[l].to) return l; return 0; }
+  function mapPt(L, lon, lat) {
+    var p = L.proj; if (!p) return MP(lon, lat);
+    if (p.wrap && lon < 0) lon += 360;
+    return [490 + (lon - p.lon0) * p.k * Math.cos(p.lat0 * D2R), 315 + (p.lat0 - lat) * p.k];
+  }
+  function stopPt(i) { var L = LEGS[legOf(i)], pl = PLACES_T[STAGES[i].city], m = mapPt(L, pl.at[0], pl.at[1]); return [m[0] + pl.off[0], m[1] + pl.off[1]]; }
+  // 道すじの曲がり: 東南アジアは手で決めた点、ほかは2つの街のまん中から少し上へふくらませる
+  function routeCtrl(i, a, b) {
+    if (legOf(i) === 0 && ROUTE_CTRL[i]) return MP(ROUTE_CTRL[i][0], ROUTE_CTRL[i][1]);
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    return [mx + nx * len * 0.22, my + ny * len * 0.22];
+  }
+  var tourBase = {}, viewLeg = 0;
+  function tourBaseSvg(l) {
+    var L = LEGS[l];
+    var o = '<defs><pattern id="tw" width="70" height="30" patternUnits="userSpaceOnUse"><path d="M6 18 q8 -7 16 0 t16 0" stroke="#9FD3EC" stroke-width="2.5" fill="none" stroke-linecap="round"/></pattern>' +
+      '<clipPath id="tclip"><rect x="0" y="0" width="980" height="630" rx="18"/></clipPath></defs>';
+    o += '<rect x="0" y="0" width="980" height="630" rx="18" fill="#BFE6F5"/><rect x="0" y="0" width="980" height="630" rx="18" fill="url(#tw)"/><g clip-path="url(#tclip)">';
+    if (L.land) o += '<path d="' + LAND_PATHS[L.land] + '" fill="#CFE5A6" stroke="#4A2E1A" stroke-width="4" stroke-linejoin="round"/>';
+    else LANDS.forEach(function (q) { o += '<path d="M' + q.map(function (p) { return MP(p[0], p[1]).map(function (v) { return v.toFixed(0); }).join(' '); }).join(' L') + ' Z" fill="#CFE5A6" stroke="#4A2E1A" stroke-width="4" stroke-linejoin="round"/>'; });
     // 小さな木と国の名前(うすく)
-    [[99.6, 15], [102.5, 5.3], [101.5, -1.5], [113, 0.5], [110, -7.2], [104.8, 12.6]].forEach(function (q) { var m = MP(q[0], q[1]); o += '<g transform="translate(' + m[0] + ' ' + m[1] + ')"><rect x="-2.5" y="-2" width="5" height="12" fill="#8A5A33"/><circle cx="0" cy="-9" r="11" fill="#7FB56A" stroke="#4A2E1A" stroke-width="2.5"/></g>'; });
-    [['THAILAND', 101.3, 15.0], ['MALAYSIA', 102.9, 6.3], ['INDONESIA', 101.2, -2.8], ['BORNEO', 113.6, 1.4]].forEach(function (t) { var m = MP(t[1], t[2]); o += '<text x="' + m[0] + '" y="' + m[1] + '" font-size="19" font-weight="800" fill="#4A2E1A" opacity=".28" text-anchor="middle" letter-spacing="3">' + t[0] + '</text>'; });
+    var trees = L.trees || [[99.6, 15], [102.5, 5.3], [101.5, -1.5], [113, 0.5], [110, -7.2], [104.8, 12.6]];
+    var labels = L.labels || [['THAILAND', 101.3, 15.0], ['MALAYSIA', 102.9, 6.3], ['INDONESIA', 101.2, -2.8], ['BORNEO', 113.6, 1.4]];
+    trees.forEach(function (q) { var m = mapPt(L, q[0], q[1]); o += '<g transform="translate(' + m[0].toFixed(0) + ' ' + m[1].toFixed(0) + ')"><rect x="-2.5" y="-2" width="5" height="12" fill="#8A5A33"/><circle cx="0" cy="-9" r="11" fill="#7FB56A" stroke="#4A2E1A" stroke-width="2.5"/></g>'; });
+    labels.forEach(function (t) { var m = mapPt(L, t[1], t[2]); o += '<text x="' + m[0].toFixed(0) + '" y="' + m[1].toFixed(0) + '" font-size="19" font-weight="800" fill="#4A2E1A" opacity=".28" text-anchor="middle" letter-spacing="3">' + t[0] + '</text>'; });
+    o += '</g>';
     // 方位(N)
     o += '<g transform="translate(925 60)"><circle r="30" fill="#FFF6E6" stroke="#4A2E1A" stroke-width="3"/><path d="M0 -22 L7 0 L0 -4 L-7 0 Z" fill="#E85A4F" stroke="#4A2E1A" stroke-width="2"/><text y="20" font-size="15" font-weight="800" text-anchor="middle" fill="#4A2E1A">N</text></g>';
     return o;
   }
   function renderTour() {
-    if (!tourBase) tourBase = tourBaseSvg();
-    var won = function (i) { return !!progress.beaten[STAGES[i].pair.join('-')]; };
+    var l = viewLeg, L = LEGS[l];
+    if (!tourBase[l]) tourBase[l] = tourBaseSvg(l);
+    var won = function (i) { return !!progress.beaten[STAGES[i].key]; };
     var nWon = STAGES.filter(function (d, i) { return won(i); }).length, next = Math.min(progress.unlocked - 1, STAGES.length - 1);
     var here = STAGES.every(function (d, i) { return won(i); }) ? STAGES.length - 1 : next;
-    var o = tourBase, pts = STAGES.map(function (d) { var pl = PLACES_T[d.city], m = MP(pl.at[0], pl.at[1]); return [m[0] + pl.off[0], m[1] + pl.off[1]]; });
-    for (var i = 0; i < pts.length - 1; i++) { // 道すじ: 勝った所までは実線、その先は点線
-      var c0 = MP(ROUTE_CTRL[i][0], ROUTE_CTRL[i][1]), done = won(i) && i + 1 < progress.unlocked;
+    var o = tourBase[l], pts = STAGES.map(function (d, i) { return stopPt(i); });
+    for (var i = L.from; i < L.to; i++) { // 道すじ: 勝った所までは実線、その先は点線
+      var c0 = routeCtrl(i, pts[i], pts[i + 1]), done = won(i) && i + 1 < progress.unlocked;
       o += '<path id="tseg' + i + '" d="M' + pts[i].join(' ') + ' Q' + c0.join(' ') + ' ' + pts[i + 1].join(' ') + '" fill="none" stroke="' + (done ? '#E0A21B' : '#4A2E1A') + '" stroke-width="' + (done ? 7 : 4) + '" stroke-dasharray="' + (done ? '0' : '4 12') + '" stroke-linecap="round" opacity="' + (done ? 1 : .6) + '"/>';
     }
-    STAGES.forEach(function (d, i) {
-      var pl = PLACES_T[d.city], m = pts[i], open = i < progress.unlocked, w = won(i), sel = i === settings.stage;
+    for (var j = L.from; j <= L.to; j++) {
+      var d = STAGES[j], pl = PLACES_T[d.city], m = pts[j], open = j < progress.unlocked, w = won(j), sel = j === settings.stage;
       var fill = w ? '#FFD86B' : open ? '#FFFFFF' : '#D9D3C7';
-      o += '<g class="stop" data-stage="' + i + '" transform="translate(' + m[0] + ' ' + m[1] + ')">';
+      o += '<g class="stop" data-stage="' + j + '" transform="translate(' + m[0] + ' ' + m[1] + ')">';
       if (open && !w) o += '<circle class="pulse" r="40" fill="none" stroke="#4FA3E0" stroke-width="5"/>';
       if (sel) o += '<circle r="44" fill="rgba(79,163,224,.22)" stroke="#3E8FCC" stroke-width="4"/>';
       o += '<circle r="31" fill="' + fill + '" stroke="#4A2E1A" stroke-width="4"/>';
@@ -1955,14 +2206,29 @@ body.playing.serving.you-serve #serves { display:flex; }
       if (w) o += '<text x="27" y="-20" font-size="25" text-anchor="middle">🏆</text>';
       var lb = pl.lab;
       o += '<text x="' + lb[1] + '" y="' + lb[2] + '" font-size="22" font-weight="800" text-anchor="' + lb[0] + '" fill="#4A2E1A" stroke="#FFF6E6" stroke-width="6" paint-order="stroke">' + pl.city + '</text>';
-      o += '<text x="' + lb[1] + '" y="' + (lb[2] + 21) + '" font-size="15" font-weight="800" text-anchor="' + lb[0] + '" fill="#1E4A75" stroke="#FFF6E6" stroke-width="5" paint-order="stroke">' + (i + 1) + '. ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</text>';
+      o += '<text x="' + lb[1] + '" y="' + (lb[2] + 21) + '" font-size="15" font-weight="800" text-anchor="' + lb[0] + '" fill="#1E4A75" stroke="#FFF6E6" stroke-width="5" paint-order="stroke">' + (j + 1) + '. ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</text>';
       o += '</g>';
+    }
+    // レッグの名前(左上)と ◀ ▶(ほかの地域の地図へ。次の地域に行ける大会があれば ▶ が光る)
+    var legOpen = function (k) { return LEGS[k].from < progress.unlocked; };
+    var lw = 74 + Array.from(L.name).length * 10.6;
+    o += '<g pointer-events="none"><rect x="14" y="12" width="' + lw.toFixed(0) + '" height="38" rx="19" fill="#FFF6E6" stroke="#4A2E1A" stroke-width="3"/>' +
+      '<text x="30" y="38" font-size="19" font-weight="800" fill="#4A2E1A">' + L.icon + ' ' + (l + 1) + '. ' + L.name + '</text></g>';
+    [[-1, 34], [1, 946]].forEach(function (a) {
+      var k = l + a[0]; if (k < 0 || k >= LEGS.length) return;
+      var glow = false;
+      if (a[0] > 0) for (var si = LEGS[k].from; si <= LEGS[k].to; si++) if (si < progress.unlocked && !won(si)) glow = true;
+      o += '<g class="legGo" data-leg="' + k + '" transform="translate(' + a[1] + ' 315)">' + (glow ? '<circle class="pulse" r="34" fill="none" stroke="#4FA3E0" stroke-width="5"/>' : '') +
+        '<circle r="27" fill="' + (legOpen(k) ? '#FFF6E6' : '#E6DFD2') + '" stroke="#4A2E1A" stroke-width="3.5"/><text y="9" font-size="26" font-weight="800" text-anchor="middle" fill="#4A2E1A">' + (a[0] < 0 ? '◀' : '▶') + '</text></g>';
     });
-    // YOU & MOKU の印(いまいる所)
-    var hm = pts[here]; tourPts = pts;
-    var tw = Math.max(116, 46 + Array.from(teamName()).reduce(function (a, ch) { return a + (ch.charCodeAt(0) > 255 ? 15 : 10); }, 0)); // 名前の長さに合わせる
-    o += '<g id="tourToken" pointer-events="none" transform="translate(' + hm[0] + ' ' + (hm[1] - 40) + ')"><g class="token"><rect x="' + (-tw / 2) + '" y="-34" width="' + tw + '" height="30" rx="15" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3"/>' +
-      '<text y="-13" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">🏸 ' + esc(teamName()) + '</text><path d="M-7 -5 L0 6 L7 -5 Z" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3" stroke-linejoin="round"/></g></g>';
+    // YOU & MOKU の印(いまいる所。いまの地図の中にいる時だけ)
+    tourPts = pts;
+    if (legOf(here) === l) {
+      var hm = pts[here];
+      var tw = Math.max(116, 46 + Array.from(teamName()).reduce(function (a, ch) { return a + (ch.charCodeAt(0) > 255 ? 15 : 10); }, 0)); // 名前の長さに合わせる
+      o += '<g id="tourToken" pointer-events="none" transform="translate(' + hm[0] + ' ' + (hm[1] - 40) + ')"><g class="token"><rect x="' + (-tw / 2) + '" y="-34" width="' + tw + '" height="30" rx="15" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3"/>' +
+        '<text y="-13" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">🏸 ' + esc(teamName()) + '</text><path d="M-7 -5 L0 6 L7 -5 Z" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3" stroke-linejoin="round"/></g></g>';
+    }
     document.getElementById('tourSvg').innerHTML = o;
     document.getElementById('tourCount').textContent = nWon + ' / ' + STAGES.length;
     renderStopCard();
@@ -1973,7 +2239,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: RIVALS[kind].racket }, 0); g.restore(); c = oc;
   }
   function renderStopCard() {
-    var i = settings.stage, d = STAGES[i], pl = PLACES_T[d.city], open = i < progress.unlocked, w = progress.beaten[d.pair.join('-')];
+    var i = settings.stage, d = STAGES[i], pl = PLACES_T[d.city], open = i < progress.unlocked, w = progress.beaten[d.key];
     var prev = i ? STAGES[i - 1].cup.replace('Moku ', '') : '';
     document.getElementById('stopCard').innerHTML =
       '<div class="stopFlag">' + pl.flag + '</div><div class="stopCup">' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</div>' +
@@ -1987,10 +2253,19 @@ body.playing.serving.you-serve #serves { display:flex; }
   }
   function syncOpts() {
     if (settings.stage >= progress.unlocked) settings.stage = progress.unlocked - 1;
+    viewLeg = legOf(settings.stage);
     renderTour();
   }
   document.getElementById('tourSvg').addEventListener('click', function (e) {
-    var g = e.target.closest && e.target.closest('[data-stage]'); if (!g) return; audio();
+    var lg = e.target.closest && e.target.closest('[data-leg]');
+    if (lg) { // ◀ ▶: ほかの地域の地図を見る(行ける所があれば、そのレッグのいちばん新しい大会を選ぶ)
+      if (flying) return; audio(); viewLeg = +lg.getAttribute('data-leg');
+      var Lg = LEGS[viewLeg], pick = -1;
+      for (var q = Lg.from; q <= Lg.to; q++) if (q < progress.unlocked) pick = q;
+      if (pick >= 0) { settings.stage = pick; setRivals(); saveSettings(); }
+      renderTour(); return;
+    }
+    var g = e.target.closest && e.target.closest('[data-stage]'); if (!g || flying) return; audio();
     settings.stage = +g.getAttribute('data-stage');
     if (settings.stage < progress.unlocked) { setRivals(); saveSettings(); }
     renderTour();
@@ -2006,18 +2281,27 @@ body.playing.serving.you-serve #serves { display:flex; }
       var tl = LESSONS[progress.tipLesson]; if (tl && !demo) { say(MOKU, tl.tip); MOKU.sayT = 3.5; } }, 1800);
   }
   // ── 勝って次の街が開いた時: 地図の上を YOU & MOKU が次の街へ飛ぶ(2026-11-27)──
-  var pendingFly = null, tourPts = null;
+  var pendingFly = null, tourPts = null, flying = false;
   function flyToNext(f) {
-    var tok = document.getElementById('tourToken'), seg = document.getElementById('tseg' + f.from), svg = document.getElementById('tourSvg');
+    var tok = document.getElementById('tourToken'), svg = document.getElementById('tourSvg');
     if (!tok || !tourPts) return;
-    var a = tourPts[f.from], b = tourPts[f.to], cp = ROUTE_CTRL[f.from], c0 = MP(cp[0], cp[1]);
+    var cross = legOf(f.from) !== legOf(f.to), seg = cross ? null : document.getElementById('tseg' + f.from);
+    var b = tourPts[f.to], a, c0;
+    if (cross) { // 別の地域へ: 前の街の方角から、地図のはしの外を通って飛んでくる
+      var pf = PLACES_T[STAGES[f.from].city], far = mapPt(LEGS[legOf(f.to)], pf.at[0], pf.at[1]);
+      var vx = far[0] - b[0], vy = far[1] - b[1], t = 1;
+      if (vx < 0) t = Math.min(t, (-70 - b[0]) / vx); if (vx > 0) t = Math.min(t, (1050 - b[0]) / vx);
+      if (vy < 0) t = Math.min(t, (-70 - b[1]) / vy); if (vy > 0) t = Math.min(t, (700 - b[1]) / vy);
+      a = [b[0] + vx * t, b[1] + vy * t]; c0 = routeCtrl(-1, a, b);
+    } else { a = tourPts[f.from]; c0 = routeCtrl(f.from, a, b); }
     var len = seg ? seg.getTotalLength() : 0;
     if (seg) { seg.style.strokeDasharray = len; seg.style.strokeDashoffset = len; }
     var plane = document.createElementNS('http://www.w3.org/2000/svg', 'text'); // 飛んでいる間だけ ✈️
     plane.setAttribute('font-size', '34'); plane.setAttribute('text-anchor', 'middle'); plane.textContent = '✈️'; svg.appendChild(plane);
-    document.getElementById('playBtn').disabled = true;
+    document.getElementById('playBtn').disabled = true; flying = true;
+    if (cross) { showBanner(LEGS[legOf(f.to)].icon + ' ' + LEGS[legOf(f.to)].name.toUpperCase(), 'A new part of the World Tour!'); setTimeout(hideBanner, 1300); }
     setTimeout(function () { tone(520, 880, 0.5, 0.08, 'triangle'); }, 500); // ひゅーん
-    var t0 = performance.now() + 500, DUR = 2200; // 地図を見せてから 0.5 秒後に飛び立つ
+    var t0 = performance.now() + (cross ? 900 : 500), DUR = cross ? 2600 : 2200; // 地図を見せてから飛び立つ
     function step(now2) {
       var u = Math.max(0, Math.min(1, (now2 - t0) / DUR)), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, k = 1 - e;
       var x = k * k * a[0] + 2 * k * e * c0[0] + e * e * b[0], y = k * k * a[1] + 2 * k * e * c0[1] + e * e * b[1];
@@ -2028,11 +2312,12 @@ body.playing.serving.you-serve #serves { display:flex; }
       if (seg) seg.style.strokeDashoffset = len * (1 - e);
       if (u < 1) requestAnimationFrame(step);
       else {
-        plane.remove(); sfx.fanfare(); renderTour();
+        flying = false; plane.remove(); sfx.fanfare(); renderTour();
         var nm = PLACES_T[STAGES[f.to].city].city;
         showBanner('NEXT STOP!', '✈️ Welcome to ' + nm + '!'); setTimeout(hideBanner, 1800);
       }
     }
+    if (cross) tok.setAttribute('transform', 'translate(' + a[0] + ' ' + (a[1] - 40) + ')');
     requestAnimationFrame(step);
   }
   function toTitle() {
@@ -2040,7 +2325,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     show('result', false); show('pause', false); show('title', true); hideBanner(); hideHint();
     document.body.classList.add('on-title'); document.body.classList.remove('playing', 'serving', 'you-serve');
     syncOpts(); resetMatch(); setupServe();
-    if (pendingFly) { var f = pendingFly; pendingFly = null; settings.stage = f.to; saveSettings(); setRivals(); renderTour(); flyToNext(f); }
+    if (pendingFly) { var f = pendingFly; pendingFly = null; settings.stage = f.to; viewLeg = legOf(f.to); saveSettings(); setRivals(); renderTour(); flyToNext(f); }
   }
   function setPause(on) {
     if (on && (phase === 'title' || phase === 'over' || demo)) return;
@@ -2116,7 +2401,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       tile('PERFECT streak', pr.bestPerfectStreak || '–', 'in one match') +
       tile(esc(meName()) + ' · MOKU', pr.youWinners + ' · ' + pr.mokuWinners, t ? esc(meName() === 'YOU' ? 'You' : meName()) + ' ' + Math.round(pr.youWinners / t * 100) + '% of the team' : 'all matches') +
       tile('Matches', pr.played, pr.wins + ' won · ' + pr.losses + ' lost') +
-      tile('Masters won', Object.keys(pr.beaten).length + ' / ' + STAGES.length, 'tournaments') +
+      tile('Cups won', Object.keys(pr.beaten).length + ' / ' + STAGES.length, 'tournaments') +
       tile('Tactics', pr.tacticsBest != null ? pr.tacticsBest + '%' : '–', pr.tacticsLast != null ? 'last match ' + pr.tacticsLast + '%' : 'see 🧠 Review after a match');
     document.getElementById('recordsLessons').innerHTML = pr.lessonStats ? '<div class="lbHead">Tactics Mastery by lesson</div>' + lessonTiles(null) : '';
     var B = [['shutout', '🛡️ SHUTOUT', 'Win 15–0'], ['comeback', '🔥 COMEBACK', 'Win from 5+ points behind']];
