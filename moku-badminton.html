@@ -86,6 +86,10 @@
       強さと速さは大会の番号ではなく STAGES の lv(0〜5)で決める(速さは lv 4 で頭打ち、相手が攻める割合は 80% まで)。
       勝った記録(beaten)のキーは STAGES[].key(最初の4つは前の版と同じ相手ペアのキーなので、前のセーブがそのまま読める)。
       窓の外の目じるしも 20 の街ぶん描いた(cityLandmarks())。
+  - v0.12.0(2026-12-07、保護者の依頼): ①大会ごとに形のちがうトロフィー(CUP_LOOK: 形・金属・取っ手・てっぺん・台の段。リボンは
+    その国の旗の色。決勝は金の王冠)。右のカードは「その国の No.1 を決める大会」に: 旗の色の三角の飾り・★ Who is No.1 in …? ★・
+    ガラスケースの中のトロフィー(勝ったら光る CHAMPIONS、まだなら THE PRIZE、行けない所は 🔒)。②🏆 Trophy Room: 森の木の部屋の
+    棚に、地域ごとにトロフィーを並べる(取っていない所は影と ?)。地図の上の「🏆 n / 24 ›」かガラスケースを押すと開く。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -165,10 +169,49 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 #tourSvg .token { animation:tokenBob 1.2s ease-in-out infinite; }
 @keyframes tokenBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
 .tourSide { display:flex; flex-direction:column; justify-content:space-between; padding:12px 14px; min-height:0; overflow-y:auto; }
-.stopFlag { font-size:34px; line-height:1; }
-.stopCup { font-size:19px; font-weight:800; margin-top:2px; } .stopCity { font-size:12px; font-weight:800; opacity:.65; }
-.stopVs { display:flex; justify-content:center; align-items:flex-end; gap:2px; margin:6px 0 0; }
-.stopVs canvas { position:static; inset:auto; width:76px; height:auto; }
+/* v0.12.0: 右のカード = 国の No.1 を決める大会。旗の色の飾り・ガラスケースのトロフィー・相手 */
+.bunting { margin:-6px -8px 2px; height:22px; } .bunting svg { display:block; width:100%; height:100%; }
+.stopFlag { font-size:1.15em; line-height:1; }
+.stopCup { font-size:20px; font-weight:800; margin-top:2px; line-height:1.15; } .stopCity { font-size:12px; font-weight:800; opacity:.65; }
+.stopNo1 { display:inline-block; margin:3px 0 2px; font-size:11.5px; font-weight:800; letter-spacing:.03em; color:#fff; background:#C2552E;
+  padding:2px 12px; border-radius:4px; border:2px solid var(--ink); box-shadow:0 2px 0 rgba(74,46,26,.35); }
+.stopMain { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:6px; }
+.stopCase { border:none; background:none; padding:0; cursor:pointer; flex:0 0 auto; }
+.stopCase svg { display:block; width:150px; height:auto; filter:drop-shadow(0 4px 0 rgba(74,46,26,.25)); }
+.stopCase:active { transform:scale(.97); }
+.stopRivals { display:flex; flex-direction:column; align-items:center; min-width:0; }
+.spark { animation:twinkle 1.8s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+.spark.s2 { animation-delay:.45s; } .spark.s3 { animation-delay:.9s; } .spark.s4 { animation-delay:1.35s; }
+@keyframes twinkle { 0%,100% { opacity:0; transform:scale(.3); } 50% { opacity:1; transform:scale(1); } }
+.rays { animation:rayGlow 2.4s ease-in-out infinite; } @keyframes rayGlow { 0%,100% { opacity:.18; } 50% { opacity:.45; } }
+.trBtn { font:inherit; font-weight:800; color:var(--ink); background:#FFF3C4; border:2px solid #E0A21B; border-radius:999px; padding:0 9px; cursor:pointer; }
+.trBtn:active { transform:translateY(1px); }
+/* Trophy Room: 森の木の部屋(板張りの壁・上に葉っぱ)、地域ごとの木の棚 */
+#trophies .card.troom { width:min(980px, 96vw); padding:0 0 12px; overflow-y:auto; position:relative;
+  background:repeating-linear-gradient(90deg, #B98656 0 52px, #A9764A 52px 54px, #B07C4E 54px 108px, #9E6B40 108px 110px); }
+.troom::before { content:''; display:block; height:30px; position:sticky; top:0; z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0 0h120v10C110 22 100 8 90 18S70 6 60 16 40 6 30 18 10 8 0 16Z' fill='%234E9A4A'/%3E%3Cpath d='M0 0h120v5C108 14 98 4 86 12S66 2 54 10 34 2 22 12 6 4 0 10Z' fill='%2378BC5A'/%3E%3Ccircle cx='24' cy='20' r='2.4' fill='%23E0473B'/%3E%3Ccircle cx='88' cy='22' r='2.4' fill='%23FFCC4D'/%3E%3C/svg%3E") repeat-x top / 120px 30px; }
+.trHead { position:relative; display:flex; align-items:baseline; justify-content:center; gap:10px; margin:-4px 0 4px; }
+.trHead b { font-size:22px; color:#FFF6E6; text-shadow:0 2px 0 var(--ink), 0 0 6px rgba(74,46,26,.6); }
+.trHead span { font-size:13px; font-weight:800; background:#FFF3C4; border:2px solid var(--ink); border-radius:999px; padding:0 10px; }
+.shelf { margin:6px 18px 10px; }
+.shelfLab { display:inline-block; font-size:12px; font-weight:800; background:var(--paper); border:2px solid var(--ink); border-radius:6px; padding:1px 10px; transform:rotate(-1.5deg); }
+.shelfLab small { opacity:.6; margin-left:4px; }
+.shelfCups { display:flex; justify-content:space-around; align-items:flex-end; gap:4px; padding:4px 6px 0; min-height:76px; }
+.trCup { position:relative; border:none; background:none; padding:0 2px; cursor:pointer; border-radius:10px; }
+.trCup svg { display:block; width:clamp(48px, 7.4vw, 84px); height:auto; }
+#trX { position:absolute; right:14px; top:-6px; width:34px; height:34px; border-radius:50%; border:2.5px solid var(--ink); background:var(--paper); color:var(--ink); font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 2px 0 rgba(74,46,26,.4); }
+.trCup.won svg { filter:drop-shadow(0 0 6px rgba(255,236,150,.85)); animation:cupBob 3s ease-in-out infinite; }
+.trCup.on { background:rgba(255,246,230,.35); box-shadow:0 0 0 2px #FFF3C4; }
+.trCup i { position:absolute; right:-2px; top:2px; font-style:normal; font-size:10.5px; font-weight:800; background:#FFF3C4; border:1.5px solid var(--ink); border-radius:999px; padding:0 4px; }
+@keyframes cupBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-2px); } }
+.board { height:12px; margin:0 -4px; border:2.5px solid var(--ink); border-radius:3px; background:linear-gradient(#9A653B, #6E4426); box-shadow:0 5px 0 rgba(58,34,18,.45); }
+#trInfo { margin:2px 18px 0; background:var(--paper); border:2.5px solid var(--ink); border-radius:12px; padding:6px 12px; display:flex; flex-direction:column; gap:1px; }
+#trInfo b { font-size:15px; } #trInfo span { font-size:12.5px; font-weight:800; opacity:.75; }
+.troom .titleMenu { margin-top:8px; }
+@media (prefers-reduced-motion:reduce) { .spark, .rays, .trCup.won svg { animation:none; } }
+.stopVs { display:flex; justify-content:center; align-items:flex-end; gap:2px; margin:4px 0 0; }
+.stopVs canvas { position:static; inset:auto; width:70px; height:auto; }
 .stopVs b { font-size:13px; font-weight:800; padding-bottom:28px; opacity:.6; }
 .stopNames { font-size:13.5px; font-weight:800; }
 .stopState { display:inline-block; margin-top:6px; font-size:12px; font-weight:800; padding:2px 10px; border-radius:999px; border:2px solid var(--ink); background:#fff; }
@@ -176,7 +219,10 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 #playBtn[disabled] { opacity:.45; filter:grayscale(1); }
 @media (max-height:400px) {
   .tour { gap:8px; } .tourMap { padding:6px 10px 4px; } .tourHead .logo { font-size:19px; } .tourHead .sub { font-size:10.5px; }
-  .tourSide { padding:6px 10px; } .stopFlag { font-size:24px; } .stopCup { font-size:15px; } .stopVs canvas { width:52px; } .stopVs b { padding-bottom:18px; }
+  .tourSide { padding:6px 10px; } .stopCup { font-size:15px; } .stopVs canvas { width:46px; } .stopVs b { padding-bottom:16px; }
+  .bunting { height:14px; margin-top:-4px; } .stopNo1 { font-size:9.5px; padding:1px 8px; margin:1px 0; } .stopCity { font-size:10.5px; }
+  .stopMain { margin-top:2px; gap:4px; } .stopCase svg { width:118px; } #trX { width:28px; height:28px; font-size:13px; top:-4px; }
+  .shelf { margin:2px 12px 6px; } .shelfCups { min-height:60px; } .trHead b { font-size:18px; } #trInfo { margin:2px 12px 0; padding:3px 10px; }
   .stopNames { font-size:12px; } .stopState { margin-top:3px; font-size:10.5px; }
   .tourSide .titleMenu { margin-top:4px; gap:4px; } .tourSide .titleMenuItem { min-width:0 !important; padding:4px 10px; } .tourSide .titleMenu.row .titleMenuItem { font-size:13px; padding:3px 8px; }
   .tourSide .titleMenu.row { flex-wrap:nowrap; }
@@ -351,6 +397,7 @@ body.playing.serving.you-serve #serves { display:block; }
   .shot { width:124px; height:112px; font-size:15px; } .shot svg { width:68px; height:44px; }
   .serve { width:152px; height:114px; font-size:17px; }
   #board { font-size:15px; } #board .num { font-size:26px; }
+  .stopCase svg { width:min(210px, 22vw); } .stopVs canvas { width:82px; }
 }
 @media (max-height:440px) { #shots .shot { width:98px; height:84px; font-size:13px; } #shots .shot svg { height:32px; } }
 @media (max-height:440px) { #serves .serve { width:120px; height:88px; font-size:15px; } }
@@ -372,7 +419,7 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.11.0 · Updated Dec 7, 2026</div>
+<div id="buildInfo">v0.12.0 · Updated Dec 7, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -404,7 +451,7 @@ body.playing.serving.you-serve #serves { display:block; }
 <div class="overlay show" id="title"><div class="tour">
   <!-- ホーム画面 = Moku World Tour(2026-11-27): 東南アジアの絵本の地図に大会をめぐる道すじ。勝った所にトロフィー、次の所に YOU & MOKU -->
   <div class="card tourMap">
-    <div class="tourHead"><div><div class="logo">Moku <span>Badminton</span></div><div class="sub">🌏 Moku World Tour · <b id="tourCount">0 / 24</b> 🏆</div></div>
+    <div class="tourHead"><div><div class="logo">Moku <span>Badminton</span></div><div class="sub">🌏 Moku World Tour · <button class="trBtn" id="trophyBtn" aria-label="Trophy Room">🏆 <b id="tourCount">0 / 24</b> ›</button></div></div>
       <a id="hub-link" href="hub.html">🏠 Home</a></div>
     <svg id="tourSvg" viewBox="0 0 980 630" preserveAspectRatio="xMidYMid meet" aria-label="Tour map"></svg>
   </div>
@@ -421,6 +468,13 @@ body.playing.serving.you-serve #serves { display:block; }
   <div id="recordsLessons" class="lbars"></div>
   <div id="recordsBadges"></div>
   <div class="titleMenu"><button class="titleMenuItem plain" id="recordsClose">Close</button></div>
+</div></div>
+
+<div class="overlay dim" id="trophies"><div class="card troom">
+  <div class="trHead"><b>🏆 Trophy Room</b><span id="trCount"></span><button id="trX" aria-label="Close">✕</button></div>
+  <div id="trShelves"></div>
+  <div id="trInfo"></div>
+  <div class="titleMenu"><button class="titleMenuItem plain" id="trClose">Close</button></div>
 </div></div>
 
 <div class="overlay dim" id="review"><div class="card rv">
@@ -2238,16 +2292,176 @@ body.playing.serving.you-serve #serves { display:block; }
     c = g; g.save(); g.translate(cv2.width / 2 - 6, cv2.height - 8); g.scale(1.25, 1.25); g.strokeStyle = INK; g.lineWidth = lwCm = 3; g.lineJoin = 'round'; g.lineCap = 'round';
     DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: RIVALS[kind].racket }, 0); g.restore(); c = oc;
   }
+  // ── v0.12.0(2026-12-07、保護者の依頼): 大会ごとに形のちがうトロフィー。右のカードのガラスケースと、森の Trophy Room ──
+  // 国(旗の色)= 飾りの旗とリボン・ケースのクッションの色。名前は「その国の No.1 を決める大会」の一言に使う
+  var NATION = {
+    kl: ['Malaysia', ['#CC0001', '#FFCC00', '#010066']], sg: ['Singapore', ['#EF3340', '#FFFFFF']], bkk: ['Thailand', ['#A51931', '#F4F5F8', '#2D2A4A']],
+    jkt: ['Indonesia', ['#CE1126', '#FFFFFF']], tpe: ['Taipei', ['#FE0000', '#000095', '#FFFFFF']], mfm: ['Macau', ['#00785E', '#FBD116', '#FFFFFF']],
+    hkg: ['Hong Kong', ['#DE2910', '#FFFFFF']], sel: ['Korea', ['#CD2E3A', '#FFFFFF', '#0047A0']], tyo: ['Japan', ['#BC002D', '#FFFFFF']],
+    syd: ['Australia', ['#012169', '#E4002B', '#FFFFFF']], yyc: ['Canada', ['#D80621', '#FFFFFF']], cbf: ['the USA', ['#B22234', '#FFFFFF', '#3C3B6E']],
+    mad: ['Spain', ['#AA151B', '#F1BF00']], par: ['France', ['#0055A4', '#FFFFFF', '#EF4135']], bsl: ['Switzerland', ['#DA291C', '#FFFFFF']],
+    mhm: ['Germany', ['#222222', '#DD0000', '#FFCE00']], ode: ['Denmark', ['#C8102E', '#FFFFFF']], van: ['Finland', ['#002F6C', '#FFFFFF']],
+    bhx: ['England', ['#C8102E', '#FFFFFF', '#012169']], del: ['India', ['#FF9933', '#FFFFFF', '#138808']], lko: ['India', ['#FF9933', '#FFFFFF', '#138808']],
+    szx: ['China', ['#DE2910', '#FFDE00']], czx: ['China', ['#DE2910', '#FFDE00']], hgh: ['the World', ['#F2B92B', '#4FA3E0', '#E0473B', '#4E9A4A']]
+  };
+  function no1Line(i) { var n = NATION[STAGES[i].city][0]; return i === STAGES.length - 1 ? 'Who is No.1 in the World?' : 'Who is No.1 in ' + n + '?'; }
+  var CUP_METAL = { g: ['#FFF0A8', '#F2B92B', '#A8740E'], s: ['#FFFFFF', '#CCD5DF', '#7D8998'], b: ['#FAD0A8', '#D98B4E', '#8A4E22'],
+    r: ['#FFE6DE', '#EDA594', '#A75E4D'], j: ['#DDF7E9', '#7FCBA5', '#2F7E5C'], c: ['#FFFFFF', '#CDEBF8', '#76B4D2'] };
+  var CUP_LOOK = [ // [形, 金属, 取っ手, てっぺん, 台の段]。決勝(boss)は金の王冠と2段以上の台
+    ['cup', 'g', 'loop', 'shuttle', 1], ['tall', 's', 'wing', 'star', 1], ['urn', 'g', 'long', 'spire', 1], ['chalice', 'g', 'loop', 'crown', 2],
+    ['tall', 'c', 'none', 'star', 1], ['globe', 's', 'none', 'shuttle', 1], ['cup', 'r', 'wing', 'lid', 1], ['urn', 'j', 'loop', 'lid', 1],
+    ['chalice', 'g', 'wing', 'crown', 2], ['plate', 's', 'none', 'none', 1], ['cup', 's', 'loop', 'leaf', 1], ['tall', 'g', 'long', 'crown', 2],
+    ['chalice', 'b', 'loop', 'ball', 1], ['urn', 'r', 'long', 'lid', 1], ['globe', 'c', 'none', 'star', 1], ['cup', 'b', 'wing', 'shuttle', 1],
+    ['tall', 's', 'loop', 'lid', 1], ['star', 'c', 'none', 'none', 1], ['cup', 'g', 'long', 'crown', 2], ['urn', 'g', 'wing', 'lid', 1],
+    ['chalice', 'j', 'loop', 'star', 1], ['shuttle', 's', 'none', 'none', 1], ['tall', 'r', 'wing', 'ball', 1], ['chalice', 'g', 'longwing', 'crown', 3]
+  ];
+  var CUP_BODY = { // 100×130 のマス。top = いちばん上(てっぺんを載せる所)、lip = 口の楕円、st = 脚の上、h = 取っ手 [左の付け根 x, 上 y, 下 y]
+    cup: { d: 'M26 22 Q26 66 50 74 Q74 66 74 22 Z', lip: [24, 5], top: 22, st: 74, h: [27, 30, 56], shine: 'M33 30 Q33 56 42 66' },
+    tall: { d: 'M35 12 Q35 66 50 76 Q65 66 65 12 Z', lip: [15, 3.5], top: 12, st: 76, h: [36, 20, 52], shine: 'M40 20 Q40 54 46 66' },
+    chalice: { d: 'M18 26 Q24 60 50 68 Q76 60 82 26 Z', lip: [32, 6], top: 26, st: 68, h: [22, 32, 52], shine: 'M28 34 Q34 54 44 60' },
+    urn: { d: 'M34 20 Q22 34 26 52 Q30 70 50 74 Q70 70 74 52 Q78 34 66 20 Z', lip: [16, 4], top: 20, st: 74, h: [28, 28, 58], shine: 'M32 36 Q31 56 42 66' },
+    globe: { c: [50, 44, 27], top: 17, st: 71, h: null, shine: 'M33 34 Q35 24 44 21' },
+    plate: { c: [50, 46, 32], top: 14, st: 78, h: null, shine: 'M28 36 Q32 22 44 18' },
+    star: { star: [50, 44, 31, 13], top: 13, st: 70, h: null, shine: 'M40 30 L46 18' },
+    shuttle: { d: 'M28 12 L72 12 L59 60 L41 60 Z', top: 12, st: 74, h: null, shine: 'M34 18 L44 54' }
+  };
+  function starPts(cx, cy, R, r, n) { var s = []; for (var k = 0; k < n * 2; k++) { var a = -Math.PI / 2 + k * Math.PI / n, q = k % 2 ? r : R; s.push((cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1)); } return 'M' + s.join(' L') + ' Z'; }
+  var cupUid = 0;
+  // ghost = まだ取っていない(影だけ)。中身だけを返すので <svg viewBox="0 0 100 130"> か <g> に入れて使う
+  function cupArt(i, ghost, light) { // light = 暗い木の棚の上の影(明るい色で)
+    var L = CUP_LOOK[i], M = CUP_METAL[L[1]], B = CUP_BODY[L[0]], col = NATION[STAGES[i].city][1], id = 'cm' + (++cupUid);
+    var gc = light ? '255,240,214' : '74,46,26', ink = ghost ? 'rgba(' + gc + ',' + (light ? .7 : .4) + ')' : INK, dash = ghost ? ' stroke-dasharray="4 3"' : '';
+    var gf = 'rgba(' + gc + ',' + (light ? .14 : .08) + ')', met = ghost ? gf : 'url(#' + id + ')', mid = ghost ? gf : M[1], gold = ghost ? gf : 'url(#' + id + 'g)';
+    function P(d, fill, w, extra) { return '<path d="' + d + '" fill="' + (fill || met) + '" stroke="' + ink + '" stroke-width="' + (w || 2.4) + '" stroke-linejoin="round" stroke-linecap="round"' + dash + (extra || '') + '/>'; }
+    var o = '';
+    if (!ghost) o += '<defs><linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="' + M[2] + '"/><stop offset=".3" stop-color="' + M[0] + '"/><stop offset=".58" stop-color="' + M[1] + '"/><stop offset="1" stop-color="' + M[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'g" x1="0" x2="1"><stop offset="0" stop-color="#A8740E"/><stop offset=".3" stop-color="#FFF0A8"/><stop offset=".6" stop-color="#F2B92B"/><stop offset="1" stop-color="#A8740E"/></linearGradient></defs>';
+    // 台(木と金のプレート)。段が多いほど立派
+    var tiers = L[4];
+    if (tiers >= 3) o += P('M10 120 L90 120 L90 129 L10 129 Z', ghost ? '' : '#5E3A20', 2.2);
+    if (tiers >= 2) o += P('M18 111 L82 111 L84 ' + (tiers >= 3 ? 120 : 127) + ' L16 ' + (tiers >= 3 ? 120 : 127) + ' Z', ghost ? '' : '#6E4426', 2.2);
+    o += P('M28 100 Q28 97 31 97 L69 97 Q72 97 72 100 L72 ' + (tiers >= 2 ? 111 : 116) + ' L28 ' + (tiers >= 2 ? 111 : 116) + ' Z', ghost ? '' : '#8A5A35', 2.2);
+    if (!ghost) o += '<rect x="38" y="101" width="24" height="' + (tiers >= 2 ? 6 : 9) + '" rx="1.5" fill="url(#' + id + 'g)" stroke="' + INK + '" stroke-width="1.2"/>';
+    // 脚と結び目
+    var st = B.st, km = (st + 97) / 2;
+    o += P('M45.5 ' + st + ' L54.5 ' + st + ' L57 97 L43 97 Z', met, 2.2);
+    o += '<ellipse cx="50" cy="' + km + '" rx="8" ry="3.6" fill="' + mid + '" stroke="' + ink + '" stroke-width="2"' + dash + '/>';
+    // 取っ手(左を描いて、左右反転で右も)
+    function handle() {
+      if (!B.h || L[2] === 'none') return '';
+      var ax = B.h[0], y1 = B.h[1], y2 = B.h[2], s = '';
+      if (L[2] === 'loop') s += P('M' + ax + ' ' + y1 + ' C' + (ax - 19) + ' ' + (y1 - 2) + ' ' + (ax - 19) + ' ' + (y2 + 2) + ' ' + (ax + 3) + ' ' + y2, 'none', 8.5) + '<path d="M' + ax + ' ' + y1 + ' C' + (ax - 19) + ' ' + (y1 - 2) + ' ' + (ax - 19) + ' ' + (y2 + 2) + ' ' + (ax + 3) + ' ' + y2 + '" fill="none" stroke="' + mid + '" stroke-width="4" stroke-linecap="round"/>';
+      if (L[2] === 'long' || L[2] === 'longwing') { var p = 'M' + ax + ' ' + y1 + ' C' + (ax - 24) + ' ' + (y1 - 4) + ' ' + (ax - 18) + ' ' + (st + 14) + ' 46 ' + (km - 1); s += P(p, 'none', 8.5) + '<path d="' + p + '" fill="none" stroke="' + mid + '" stroke-width="4" stroke-linecap="round"/>'; }
+      if (L[2] === 'wing' || L[2] === 'longwing') s += P('M' + (ax + 1) + ' ' + (y1 + 2) + ' Q' + (ax - 22) + ' ' + (y1 - 10) + ' ' + (ax - 21) + ' ' + (y1 + 8) + ' Q' + (ax - 14) + ' ' + (y1 + 6) + ' ' + (ax - 16) + ' ' + (y1 + 16) + ' Q' + (ax - 8) + ' ' + (y1 + 14) + ' ' + (ax + 1) + ' ' + (y1 + 20) + ' Z', met, 2.2);
+      return s;
+    }
+    var hs = handle(); o += hs + '<g transform="translate(100 0) scale(-1 1)">' + hs + '</g>';
+    // リボン(旗の色)
+    if (!ghost) {
+      var r1 = col[0], r2 = col[1] || col[0];
+      o += '<path d="M47 ' + (km + 1) + ' L40 ' + (km + 14) + ' L44 ' + (km + 12) + ' L46 ' + (km + 16) + ' Z" fill="' + r1 + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M53 ' + (km + 1) + ' L60 ' + (km + 14) + ' L56 ' + (km + 12) + ' L54 ' + (km + 16) + ' Z" fill="' + r2 + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M50 ' + km + ' L41 ' + (km - 5) + ' L41 ' + (km + 5) + ' Z M50 ' + km + ' L59 ' + (km - 5) + ' L59 ' + (km + 5) + ' Z" fill="' + r1 + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="' + km + '" r="2.6" fill="' + r2 + '" stroke="' + INK + '" stroke-width="1.3"/>';
+    }
+    // 本体
+    if (B.d) o += P(B.d, met, 2.6);
+    if (B.c) { o += '<circle cx="' + B.c[0] + '" cy="' + B.c[1] + '" r="' + B.c[2] + '" fill="' + met + '" stroke="' + ink + '" stroke-width="2.6"' + dash + '/>'; }
+    if (B.star) o += P(starPts(B.star[0], B.star[1], B.star[2], B.star[3], 6), met, 2.6);
+    if (!ghost) {
+      if (L[0] === 'globe') o += '<path d="M23 44 L77 44 M50 17 L50 71 M50 17 Q30 44 50 71 M50 17 Q70 44 50 71" fill="none" stroke="' + M[2] + '" stroke-width="1.4" opacity=".7"/>';
+      if (L[0] === 'plate') o += '<circle cx="50" cy="46" r="24" fill="none" stroke="' + M[2] + '" stroke-width="1.5" opacity=".7"/><circle cx="50" cy="46" r="15" fill="' + M[0] + '" stroke="' + M[2] + '" stroke-width="1.5"/>' +
+        '<path d="M44 40 L56 52 M56 40 L44 52" stroke="' + M[2] + '" stroke-width="2" stroke-linecap="round"/>';
+      if (L[0] === 'shuttle') o += '<path d="M38 12 L45 60 M50 12 L50 60 M62 12 L55 60 M31 26 L69 26" fill="none" stroke="' + M[2] + '" stroke-width="1.4" opacity=".75"/>' +
+        '<path d="M40 60 Q50 80 60 60 Z" fill="url(#' + id + 'g)" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      if (B.lip) o += '<ellipse cx="50" cy="' + B.top + '" rx="' + B.lip[0] + '" ry="' + B.lip[1] + '" fill="' + M[2] + '" stroke="' + INK + '" stroke-width="2.2"/>';
+      o += '<path d="' + B.shine + '" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>';
+      if (L[0] === 'cup' || L[0] === 'urn' || L[0] === 'chalice') o += '<path d="' + starPts(50, (B.top + B.st) / 2 + 2, 7, 3, 5) + '" fill="#FFF7D0" stroke="' + M[2] + '" stroke-width="1.2"/>';
+    } else if (B.lip) o += '<ellipse cx="50" cy="' + B.top + '" rx="' + B.lip[0] + '" ry="' + B.lip[1] + '" fill="none" stroke="' + ink + '" stroke-width="2"' + dash + '/>';
+    // てっぺん
+    var t = B.top - (B.lip ? B.lip[1] * 0.4 : 0), tp = L[3];
+    if (tp === 'lid' || tp === 'spire') { var rx = B.lip ? B.lip[0] * 0.85 : 12; o += P('M' + (50 - rx) + ' ' + t + ' Q50 ' + (t - 17) + ' ' + (50 + rx) + ' ' + t + ' Z', met, 2.2); }
+    if (tp === 'lid') o += '<circle cx="50" cy="' + (t - 12) + '" r="3.8" fill="' + gold + '" stroke="' + ink + '" stroke-width="1.8"' + dash + '/>';
+    if (tp === 'spire') o += P('M46.5 ' + (t - 9) + ' Q50 ' + (t - 34) + ' 53.5 ' + (t - 9) + ' Z', gold, 2);
+    if (tp === 'shuttle') o += P('M44 ' + (t - 5) + ' L39 ' + (t - 22) + ' L61 ' + (t - 22) + ' L56 ' + (t - 5) + ' Z', ghost ? '' : '#FFFFFF', 2) + '<circle cx="50" cy="' + (t - 4) + '" r="4.4" fill="' + gold + '" stroke="' + ink + '" stroke-width="1.8"' + dash + '/>';
+    if (tp === 'star') o += P(starPts(50, t - 10, 10, 4.2, 5), gold, 2);
+    if (tp === 'ball') o += '<circle cx="50" cy="' + (t - 7) + '" r="6.5" fill="' + met + '" stroke="' + ink + '" stroke-width="2"' + dash + '/>';
+    if (tp === 'leaf') o += P(starPts(50, t - 10, 10, 5, 5), ghost ? '' : '#D80621', 2);
+    if (tp === 'crown') o += P('M37 ' + (t - 1) + ' L35 ' + (t - 19) + ' L43 ' + (t - 10) + ' L50 ' + (t - 24) + ' L57 ' + (t - 10) + ' L65 ' + (t - 19) + ' L63 ' + (t - 1) + ' Z', gold, 2.2) +
+      (ghost ? '' : '<circle cx="50" cy="' + (t - 7) + '" r="2.6" fill="#E0473B" stroke="' + INK + '" stroke-width="1.2"/><circle cx="41" cy="' + (t - 5) + '" r="1.8" fill="#4FA3E0"/><circle cx="59" cy="' + (t - 5) + '" r="1.8" fill="#4E9A4A"/>');
+    if (ghost) o += '<text x="50" y="' + Math.round((B.top + B.st) / 2 + 9) + '" text-anchor="middle" font-size="26" font-weight="800" fill="' + ink + '" font-family="-apple-system,Segoe UI,Roboto,sans-serif">?</text>';
+    return o;
+  }
+  function cupSVG(i, ghost, light) { return '<svg viewBox="0 0 100 130" aria-hidden="true">' + cupArt(i, ghost, light) + '</svg>'; }
+  // 右のカードのガラスケース: won = 勝ったトロフィーが光る / prize = これから取る賞品 / lock = まだ見えない
+  function caseSVG(i, mode) {
+    var col = NATION[STAGES[i].city][1], id = 'cs' + (++cupUid), o = '<svg viewBox="0 0 160 200" aria-hidden="true">';
+    o += '<defs><radialGradient id="' + id + '" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#FFF4B8" stop-opacity=".95"/><stop offset="1" stop-color="#FFF4B8" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B07A4C"/><stop offset="1" stop-color="#7A4A2A"/></linearGradient></defs>';
+    o += '<rect x="17" y="22" width="126" height="132" fill="' + (mode === 'won' ? '#FFF8E2' : '#EAF5FB') + '"/>';
+    if (mode === 'won') o += '<rect x="17" y="22" width="126" height="132" fill="url(#' + id + ')"/>' +
+      '<path d="M80 30 L70 150 M80 30 L90 150 M80 30 L52 150 M80 30 L108 150" stroke="#FFE27A" stroke-width="6" opacity=".35" class="rays"/>';
+    o += '<ellipse cx="80" cy="146" rx="46" ry="9" fill="' + (col[0] === '#FFFFFF' ? col[1] : col[0]) + '" stroke="' + INK + '" stroke-width="2.4"/>' +
+      '<path d="M36 146 Q80 160 124 146" fill="none" stroke="' + (col[1] || '#fff') + '" stroke-width="2" opacity=".85"/>';
+    o += '<g transform="translate(37 32) scale(.86)"' + (mode === 'prize' ? ' opacity=".92"' : '') + '>' + cupArt(i, mode === 'lock') + '</g>';
+    // ガラス(うすい水色・映りこみ)
+    o += '<rect x="17" y="22" width="126" height="132" fill="rgba(190,228,246,.22)" stroke="' + INK + '" stroke-width="3"/>' +
+      '<path d="M24 30 L44 30 L26 146 L22 146 Z" fill="#fff" opacity=".45"/><path d="M50 30 L56 30 L36 146 L33 146 Z" fill="#fff" opacity=".3"/>' +
+      '<path d="M136 30 L136 146" stroke="#fff" stroke-width="2.5" opacity=".6"/><path d="M17 40 L143 40" stroke="' + INK + '" stroke-width="1" opacity=".18"/>';
+    // 上のふたと台(木)
+    o += '<rect x="10" y="10" width="140" height="14" rx="4" fill="url(#' + id + 'w)" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="6" y="152" width="148" height="20" rx="4" fill="#A0683E" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="14" y="170" width="132" height="24" rx="3" fill="#7A4A2A" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="40" y="156" width="80" height="12" rx="2.5" fill="' + (mode === 'won' ? '#F6CB4A' : '#E8DCC6') + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<text x="80" y="165.3" text-anchor="middle" font-size="8.6" font-weight="800" letter-spacing=".08em" fill="' + INK + '" font-family="-apple-system,Segoe UI,Roboto,sans-serif">' + (mode === 'won' ? 'CHAMPIONS' : mode === 'prize' ? 'THE PRIZE' : '? ? ?') + '</text>';
+    if (mode === 'won') o += '<path class="spark" d="' + starPts(40, 50, 7, 2, 4) + '" fill="#fff"/><path class="spark s2" d="' + starPts(122, 72, 6, 1.8, 4) + '" fill="#FFF3B0"/><path class="spark s3" d="' + starPts(112, 40, 5, 1.6, 4) + '" fill="#fff"/><path class="spark s4" d="' + starPts(46, 112, 5, 1.6, 4) + '" fill="#FFF3B0"/>';
+    if (mode === 'lock') o += '<text x="80" y="84" text-anchor="middle" font-size="22">🔒</text>';
+    return o + '</svg>';
+  }
+  // 旗の色の三角の飾り(大会の気分)
+  function buntingSVG(i) {
+    var col = NATION[STAGES[i].city][1], o = '<svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 Q150 19 300 3" fill="none" stroke="' + INK + '" stroke-width="1.6"/>';
+    for (var k = 0; k < 13; k++) {
+      var t = (k + 0.5) / 13, x = 300 * t, y = (1 - t) * (1 - t) * 3 + 2 * (1 - t) * t * 19 + t * t * 3;
+      o += '<path d="M' + (x - 9).toFixed(1) + ' ' + (y - 0.5).toFixed(1) + ' L' + (x + 9).toFixed(1) + ' ' + (y - 0.5).toFixed(1) + ' L' + x.toFixed(1) + ' ' + (y + 6).toFixed(1) + ' Z" fill="' + col[k % col.length] + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    }
+    return o + '</svg>';
+  }
+  // ── Trophy Room: 森の木の部屋の棚に、地域ごとに大会のトロフィーを並べる(取っていない所は影と ?)──
+  var trPick = 0;
+  function renderTrophies() {
+    var n = 0, o = '';
+    LEGS.forEach(function (Lg) {
+      var c = 0, cups = '';
+      for (var i = Lg.from; i <= Lg.to; i++) {
+        var w = progress.beaten[STAGES[i].key] || 0; if (w) { c++; n++; }
+        cups += '<button class="trCup' + (w ? ' won' : '') + (i === trPick ? ' on' : '') + '" data-cup="' + i + '" aria-label="' + STAGES[i].cup + '">' + cupSVG(i, !w, true) +
+          (w > 1 ? '<i>×' + w + '</i>' : '') + '</button>';
+      }
+      o += '<div class="shelf"><div class="shelfLab">' + Lg.icon + ' ' + Lg.name + ' <small>' + c + ' / ' + (Lg.to - Lg.from + 1) + '</small></div><div class="shelfCups">' + cups + '</div><div class="board"></div></div>';
+    });
+    document.getElementById('trShelves').innerHTML = o;
+    document.getElementById('trCount').textContent = n + ' / ' + STAGES.length;
+    var d = STAGES[trPick], pl = PLACES_T[d.city], w = progress.beaten[d.key] || 0, open = trPick < progress.unlocked;
+    document.getElementById('trInfo').innerHTML = '<b>' + pl.flag + ' ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</b><span>' +
+      (w ? '🏆 Champions' + (w > 1 ? ' ×' + w : '') + ' · ' + pl.city : open ? '✨ Not yet! Win it in ' + pl.city + '.' : '🔒 Far away… keep going on the World Tour!') + '</span>';
+  }
+  function openTrophies() { audio(); trPick = settings.stage; renderTrophies(); show('trophies', true); }
   function renderStopCard() {
     var i = settings.stage, d = STAGES[i], pl = PLACES_T[d.city], open = i < progress.unlocked, w = progress.beaten[d.key];
     var prev = i ? STAGES[i - 1].cup.replace('Moku ', '') : '';
+    // v0.12.0: 旗の色の飾り・「その国の No.1 は?」・ガラスケースの中のトロフィー(押すと Trophy Room)
     document.getElementById('stopCard').innerHTML =
-      '<div class="stopFlag">' + pl.flag + '</div><div class="stopCup">' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</div>' +
+      '<div class="bunting">' + buntingSVG(i) + '</div>' +
+      '<div class="stopCup"><span class="stopFlag">' + pl.flag + '</span> ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</div>' +
+      '<div class="stopNo1">★ ' + no1Line(i) + ' ★</div>' +
       '<div class="stopCity">' + pl.city + ' · ' + (d.boss ? 'Final' : 'Match ' + (i + 1)) + ' · 15 points</div>' +
-      '<div class="stopVs">' + (open ? '<canvas width="150" height="190" data-kind="' + d.pair[0] + '"></canvas><b>&amp;</b><canvas width="150" height="190" data-kind="' + d.pair[1] + '"></canvas>' : '<div style="font-size:42px;padding:10px 0">❔ ❔</div>') + '</div>' +
+      '<div class="stopMain"><button class="stopCase" id="stopCase" aria-label="Trophy Room">' + caseSVG(i, w ? 'won' : open ? 'prize' : 'lock') + '</button>' +
+      '<div class="stopRivals"><div class="stopVs">' + (open ? '<canvas width="150" height="190" data-kind="' + d.pair[0] + '"></canvas><b>&amp;</b><canvas width="150" height="190" data-kind="' + d.pair[1] + '"></canvas>' : '<div style="font-size:34px;padding:8px 0">❔ ❔</div>') + '</div>' +
       '<div class="stopNames">' + (open ? 'VS ' + pairName(i) : 'Rivals: ? & ?') + '</div>' +
-      '<div class="stopState ' + (w ? 'won' : open ? 'next' : 'lock') + '">' + (w ? '🏆 Champions' + (w > 1 ? ' ×' + w : '') : open ? (d.boss ? '👑 Final stop!' : '✨ Next stop!') : '🔒 Win the ' + prev + ' first') + '</div>';
+      '<div class="stopState ' + (w ? 'won' : open ? 'next' : 'lock') + '">' + (w ? '🏆 Champions' + (w > 1 ? ' ×' + w : '') : open ? (d.boss ? '👑 Final stop!' : '✨ Next stop!') : '🔒 Win the ' + prev + ' first') + '</div></div></div>';
     Array.prototype.forEach.call(document.querySelectorAll('#stopCard canvas[data-kind]'), function (cv2) { drawPortrait(cv2, cv2.getAttribute('data-kind')); });
+    document.getElementById('stopCase').addEventListener('click', openTrophies);
     document.getElementById('playBtn').disabled = !open;
     document.getElementById('playBtn').textContent = w ? '▶ Play again' : '▶ Play';
   }
@@ -2409,6 +2623,12 @@ body.playing.serving.you-serve #serves { display:block; }
     show('records', true); startLessonAnims();
   });
   document.getElementById('recordsClose').addEventListener('click', function () { show('records', false); });
+  document.getElementById('trophyBtn').addEventListener('click', openTrophies);
+  document.getElementById('trClose').addEventListener('click', function () { show('trophies', false); });
+  document.getElementById('trX').addEventListener('click', function () { show('trophies', false); });
+  document.getElementById('trShelves').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cup]'); if (!b) return; trPick = +b.getAttribute('data-cup'); renderTrophies();
+  });
 
   // ── Tactics Book: Review で出会ったレッスンが図鑑のようにたまる。お手本の図・やり方・自分の成績と ⭐ ──
   var BOOK_ORDER = ['attack', 'back', 'net', 'space', 'serve', 'keepattack', 'frontback', 'block', 'frontlow', 'mix', 'hurry'];
