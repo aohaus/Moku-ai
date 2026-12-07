@@ -3208,6 +3208,9 @@ html.me-open #ceoPeek { display: none; }
         var p = readJSON('moku:moku-badminton:progress');
         if (!p || !this.isPlayed()) return null;
         var line = '🏆 ' + mbdCups() + ' / ' + MBD_CUPS + ' cups';
+        // v0.13.0(2026-12-07): シングルスの部のカップは別に数える(進み具合・Completed はダブルスの 24 のまま)
+        var sb = p.singles && p.singles.beaten, sn = sb && typeof sb === 'object' ? Object.keys(sb).filter(function (k) { return sb[k] > 0; }).length : 0;
+        if (sn) line += ' · 🧍 ' + Math.min(MBD_CUPS, sn) + ' / ' + MBD_CUPS;
         return p.bestRally ? line + ' · Longest rally ' + p.bestRally : line;
       }
     },
