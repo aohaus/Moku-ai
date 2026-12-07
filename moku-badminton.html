@@ -90,6 +90,9 @@
     その国の旗の色。決勝は金の王冠)。右のカードは「その国の No.1 を決める大会」に: 旗の色の三角の飾り・★ Who is No.1 in …? ★・
     ガラスケースの中のトロフィー(勝ったら光る CHAMPIONS、まだなら THE PRIZE、行けない所は 🔒)。②🏆 Trophy Room: 森の木の部屋の
     棚に、地域ごとにトロフィーを並べる(取っていない所は影と ?)。地図の上の「🏆 n / 24 ›」かガラスケースを押すと開く。
+  - v0.12.1(2026-12-07、保護者「音量を上げても音が出ないことがある」): 古い iPhone(iOS 16 まで)は消音スイッチで Web Audio が
+    鳴らないので、無音の <audio> をくり返し鳴らして再生あつかいにする。裏から戻った・電話のあとに running のまま無音になる
+    不具合のため、戻って最初のタップで AudioContext を作り直す(audio() の上のコメント)。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -419,7 +422,7 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.12.0 · Updated Dec 7, 2026</div>
+<div id="buildInfo">v0.12.1 · Updated Dec 7, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -601,18 +604,48 @@ body.playing.serving.you-serve #serves { display:block; }
   // iPhone / iPad で音が出なくなる時の対策(2026-11-28): ①マナーモード(消音スイッチ)でも鳴らす(Moku Rhythm Cafe と同じ)
   // ②ほかのアプリや電話のあとの 'interrupted' からも戻す ③閉じられていたら作り直す ④最初のタップで無音を1つ鳴らして音を開く
   var audioOpened = false;
-  function audio() {
+  // v0.12.1(2026-12-07、「音量を上げても音が出ないことがある」): ⑤古い iPhone(iOS 16 まで。navigator.audioSession がない)は
+  // Web Audio が消音スイッチに従うので、無音の <audio> を小さくくり返し鳴らして「再生」あつかいにする(よく使われる方法)。
+  // ⑥裏に回ったり電話・ほかのアプリの音のあとに、AudioContext が running のまま音が出なくなる iPhone の不具合があるので、
+  // 戻ってきて最初にタップした時に作り直す(音は鳴らすたびに作るので、作り直しても困らない)。
+  var silentEl = null, freshCtx = false;
+  function silentUrl() { // 0.5 秒の無音の WAV
+    var n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function w(o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function playSilent() {
+    if (navigator.audioSession || document.hidden) return; // 新しい iPhone と PC は audioSession(なければ要らない)
+    if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+    try {
+      if (!silentEl) { silentEl = document.createElement('audio'); silentEl.src = silentUrl(); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny'); silentEl.preload = 'auto'; silentEl.style.display = 'none'; document.body.appendChild(silentEl); }
+      if (silentEl.paused) { var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    } catch (e) {}
+  }
+  function audio(gesture) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (gesture) {
+      playSilent();
+      if (freshCtx && actx) { freshCtx = false; try { actx.close(); } catch (e) {} actx = null; noiseBuf = null; }
+    }
     if (!actx || actx.state === 'closed') { try { actx = new (window.AudioContext || window.webkitAudioContext)(); audioOpened = false; } catch (e) { return null; } }
-    if (actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
-    if (!audioOpened) {
+    if (actx.state !== 'running') { try { var rp = actx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+    if (!audioOpened || gesture) {
       try { var b0 = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b0; s0.connect(actx.destination); s0.start(0); audioOpened = true; } catch (e) {}
     }
     return actx;
   }
-  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { audio(); }, true); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } });
-  window.addEventListener('pageshow', function () { if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } });
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, function () { audio(true); }, true); });
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); if (silentEl) try { silentEl.pause(); } catch (e) {} return; }
+    if (actx && hiddenAt && Date.now() - hiddenAt > 1500) freshCtx = true; // 次のタップで作り直す
+    if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) freshCtx = true; if (actx && actx.state !== 'running') { try { actx.resume(); } catch (er) {} } });
+  window.addEventListener('pagehide', function () { if (silentEl) try { silentEl.pause(); } catch (e) {} });
   function tone(f0, f1, dur, vol, type, delay) {
     var a = audio(); if (!a) return; var t = a.currentTime + (delay || 0);
     var o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine';
