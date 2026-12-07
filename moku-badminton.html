@@ -100,6 +100,12 @@
     進み具合は progress.singles(unlocked / beaten / played / wins)でダブルスとは別。最長ラリーなどの記録は両方で共通。
     勝つとシングルスのカップ(形・金属がダブルスとちがい、胴に青いラケットのメダル)。Trophy Room は棚ごとに2段(上 ダブルス・下 シングルス、n / 48)。
     次: ② Moku コーチ(相手の作戦カード・作戦を選ぶ・8点のインターバルのひとこと)③ シングルスの Review と Tactics Book。
+  - v0.14.0(2026-12-07): シングルスの第2段階「コーチ Moku」。試合の前にスカウティングのカード(相手の絵・クセ・✅ 得意・💡 苦手。SCOUT)で、
+    Moku が出す3つの作戦(💥 Attack! = SMASH / 🕸️ Win at the net = HAIRPIN・PUSH / ↔️ Run them around = CLEAR・DROP。PLANS)から子どもが1つ選ぶ。
+    作戦のショットを数え(ms.plan)、選んだ作戦が相手の苦手をつく作戦なら、そのショットのあとの相手の返球が 30% で一段苦しくなる(PLAN_PRESSURE)。
+    どちらかが 8 点になったらインターバル: Moku のひとことは1つだけ(作戦のショットが少ない → 作戦の説明 / 3点以上負けている → 苦手のヒントか相手ごとの tip /
+    まちがいの多いレッスン / リードしていればほめる)。そこで作戦を変えてもよい。結果画面に選んだ作戦と、苦手をつけたか(つけなかったら次の作戦のヒント)。
+    progress.singles.plans = 作戦ごとに選んだ回数。次: ③ シングルスの Review と Tactics Book。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -263,6 +269,34 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 .rival.on { background:var(--hi); color:#fff; } .rival.on .n { color:var(--ink); } .rival.on .st { opacity:.9; }
 .rival.locked { border-style:dashed; opacity:.55; cursor:default; }
 #resultSub b { color:var(--lo); }
+/* コーチ Moku(v0.14.0) */
+.coach { width:min(640px, 96vw); padding:12px 18px 12px; }
+.chHead { display:flex; align-items:baseline; justify-content:center; gap:10px; flex-wrap:wrap; }
+.chHead b { font-size:21px; } .chHead span { font-size:13px; font-weight:800; opacity:.75; }
+.chTop { display:flex; align-items:center; gap:8px; margin:6px 0 4px; text-align:left; }
+.chTop canvas { position:static; inset:auto; flex:none; width:58px; height:74px; }
+.chSay { position:relative; flex:1; min-width:0; background:#fff; border:2.5px solid var(--ink); border-radius:14px; padding:6px 10px; font-size:14px; font-weight:800; line-height:1.3; }
+.chSay::before { content:''; position:absolute; left:-9px; top:50%; margin-top:-7px; border:7px solid transparent; border-right-color:var(--ink); border-left:0; }
+.chRival { flex:none; display:flex; align-items:center; gap:6px; max-width:46%; background:#FFF6E6; border:2px solid var(--ink); border-radius:12px; padding:4px 8px 4px 4px; }
+.chRival:empty, .chRival.off { display:none; }
+#chInfo { font-size:12px; font-weight:700; line-height:1.35; } #chInfo b { display:block; font-size:14px; }
+#chInfo .good { color:#2E7A3A; } #chInfo .weak { color:#B2451F; }
+.chAsk { font-size:13px; font-weight:800; opacity:.8; margin:4px 0 2px; }
+.chPlans { display:flex; gap:8px; justify-content:center; }
+.chPlans button { flex:1; min-width:0; border:2.5px solid var(--ink); background:#fff; color:var(--ink); border-radius:14px; padding:6px 6px 7px; font-family:inherit; cursor:pointer;
+  box-shadow:0 3px 0 var(--ink); }
+.chPlans button i { display:block; font-style:normal; font-size:24px; line-height:1.1; }
+.chPlans button b { display:block; font-size:14px; } .chPlans button small { display:block; font-size:11px; font-weight:700; opacity:.75; line-height:1.25; margin-top:2px; }
+.chPlans button.on { background:var(--hi); color:#fff; transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+.chPlans button.on small { opacity:.95; }
+.chPlans .now { display:inline-block; font-size:10px; font-weight:800; background:var(--ink); color:#fff; border-radius:999px; padding:0 6px; margin-top:3px; }
+#chGo:disabled { opacity:.45; }
+@media (max-height: 430px) {
+  .coach { padding:7px 14px 8px; } .chHead b { font-size:17px; } .chTop { margin:3px 0 2px; } .chTop canvas { width:44px; height:56px; }
+  .chSay { font-size:12.5px; padding:4px 8px; } #chInfo { font-size:11px; } #chInfo b { font-size:12.5px; }
+  .chPlans button { padding:4px 5px 5px; } .chPlans button i { font-size:19px; } .chPlans button b { font-size:12.5px; } .chPlans button small { font-size:10px; }
+  .chAsk { margin:2px 0 1px; font-size:12px; }
+}
 #resultTitle { font-size:28px; font-weight:800; }
 #resultScore { font-size:40px; font-weight:800; margin:2px 0; letter-spacing:.04em; }
 .titleMenu.row { flex-direction:row; justify-content:center; flex-wrap:wrap; }
@@ -442,7 +476,7 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.13.0 · Updated Dec 7, 2026</div>
+<div id="buildInfo">v0.14.0 · Updated Dec 7, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -521,6 +555,16 @@ body.playing.serving.you-serve #serves { display:block; }
   <div class="logo">Paused</div>
   <div class="titleMenu"><button class="titleMenuItem" id="resumeBtn">▶ Resume</button>
   <button class="titleMenuItem plain" id="quitBtn">Quit to Menu</button></div>
+</div></div>
+
+<!-- シングルス v0.14.0: コーチ Moku のスカウティング(試合の前)とインターバル(8 点) -->
+<div class="overlay dim" id="coach"><div class="card coach">
+  <div class="chHead"><b id="chTitle"></b><span id="chSub"></span></div>
+  <div class="chTop"><canvas id="chMoku" width="150" height="190"></canvas><div class="chSay" id="chSay"></div>
+    <div class="chRival" id="chRival"><canvas id="chFace" width="150" height="190"></canvas><div id="chInfo"></div></div></div>
+  <div class="chAsk" id="chAsk"></div>
+  <div class="chPlans" id="chPlans"></div>
+  <div class="titleMenu row"><button class="titleMenuItem" id="chGo"></button><button class="titleMenuItem plain small" id="chMenu">Menu</button></div>
 </div></div>
 
 <div class="overlay dim" id="result"><div class="card">
@@ -611,6 +655,27 @@ body.playing.serving.you-serve #serves { display:block; }
     koro:  { tag: '🛡️ Super defence', pref: { smash: 0.7, drop: 1, clear: 1.5, net: 1 }, spd: 0.6, fault: 0.6, sm: 1 },
     goro:  { tag: '👑 All-round boss', pref: { smash: 1.4, drop: 1.1, clear: 1, net: 1 }, spd: 0.5, fault: 0.7, sm: 1.1 }
   };
+  // ── コーチ Moku(v0.14.0、2026-12-07): 試合の前のスカウティング・作戦を子どもが選ぶ・8 点のインターバルにひとこと ──
+  // good = 得意・weak = 苦手(カードに出す)・plan = 苦手をつく作戦・tip = 押されている時のひとこと
+  var SCOUT = {
+    ponta: { good: 'Long, high clears', weak: 'Slow at the net', plan: 'net', tip: 'Ponta waits at the back. Make him run to the net!' },
+    kon:   { good: 'Soft drops to the front', weak: 'Can\'t stop a smash', plan: 'attack', tip: 'Kon\'s drops are slow. Step in and smash the high ones!' },
+    nox:   { good: 'Huge smashes', weak: 'Gets tired running back and forth', plan: 'corners', tip: 'Don\'t give Nox high balls in the middle. Send him to the corners!' },
+    ninja: { good: 'Tricky net shots', weak: 'Slow to the back corners', plan: 'corners', tip: 'Ninja loves the net. Clear to the back and make him run!' },
+    chef:  { good: 'Never gives up', weak: 'Misses fast smashes', plan: 'attack', tip: 'Chef Rat is still learning. Smash when it is high!' },
+    moyo:  { good: 'Big happy clears', weak: 'Not good at the net', plan: 'net', tip: 'Moyo hits high and far. Answer with soft net shots!' },
+    koro:  { good: 'Gets every smash back', weak: 'Hates running front and back', plan: 'corners', tip: 'Koro blocks every smash. Clear, then drop — front and back!' },
+    goro:  { good: 'Smash, drop, clear — everything', weak: 'A little slow at the net', plan: 'net', tip: 'Goro is strong at the back. Keep it low at the net!' }
+  };
+  // 作戦。types = その作戦のショット(数えて、インターバルと結果に出す)。苦手をつく作戦の時、そのショットのあとは相手の返球が少し苦しくなる
+  var PLANS = {
+    attack:  { icon: '💥', name: 'Attack!', how: 'Smash every high ball.', types: ['smash'] },
+    net:     { icon: '🕸️', name: 'Win at the net', how: 'Play low HAIRPINS and PUSHES.', types: ['net', 'push'] },
+    corners: { icon: '↔️', name: 'Run them around', how: 'CLEAR to the back, DROP to the front.', types: ['clear', 'drop'] }
+  };
+  var PLAN_KEYS = ['attack', 'net', 'corners'], PLAN_PRESSURE = 0.3;
+  var matchPlan = null, planPressure = false, intervalDone = false, intervalWait = false, coachOpen = false;
+  function planFits() { return !!matchPlan && sgl() && SCOUT[soloKey(settings.stage)].plan === matchPlan; }
   function soloKey(i) { return STAGES[i].pair[0]; }
   function sgl() { return settings.mode === 'singles'; }
   function oppName(i) { return sgl() ? RIVALS[soloKey(i)].name : pairName(i); }
@@ -859,7 +924,8 @@ body.playing.serving.you-serve #serves { display:block; }
     score = [0, 0]; servingTeam = 0; rightCourt = [chars[0], chars[2]]; rally = 0; matchBestRally = 0;
     prevServing = 0; ump.sayT = 0; boardTok++;
     decisions = [];
-    ms = { topSmash: 0, perfectRun: 0, bestPerfect: 0, you: 0, moku: 0, rivalErr: 0, maxBehind: 0 };
+    ms = { topSmash: 0, perfectRun: 0, bestPerfect: 0, you: 0, moku: 0, rivalErr: 0, maxBehind: 0, plan: 0 };
+    planPressure = false; intervalDone = false; intervalWait = false;
     server = chars[0];
     setRivals(); updateBoard();
   }
@@ -999,6 +1065,9 @@ body.playing.serving.you-serve #serves { display:block; }
     shuttle.live = true;
     var serve = type === 'short' || type === 'long';
     rallyShots.push({ type: type, team: ch.team, who: ch.id, y: +y.toFixed(2), q: q, jump: !!jumpNow });
+    var inPlan = !demo && ch === YOU && sgl() && matchPlan && PLANS[matchPlan].types.indexOf(type) >= 0;
+    if (inPlan) ms.plan++;
+    planPressure = inPlan && planFits() && !fault; // 苦手をついた: 次の相手の返球が少し苦しくなる
     lastSide = ch.side; lastHitter = ch; hits++; netHit = false;
     if (!serve) { rally++; if (rally > matchBestRally) matchBestRally = rally; }
     ch.swing = 0.28; ch.swingOver = y > 1.7; if (type === 'smash') ch.jump = 0.4;
@@ -1026,6 +1095,7 @@ body.playing.serving.you-serve #serves { display:block; }
     var q = aiQuality(ch.ai);
     // サーブの返球: 立ち位置の逆をつかれたら(前にいて LONG / 後ろにいて SHORT)、苦しい返球になりやすい
     if (hits === 1 && ch === receiver && ((recvStance === 'front' && lastServe === 'long') || (recvStance === 'back' && lastServe === 'short'))) q = ['perfect', 'good', 'late'][pickW([0.05, 0.35, 0.6])];
+    if (planPressure && ch.team === 1 && q !== 'late' && Math.random() < PLAN_PRESSURE) q = q === 'perfect' ? 'good' : 'late';
     var f = q === 'late' ? Math.random() < Math.min(0.6, ch.ai.fault * 3) : q === 'good' ? Math.random() < ch.ai.fault * 0.4 : false;
     var type = aiShot(ch);
     if (ch.team === 1 && ch.ai.punish && playerGaveChance(ch) && Math.random() < ch.ai.punish) {
@@ -1409,6 +1479,7 @@ body.playing.serving.you-serve #serves { display:block; }
     else crowdReact(rally >= 12 ? 'clap' : 'aww');
     if (!demo) {
       var gw = winnerOf();
+      if (sgl() && !intervalDone && gw < 0 && Math.max(score[0], score[1]) === 8) { intervalDone = true; intervalWait = true; } // 8 点のインターバル
       callTxt = (gw >= 0 ? 'Game! ' + (gw === 0 ? teamName() : oppName(settings.stage)) + (sgl() ? ' wins' : ' win') : (serviceOver ? 'Service over. ' : '') + scoreCall() + (gamePoint() ? ', game point' : ''));
       if (w === 0 && lastHitter === YOU) ms.you++; else if (w === 0 && lastHitter === MOKU) ms.moku++; else if (w === 0) ms.rivalErr++;
       if (score[1] - score[0] > ms.maxBehind) ms.maxBehind = score[1] - score[0];
@@ -1441,6 +1512,7 @@ body.playing.serving.you-serve #serves { display:block; }
     var w = winnerOf();
     if (demo) { if (w >= 0) { score = [0, 0]; } setupServe(); return; }
     if (w >= 0) return endMatch(w);
+    if (intervalWait) { intervalWait = false; openCoach('interval'); return; }
     setupServe();
   }
   var nextStage = 0, review = { cards: [] };
@@ -1483,6 +1555,11 @@ body.playing.serving.you-serve #serves { display:block; }
     document.getElementById('resultTitle').textContent = w === 0 ? (STAGES[st].boss ? 'Champions! 👑' : 'You Win! 🏆') : 'Good Game!';
     document.getElementById('resultScore').textContent = score[0] + ' – ' + score[1];
     document.getElementById('resultSub').innerHTML = opened ? '<b>🔓 New ' + (sgl() ? 'rival: ' : 'rivals: ') + oppName(st + 1) + '!</b>' : '';
+    if (sgl() && matchPlan) { // コーチ Moku: 選んだ作戦と、苦手をつけたか
+      var fitP = planFits(), skP = SCOUT[soloKey(st)];
+      document.getElementById('resultSub').innerHTML += (opened ? '<br>' : '') + '🧠 Plan: ' + PLANS[matchPlan].icon + ' ' + PLANS[matchPlan].name + ' · ' + ms.plan + ' plan shots' +
+        (fitP ? ' · ⭐ You hit the weak spot!' : '<br>💡 Next time try "' + PLANS[skP.plan].name + '" (' + skP.weak.toLowerCase() + ')');
+    }
     function tile(label, val, best, isNew) { return '<div class="stat' + (isNew ? ' new' : '') + '">' + (isNew ? '<i>NEW RECORD!</i>' : '') + '<span>' + label + '</span><b>' + val + '</b><small>' + best + '</small></div>'; }
     document.getElementById('resultStats').innerHTML =
       tile('Longest rally', matchBestRally, 'Best: ' + progress.bestRally, rec.rally) +
@@ -1501,6 +1578,7 @@ body.playing.serving.you-serve #serves { display:block; }
 
   // ── 毎フレームの処理(ゲームの時間で 1/120 秒ずつ)──
   function tick(dt) {
+    if (coachOpen) return; // コーチ Moku の画面の間は止める(1フレームに何回も tick する時も)
     now += dt;
     if (phase === 'serve') { holdShuttle(); if (server !== YOU || demo) { serveTimer -= dt; if (serveTimer <= 0) aiServe(); } }
     if (phase === 'rally' && shuttle.live) {
@@ -2430,7 +2508,7 @@ body.playing.serving.you-serve #serves { display:block; }
   function drawPortrait(cv2, kind) { // 相手の絵(試合と同じ絵を小さく)
     var g = cv2.getContext('2d'), oc = c; g.clearRect(0, 0, cv2.width, cv2.height);
     c = g; g.save(); g.translate(cv2.width / 2 - 6, cv2.height - 8); g.scale(1.25, 1.25); g.strokeStyle = INK; g.lineWidth = lwCm = 3; g.lineJoin = 'round'; g.lineCap = 'round';
-    DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: RIVALS[kind].racket }, 0); g.restore(); c = oc;
+    DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: (RIVALS[kind] || MOKU).racket }, 0); g.restore(); c = oc;
   }
   // ── v0.12.0(2026-12-07、保護者の依頼): 大会ごとに形のちがうトロフィー。右のカードのガラスケースと、森の Trophy Room ──
   // 国(旗の色)= 飾りの旗とリボン・ケースのクッションの色。名前は「その国の No.1 を決める大会」の一言に使う
@@ -2651,15 +2729,75 @@ body.playing.serving.you-serve #serves { display:block; }
     if (settings.stage < T().unlocked) { setRivals(); saveSettings(); }
     renderTour();
   });
+  // ── コーチ Moku の画面: mode = 'scout'(試合の前)/ 'interval'(どちらかが 8 点)──
+  var coachMode = 'scout', pickPlan = null;
+  function coachTip() { // インターバルのひとこと(1つだけ)
+    var a = score[0], b = score[1], P = PLANS[matchPlan], n = ms.plan, sc = SCOUT[soloKey(settings.stage)];
+    if (n < 3) return 'We picked "' + P.name + '", but I saw only ' + n + ' plan shot' + (n === 1 ? '' : 's') + '! ' + P.how;
+    if (b - a >= 3) return planFits() ? sc.tip : 'Hmm… their weak spot: ' + sc.weak.toLowerCase() + '. Maybe try "' + PLANS[sc.plan].name + '"?';
+    var miss = {}, top = null;
+    decisions.forEach(evalDecision);
+    decisions.forEach(function (d) { if (!d.good && d.lesson && LESSONS[d.lesson]) miss[d.lesson] = (miss[d.lesson] || 0) + 1; });
+    Object.keys(miss).forEach(function (k) { if (!top || miss[k] > miss[top]) top = k; });
+    if (top && miss[top] >= 2) return 'One thing: ' + LESSONS[top].why;
+    if (a > b) return planFits() ? 'The plan is working! ' + sc.weak + ' — keep it up, moku!' : 'Nice, you lead! Keep playing "' + P.name + '", moku!';
+    return 'It\'s close! Stick to the plan: ' + P.how;
+  }
+  function openCoach(mode) {
+    coachMode = mode; coachOpen = true; paused = true; hideHint(); hideBanner();
+    var iv = mode === 'interval', sk = soloKey(settings.stage), sc = SCOUT[sk], R = RIVALS[sk];
+    pickPlan = iv ? matchPlan : null;
+    document.getElementById('chTitle').textContent = iv ? '☕ Interval' : '🧠 Coach Moku';
+    document.getElementById('chSub').textContent = iv ? meName() + ' ' + score[0] + ' – ' + score[1] + ' ' + R.name : 'Scouting · VS ' + R.name;
+    document.getElementById('chSay').textContent = iv ? coachTip() : 'This is ' + R.name + '. Look at the card — which plan do you like, moku?';
+    var rv = document.getElementById('chRival');
+    rv.classList.toggle('off', iv);
+    document.getElementById('chInfo').innerHTML = '<b>' + R.name + ' · ' + SOLO[sk].tag + '</b><span class="good">✅ Good at: ' + sc.good + '</span><br><span class="weak">💡 Weak spot: ' + sc.weak + '</span>';
+    drawPortrait(document.getElementById('chFace'), sk); drawPortrait(document.getElementById('chMoku'), 'moku');
+    document.getElementById('chAsk').textContent = iv ? 'Keep the plan, or change it:' : 'Pick our game plan:';
+    renderPlans();
+    show('coach', true);
+  }
+  function renderPlans() {
+    var iv = coachMode === 'interval';
+    document.getElementById('chPlans').innerHTML = PLAN_KEYS.map(function (k) {
+      var P = PLANS[k];
+      return '<button data-plan="' + k + '" class="' + (k === pickPlan ? 'on' : '') + '"><i>' + P.icon + '</i><b>' + P.name + '</b><small>' + P.how + '</small>' +
+        (iv && k === matchPlan ? '<span class="now">NOW</span>' : '') + '</button>';
+    }).join('');
+    var go = document.getElementById('chGo');
+    go.disabled = !pickPlan; go.textContent = iv ? '▶ Back to court' : "▶ Let's play!";
+  }
+  document.getElementById('chPlans').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-plan]'); if (!b) return; audio();
+    pickPlan = b.getAttribute('data-plan'); tone(660, 880, 0.12, 0.06, 'triangle'); renderPlans();
+  });
+  document.getElementById('chGo').addEventListener('click', function () {
+    if (!pickPlan) return; audio();
+    var changed = coachMode === 'interval' && pickPlan !== matchPlan;
+    matchPlan = pickPlan; coachOpen = false; paused = false; show('coach', false);
+    var ps = progress.singles.plans = progress.singles.plans || {};
+    if (coachMode === 'scout') { ps[matchPlan] = (ps[matchPlan] || 0) + 1; beginPlay(); return; }
+    setupServe();
+    say(MOKU, changed ? 'New plan: ' + PLANS[matchPlan].name + '!' : 'Same plan — go, moku!'); MOKU.sayT = 2.5;
+  });
+  document.getElementById('chMenu').addEventListener('click', function () { coachOpen = false; show('coach', false); toTitle(); });
   function startMatch() {
     audio(); demo = false; paused = false;
     show('title', false); show('result', false); show('pause', false);
     document.body.classList.remove('on-title'); document.body.classList.add('playing');
     resetMatch(); setupServe();
+    matchPlan = null;
+    if (sgl()) { openCoach('scout'); return; } // シングルス: 先に Moku と作戦を決める(その間は止めておく)
+    beginPlay();
+  }
+  function beginPlay() {
     showHint(server === YOU ? 'Your serve! Tap SHORT or LONG' : 'You run by yourself — tap a glowing button!', 3);
     showBanner(STAGES[settings.stage].cup.replace('Moku ', '').toUpperCase(), (sgl() ? 'SINGLES · ' : '') + (STAGES[settings.stage].boss ? 'FINAL · ' : 'MATCH ' + (settings.stage + 1) + ' · ') + 'VS ' + oppName(settings.stage));
     introBanner = true; setTimeout(function () { if (introBanner) hideBanner(); introBanner = false; umpCall('Love all, play!');
-      var tl = LESSONS[progress.tipLesson]; if (tl && !demo) { say(MOKU, tl.tip); MOKU.sayT = 3.5; } }, 1800);
+      var tl = LESSONS[progress.tipLesson];
+      if (sgl() && matchPlan) { say(MOKU, PLANS[matchPlan].icon + ' ' + PLANS[matchPlan].name + ' — go, moku!'); MOKU.sayT = 3.5; }
+      else if (tl && !demo) { say(MOKU, tl.tip); MOKU.sayT = 3.5; } }, 1800);
   }
   // ── 勝って次の街が開いた時: 地図の上を YOU & MOKU が次の街へ飛ぶ(2026-11-27)──
   var pendingFly = null, tourPts = null, flying = false;
@@ -2709,7 +2847,8 @@ body.playing.serving.you-serve #serves { display:block; }
     if (pendingFly) { var f = pendingFly; pendingFly = null; settings.stage = f.to; viewLeg = legOf(f.to); saveSettings(); setRivals(); renderTour(); flyToNext(f); }
   }
   function setPause(on) {
-    if (on && (phase === 'title' || phase === 'over' || demo)) return;
+    if (coachOpen) return;
+    if (on && (phase === 'title' || phase === 'over' || demo || coachOpen)) return;
     paused = on; show('pause', on);
   }
   document.getElementById('playBtn').addEventListener('click', function () { if (settings.stage < T().unlocked) startMatch(); });
