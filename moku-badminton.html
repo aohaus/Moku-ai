@@ -111,6 +111,8 @@
   - v0.15.0(2026-12-08、保護者の依頼「右上でこっそり出すよりは、ハブのゲームの画面で入る先を分けたい」): ハブの詳細シートに
     「👥 Doubles」「🧍 Singles」の2つの Play ボタン(moku-badminton.html?mode=doubles / singles)。ゲームの中の切りかえはやめて、
     右のカードの上は今の部の名前だけ(🧍 Singles · Moku is your coach)。?mode= がない時は前に遊んだ部。
+  - v0.15.1(2026-12-08、保護者の依頼): ベンチの Moku とコーチの画面の Moku を正面向きに(drawMokuFront。顔・眉・くちばし・葉っぱの蝶ネクタイ)。
+    スコア表を Badminton App(SmashTour)と同じ、左上の大会中継のような形に(チームの色の帯・白い2段・金色の点数・サーブ側にシャトル)。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -406,16 +408,23 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 /* ── HUD ── */
 #hud { position:fixed; top:calc(8px + var(--sat)); left:0; right:0; z-index:300; pointer-events:none; display:none; }
 body.playing #hud { display:block; }
-#board { margin:0 auto; width:max-content; display:flex; align-items:center; gap:10px; background:var(--paper);
-  border:3px solid var(--ink); border-radius:999px; padding:3px 14px; font-weight:800; font-size:13px;
-  box-shadow:0 3px 0 rgba(74,46,26,.35); }
-#board .num { font-size:22px; min-width:28px; text-align:center; display:inline-block; }
-#board .num.bump { animation:numBump .7s cubic-bezier(.2,1.6,.4,1); }
-@keyframes numBump { 0% { transform:scale(1); color:var(--ink); } 25% { transform:scale(1.7) translateY(-3px); color:#E0A21B; } 100% { transform:scale(1); color:var(--ink); } }
-#board .team { opacity:.8; letter-spacing:.02em; }
-#board .srv { width:14px; text-align:center; font-size:12px; }
-#rally { text-align:center; margin-top:4px; font-size:12px; font-weight:800; color:#fff; text-shadow:0 1px 2px rgba(74,46,26,.8);
-  height:16px; }
+/* v0.15.1(2026-12-08、保護者の依頼): Badminton App(SmashTour)と同じ、大会中継のような左上のスコア表
+   (チームの色の細い帯+白い2段+金色の点数の箱。サーブ側にシャトルの印。リードしている方の箱が少し濃い) */
+#board { position:absolute; left:calc(60px + var(--sal)); top:2px; display:grid; grid-template-columns:auto auto 18px 30px; row-gap:2px;
+  font-weight:800; font-size:12px; color:#1B2330; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+#board .flag { width:6px; height:22px; border-radius:2px 0 0 2px; background:#888; }
+#board .team { background:#fff; height:22px; line-height:22px; padding:0 8px 0 7px; letter-spacing:.04em; white-space:nowrap; text-transform:uppercase; }
+#board .srv { background:#fff; height:22px; display:flex; align-items:center; justify-content:center; }
+#board .srv svg { width:15px; height:15px; visibility:hidden; }
+#board .srv.on svg { visibility:visible; }
+#board .num { background:#C9A24A; color:#fff; height:22px; line-height:22px; text-align:center; font-size:15px; font-variant-numeric:tabular-nums;
+  border-radius:0 2px 2px 0; text-shadow:0 1px 1px rgba(0,0,0,.25); }
+#board .num.lead { background:#B8892E; }
+#board .num.bump { animation:numBump .7s ease-out; }
+@keyframes numBump { 0% { background:#FFF3C4; color:#B8892E; } 100% { } }
+#rally { position:absolute; left:calc(60px + var(--sal)); top:52px; font-size:11px; font-weight:800; color:#fff;
+  background:rgba(20,26,36,.75); padding:0 8px; border-radius:2px; height:16px; line-height:16px; }
+#rally:empty { display:none; }
 #pauseBtn { position:fixed; top:calc(10px + var(--sat)); left:calc(12px + var(--sal)); z-index:310; display:none;
   width:40px; height:40px; border-radius:12px; border:3px solid var(--ink); background:var(--paper); font-size:15px; font-weight:800; color:var(--ink); }
 body.playing #pauseBtn { display:block; }
@@ -459,7 +468,8 @@ body.playing.serving.you-serve #serves { display:block; }
 @media (min-height:600px) {
   .shot { width:124px; height:112px; font-size:15px; } .shot svg { width:68px; height:44px; }
   .serve { width:152px; height:114px; font-size:17px; }
-  #board { font-size:15px; } #board .num { font-size:26px; }
+  #board { font-size:14px; grid-template-columns:auto auto 22px 36px; } #board .flag, #board .team, #board .srv, #board .num { height:27px; line-height:27px; }
+  #board .num { font-size:18px; } #rally { top:62px; }
   .stopCase svg { width:min(210px, 22vw); } .stopVs canvas { width:82px; }
 }
 @media (max-height:440px) { #shots .shot { width:98px; height:84px; font-size:13px; } #shots .shot svg { height:32px; } }
@@ -482,13 +492,13 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.15.0 · Updated Dec 8, 2026</div>
+<div id="buildInfo">v0.15.1 · Updated Dec 8, 2026</div>
 
 <canvas id="cv"></canvas>
 
 <div id="hud"><div id="board">
-  <span class="srv" id="srv0"></span><span class="team" id="team0">YOU &amp; MOKU</span><span class="num" id="sc0">0</span>
-  <span>–</span><span class="num" id="sc1">0</span><span class="team" id="team1">KON &amp; PONTA</span><span class="srv" id="srv1"></span>
+  <span class="flag" id="flag0"></span><span class="team" id="team0">YOU &amp; MOKU</span><span class="srv" id="srv0"><svg viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><path d="M5 2 L19 2 L15 14 L9 14 Z" fill="none" stroke="#1B2330" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 2 V14" stroke="#1B2330" stroke-width="1.6"/><path d="M8.5 15 h7 v1.5 a3.5 3.5 0 0 1 -7 0 Z" fill="#1B2330"/></g></svg></span><span class="num" id="sc0">0</span>
+  <span class="flag" id="flag1"></span><span class="team" id="team1">KON &amp; PONTA</span><span class="srv" id="srv1"><svg viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><path d="M5 2 L19 2 L15 14 L9 14 Z" fill="none" stroke="#1B2330" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 2 V14" stroke="#1B2330" stroke-width="1.6"/><path d="M8.5 15 h7 v1.5 a3.5 3.5 0 0 1 -7 0 Z" fill="#1B2330"/></g></svg></span><span class="num" id="sc1">0</span>
 </div><div id="rally"></div></div>
 <button id="pauseBtn" aria-label="Pause">❚❚</button>
 
@@ -909,6 +919,8 @@ body.playing.serving.you-serve #serves { display:block; }
     YOU.ai = demo ? MOKU_AI : null;
     document.getElementById('team1').textContent = oppName(settings.stage);
     document.getElementById('team0').textContent = teamName();
+    document.getElementById('flag0').style.background = YOU.look.shirt || '#4FA3E0'; // チームの色: YOU のシャツ / 相手のラケット
+    document.getElementById('flag1').style.background = RIVALS[sgl() ? soloKey(settings.stage) : d.pair[0]].racket;
     if (bg && (builtCity !== d.city || builtMode !== settings.mode)) buildBg();
   }
   function speedOf(ch) { return ch.ai ? ch.ai.speed : ch.speed; }
@@ -2050,6 +2062,7 @@ body.playing.serving.you-serve #serves { display:block; }
   // Moku: 横幅はそのまま、高さは前の約 7 割(2026-11-27)
   function drawMoku(ch, lp) {
     var bm = ch.bench ? (ch.moodT > 0 ? ch.mood : 'idle') : null; // ベンチの Moku(シングルス): idle / cheer / sad
+    if (ch.bench || ch.front) return drawMokuFront(bm || 'idle');
     E(-10 + lp, -3, 9, 5, '#F2A03D'); E(10 - lp, -3, 9, 5, '#F2A03D');
     if (!bm) E(-30, -34, 9, 17, '#A96F45', 0.25); // 左の翼
     c.fillStyle = '#C99366'; c.beginPath(); c.moveTo(-22, -54); c.lineTo(-17, -74); c.lineTo(-6, -60); c.fill(); c.stroke();
@@ -2064,6 +2077,38 @@ body.playing.serving.you-serve #serves { display:block; }
     if (bm === 'cheer') { E(-31, -64, 8, 17, '#A96F45', -0.45 + wv); E(31, -64, 8, 17, '#A96F45', 0.45 - wv); }
     else if (bm === 'sad') { E(-17, -60, 8, 15, '#A96F45', 1.15); E(17, -60, 8, 15, '#A96F45', -1.15); }
     else { E(-30, -32, 8, 16, '#A96F45', 0.3); E(30, -32, 8, 16, '#A96F45', -0.3); }
+  }
+  // 正面を向いた Moku(v0.15.1、2026-12-08、保護者の依頼「後ろ向きなので正面版で」): ベンチのコーチと、コーチの画面の絵。
+  // 顔の白い丸・大きな目と太い眉(いつもの少し怒った顔)・オレンジのくちばし・首の葉っぱの蝶ネクタイ。翼は idle / cheer / sad
+  function drawMokuFront(bm) {
+    E(-10, -3, 9, 5, '#F2A03D'); E(10, -3, 9, 5, '#F2A03D');
+    c.fillStyle = '#C99366'; c.beginPath(); c.moveTo(-22, -54); c.lineTo(-17, -74); c.lineTo(-6, -60); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(8, -60); c.lineTo(19, -74); c.lineTo(23, -54); c.fill(); c.stroke();
+    E(0, -34, 32, 31, '#C99366');
+    E(0, -13, 17, 10, '#F4E6D7'); // おなか
+    c.strokeStyle = 'rgba(120,70,40,.4)'; c.lineWidth = lwCm * 0.55;
+    [[-7, -15], [5, -15], [-1, -9]].forEach(function (q) { c.beginPath(); c.moveTo(q[0] - 3, q[1] - 2); c.lineTo(q[0], q[1] + 1); c.lineTo(q[0] + 3, q[1] - 2); c.stroke(); });
+    c.strokeStyle = INK; c.lineWidth = lwCm;
+    E(-11, -42, 12, 12, '#F4E6D7'); E(11, -42, 12, 12, '#F4E6D7'); // 顔の白い丸
+    if (bm === 'cheer') { // うれしい: にっこり目
+      c.lineWidth = lwCm * 1.1;
+      c.beginPath(); c.arc(-11, -40, 5.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+      c.beginPath(); c.arc(11, -40, 5.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.lineWidth = lwCm;
+    } else {
+      E(-11, -42, 7, 7.5, '#FFFFFF'); E(11, -42, 7, 7.5, '#FFFFFF');
+      E(-10, -41, 3.8, 4.4, '#2B1B12', 0, true); E(10, -41, 3.8, 4.4, '#2B1B12', 0, true);
+      E(-8.8, -42.6, 1.3, 1.3, '#FFFFFF', 0, true); E(11.2, -42.6, 1.3, 1.3, '#FFFFFF', 0, true);
+    }
+    c.lineWidth = lwCm * 1.3; c.beginPath(); // 眉: ふだんは少し怒った眉、取られた時は困り眉
+    if (bm === 'sad') { c.moveTo(-18, -50); c.lineTo(-5, -54); c.moveTo(18, -50); c.lineTo(5, -54); }
+    else { c.moveTo(-18, -55); c.lineTo(-5, -51); c.moveTo(18, -55); c.lineTo(5, -51); }
+    c.stroke(); c.lineWidth = lwCm;
+    c.fillStyle = '#F2A03D'; c.beginPath(); c.moveTo(-4.5, -37); c.lineTo(4.5, -37); c.lineTo(0, -29); c.closePath(); c.fill(); c.stroke(); // くちばし
+    E(-7, -24, 7, 4, '#7FB56A', 0.35); E(7, -24, 7, 4, '#7FB56A', -0.35); E(0, -24, 3, 3, '#5E9A4C'); // 葉っぱの蝶ネクタイ
+    var wv = Math.sin(now * 14) * 0.25;
+    if (bm === 'cheer') { E(-31, -64, 8, 17, '#A96F45', -0.45 + wv); E(31, -64, 8, 17, '#A96F45', 0.45 - wv); }
+    else if (bm === 'sad') { E(-17, -60, 8, 15, '#A96F45', 1.15); E(17, -60, 8, 15, '#A96F45', -1.15); }
+    else { E(-30, -30, 8, 16, '#A96F45', 0.3); E(30, -30, 8, 16, '#A96F45', -0.3); }
   }
   // シングルスの Moku のベンチ(コートの手前の横。木の長いす)
   function drawBench() {
@@ -2319,7 +2364,8 @@ body.playing.serving.you-serve #serves { display:block; }
   }
   function updateBoard() {
     document.getElementById('sc0').textContent = score[0]; document.getElementById('sc1').textContent = score[1];
-    document.getElementById('srv0').textContent = servingTeam === 0 ? '🏸' : ''; document.getElementById('srv1').textContent = servingTeam === 1 ? '🏸' : '';
+    document.getElementById('srv0').classList.toggle('on', servingTeam === 0); document.getElementById('srv1').classList.toggle('on', servingTeam === 1);
+    document.getElementById('sc0').classList.toggle('lead', score[0] > score[1]); document.getElementById('sc1').classList.toggle('lead', score[1] > score[0]);
   }
   var hintTimer = 0;
   function showHint(t, sec) { var h = document.getElementById('hint'); h.textContent = t; h.classList.add('show'); hintTimer = sec || 0; }
@@ -2525,8 +2571,8 @@ body.playing.serving.you-serve #serves { display:block; }
   }
   function drawPortrait(cv2, kind) { // 相手の絵(試合と同じ絵を小さく)
     var g = cv2.getContext('2d'), oc = c; g.clearRect(0, 0, cv2.width, cv2.height);
-    c = g; g.save(); g.translate(cv2.width / 2 - 6, cv2.height - 8); g.scale(1.25, 1.25); g.strokeStyle = INK; g.lineWidth = lwCm = 3; g.lineJoin = 'round'; g.lineCap = 'round';
-    DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: (RIVALS[kind] || MOKU).racket }, 0); g.restore(); c = oc;
+    c = g; g.save(); g.translate(cv2.width / 2 - 6, cv2.height - 8); var sc0 = kind === 'moku' ? 1.9 : 1.25; g.scale(sc0, sc0); // Moku は背が低いので大きめに g.strokeStyle = INK; g.lineWidth = lwCm = 3; g.lineJoin = 'round'; g.lineCap = 'round';
+    DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: (RIVALS[kind] || MOKU).racket, front: kind === 'moku' }, 0); g.restore(); c = oc;
   }
   // ── v0.12.0(2026-12-07、保護者の依頼): 大会ごとに形のちがうトロフィー。右のカードのガラスケースと、森の Trophy Room ──
   // 国(旗の色)= 飾りの旗とリボン・ケースのクッションの色。名前は「その国の No.1 を決める大会」の一言に使う
