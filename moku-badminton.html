@@ -113,6 +113,11 @@
     右のカードの上は今の部の名前だけ(🧍 Singles · Moku is your coach)。?mode= がない時は前に遊んだ部。
   - v0.15.1(2026-12-08、保護者の依頼): ベンチの Moku とコーチの画面の Moku を正面向きに(drawMokuFront。顔・眉・くちばし・葉っぱの蝶ネクタイ)。
   - v0.15.2(2026-12-08、保護者の依頼「Moku コーチはこれを小さく」): コーチの Moku(ベンチとコーチの画面)を、ヒーローの絵に Closet の 青い帽子・Cool Shades・金メダル を重ねた絵に(COACH_LOOK / coachArt。shared/moku-moint.js を data-mode="none" で読む)。よろこぶと跳ねる・取られるとうなだれる。
+  - v0.16.0(2026-12-08): シングルスの第3段階「シングルスの Review と Tactics Book」。シングルスのレッスン3つ(SOLO_KEYS / SOLO_LESSONS / soloSits):
+    🏃 Open court(相手がネット前から打った → 奥へ・奥から打った → 前へ)・⏳ Buy time(遅れた・奥の角に振られて低い球 → 高く深い CLEAR)・
+    📏 Keep it in(シングルスの線はせまい。外・ネットになったショット)。シングルスの試合では、まちがいのカードにシングルスのレッスンを先に出す。
+    Review の1枚目は「Coach Moku · Tactics n%」で、レッスンのカードは「🧍 Singles」のページが先頭(ダブルスと Records ではシングルスで遊んだら最後のページ)。
+    Tactics Book は 11 → 14(🧍 Singles の区切りのあとに3つ。お手本の図は YOU と相手の2人だけ)。成績は今までと同じ lessonStats / lessonRecent / book。
     スコア表を Badminton App(SmashTour)と同じ、左上の大会中継のような形に(チームの色の帯・白い2段・金色の点数・サーブ側にシャトル)。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
@@ -343,6 +348,7 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 .lpages { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-top:10px; }
 .lpages::-webkit-scrollbar { display:none; }
 .lgrid { flex:0 0 100%; scroll-snap-align:start; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; padding:0 2px; } /* 5 つで1ページ */
+.lgrid.three { grid-template-columns:repeat(3, minmax(0, 1fr)); padding:0 20%; } /* シングルスの 3 つ(1枚の大きさは 5 つの時と同じ) */
 .ltabs { display:flex; gap:6px; justify-content:center; }
 .ltab { border:2px solid var(--ink); background:#fff; color:var(--ink); border-radius:999px; padding:3px 14px; font-weight:800; font-size:13px; }
 .ltab small { font-size:10.5px; opacity:.6; } .ltab.on { background:var(--hi); color:#fff; } .ltab.on small { opacity:.85; }
@@ -372,6 +378,7 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 #bkTabs { display:flex; gap:6px; justify-content:center; margin:6px 0 2px; flex-wrap:wrap; }
 #bkTabs button { border:2px solid var(--ink); background:#fff; border-radius:12px; padding:3px 9px; font-weight:800; font-size:13px; color:var(--ink); min-width:52px; }
 #bkTabs button small { display:block; font-size:9px; letter-spacing:-.5px; color:#E0A21B; height:11px; }
+#bkTabs .bkSep { align-self:center; font-weight:800; font-size:11px; color:var(--ink); opacity:.7; padding:0 2px 0 6px; border-left:2px dashed rgba(74,46,26,.35); }
 #bkTabs button.on { background:var(--hi); color:#fff; } #bkTabs button.locked { border-style:dashed; opacity:.5; }
 #bkCanvas { position:static; inset:auto; width:46%; max-width:340px; height:auto; border-radius:10px; flex:none; }
 #bkCanvas.locked { filter:grayscale(1) opacity(.35); }
@@ -494,7 +501,7 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.15.2 · Updated Dec 8, 2026</div>
+<div id="buildInfo">v0.16.0 · Updated Dec 8, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -1096,7 +1103,7 @@ body.playing.serving.you-serve #serves { display:block; }
     shuttle.v = makeShot(ch, type, q, fault);
     shuttle.live = true;
     var serve = type === 'short' || type === 'long';
-    rallyShots.push({ type: type, team: ch.team, who: ch.id, y: +y.toFixed(2), q: q, jump: !!jumpNow });
+    rallyShots.push({ type: type, team: ch.team, who: ch.id, y: +y.toFixed(2), q: q, jump: !!jumpNow, x: +Math.abs(ch.x).toFixed(2) });
     var inPlan = !demo && ch === YOU && sgl() && matchPlan && PLANS[matchPlan].types.indexOf(type) >= 0;
     if (inPlan) ms.plan++;
     planPressure = inPlan && planFits() && !fault; // 苦手をついた: 次の相手の返球が少し苦しくなる
@@ -1189,6 +1196,9 @@ body.playing.serving.you-serve #serves { display:block; }
   };
   // レッスンごとの Tactics score / Mastery を出すレッスン(2026-11-27 に 10 に。6〜10 は子どもたちが候補 8 つから選んだ 5 つ)
   var FIVE = ['attack', 'back', 'net', 'space', 'serve', 'keepattack', 'frontback', 'block', 'frontlow', 'mix'];
+  // シングルスのレッスン(v0.16.0、2026-12-08。シングルスの試合でだけ出番がある。SOLO_KEYS / soloSits)
+  var SOLO_KEYS = ['opencourt', 'buytime', 'keepin'];
+  var ALL_LESSONS = FIVE.concat(SOLO_KEYS);
   // バーの一覧(弱いレッスン = いちばん低い % に「Your habit」)
   // レッスンのカード(5 つ。Lesson 6〜10 もこの LESSON_LIST に足せば同じように並ぶ)
   // ── 達成度(Mastery): そのレッスンをどれだけ理解して、実践できているか(2026-11-27、保護者と決定)──
@@ -1204,9 +1214,9 @@ body.playing.serving.you-serve #serves { display:block; }
     return { acc: acc, good: q.g, und: und, prac: prac, mastery: Math.round(100 * (0.5 * und + 0.5 * prac)) };
   }
   // before: 試合の前の達成度(Review では、この試合でどれだけ上がったかを出す)
-  function lessonTiles(before) {
+  function lessonTiles(before, soloFirst) {
     var weak = null; // Your habit! = 最近の正しく選べた割合がいちばん低いレッスン(80% 未満、4 回以上)
-    FIVE.forEach(function (k) { var pt = lessonParts(k), r = ((progress.lessonRecent || {})[k] || ''); if (pt && r.length >= 4 && pt.acc < MASTER_ACC && (!weak || pt.acc < weak.acc)) weak = { k: k, acc: pt.acc }; });
+    ALL_LESSONS.forEach(function (k) { var pt = lessonParts(k), r = ((progress.lessonRecent || {})[k] || ''); if (pt && r.length >= 4 && pt.acc < MASTER_ACC && (!weak || pt.acc < weak.acc)) weak = { k: k, acc: pt.acc }; });
     // 5 つずつ 2 ページ(Basics / Rally smarts)を横にスクロール。各カードに、何のレッスンかを短い1行で(2026-11-27)
     function tile(k) {
       var L = LESSONS[k], pt = lessonParts(k), m = pt ? pt.mastery : null;
@@ -1218,12 +1228,14 @@ body.playing.serving.you-serve #serves { display:block; }
         '<div class="lrow"><span class="bar"><i style="width:' + (m || 0) + '%"></i></span>' +
         '<span class="lp">' + (m == null ? '–' : m + '%') + (d ? '<small class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '') + d + '</small>' : '') + '</span></div></div>';
     }
-    var pages = [['Basics', FIVE.slice(0, 5)], ['Rally smarts', FIVE.slice(5)]];
-    return '<div class="ltabs">' + pages.map(function (pg, i) { return '<button class="ltab' + (i ? '' : ' on') + '" data-page="' + i + '">' + (i + 1) + '. ' + pg[0] + ' <small>' + (i * 5 + 1) + '–' + (i * 5 + pg[1].length) + '</small></button>'; }).join('') + '</div>' +
-      '<div class="lpages">' + pages.map(function (pg) { return '<div class="lgrid">' + pg[1].map(tile).join('') + '</div>'; }).join('') + '</div>' +
+    // シングルスのページ(3 つ): シングルスの試合の Review では先頭に、ほかはシングルスで遊んだことがあれば最後に
+    var pages = [['Basics', FIVE.slice(0, 5), 1], ['Rally smarts', FIVE.slice(5), 6]], soloPg = ['🧍 Singles', SOLO_KEYS, 11];
+    if (soloFirst) pages.unshift(soloPg); else if (SOLO_KEYS.some(function (k) { return lessonParts(k); }) || (progress.singles && progress.singles.played)) pages.push(soloPg);
+    return '<div class="ltabs">' + pages.map(function (pg, i) { return '<button class="ltab' + (i ? '' : ' on') + '" data-page="' + i + '">' + (pg[2] === 11 ? '' : (pg[2] > 1 ? 2 : 1) + '. ') + pg[0] + ' <small>' + pg[2] + '–' + (pg[2] + pg[1].length - 1) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="lpages">' + pages.map(function (pg) { return '<div class="lgrid' + (pg[1].length === 3 ? ' three' : '') + '">' + pg[1].map(tile).join('') + '</div>'; }).join('') + '</div>' +
       '<div class="ldetail hint">% = Mastery: how well you know and use each lesson. Tap one to learn more.</div>';
   }
-  function masterySnapshot() { var o = {}; FIVE.forEach(function (k) { var pt = lessonParts(k); o[k] = pt ? pt.mastery : null; }); return o; }
+  function masterySnapshot() { var o = {}; ALL_LESSONS.forEach(function (k) { var pt = lessonParts(k); o[k] = pt ? pt.mastery : null; }); return o; }
   // お手本のアニメーション(GIF のようにくり返す): 相手から球が来る → YOU が打つ → 緑の正しいショットで落ちる。赤の点線と ✗ はよくあるまちがい
   function drawLessonAnim(cv2, k, t) {
     var g = cv2.getContext('2d'), Wd = 320, Hd = 180, ex = BOOK[k].ex, T = t % 2.8;
@@ -1240,7 +1252,7 @@ body.playing.serving.you-serve #serves { display:block; }
     g.strokeStyle = 'rgba(226,87,60,.55)'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(bad[0], bad[1]); g.quadraticCurveTo(bad[2], bad[3], bad[4], bad[5]); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#E2573C'; g.lineWidth = 3; g.beginPath(); g.moveTo(bad[4] - 6, bad[5] - 6); g.lineTo(bad[4] + 6, bad[5] + 6); g.moveTo(bad[4] + 6, bad[5] - 6); g.lineTo(bad[4] - 6, bad[5] + 6); g.stroke();
     var who = [['#4FA3E0', 9], ['#C99366', 7], ['#B59CF0', 7], ['#E8A65A', 7]];
-    ex.pos.forEach(function (q, i) { g.fillStyle = who[i][0]; g.strokeStyle = '#4A2E1A'; g.lineWidth = 2; g.beginPath(); g.arc(X(q[0]), Z(q[1]), who[i][1], 0, TAU); g.fill(); g.stroke(); });
+    ex.pos.forEach(function (q, i) { if (BOOK[k].sg && (i === 1 || i === 3)) return; g.fillStyle = who[i][0]; g.strokeStyle = '#4A2E1A'; g.lineWidth = 2; g.beginPath(); g.arc(X(q[0]), Z(q[1]), who[i][1], 0, TAU); g.fill(); g.stroke(); });
     var sh, serve = k === 'serve', u;
     if (T < 0.8 && !serve) { u = T / 0.8; var src = [X(ex.pos[2][0]), Z(ex.pos[2][1])]; sh = [src[0] + (x0 - src[0]) * u, src[1] + (z0 - src[1]) * u - Math.sin(u * Math.PI) * 22]; }
     else if (T < 0.95) { sh = [x0, z0]; }
@@ -1313,6 +1325,36 @@ body.playing.serving.you-serve #serves { display:block; }
   };
   var NEW_FIVE = ['keepattack', 'frontback', 'block', 'frontlow', 'mix'];
   NEW_FIVE.forEach(function (k) { LESSONS[k] = NEW_LESSONS[k]; NEXT_TIP[k] = NEW_TIP[k]; });
+  // ── シングルスのレッスン(v0.16.0、2026-12-08。シングルスの第3段階)──
+  // ひとりでコート全体を守るシングルスならではの3つ。コーチ Moku の言葉で。判定はルール(soloSits)。
+  // ① Open court: 相手がネット前から打った(か、真ん中(ネットから 3.5m)より前にいる)→ 奥へ CLEAR。奥から打った → DROP など前へ。
+  // ② Buy time: 遅れた / 奥の角に振られて低い球 → 高く深い CLEAR で真ん中にもどる時間を作る(物理でも良ければ良い判断)。
+  // ③ Keep it in: シングルスは横の線が内側なのでせまい。外・ネットになったショット(ほかに入るショットがあった時)。
+  var SOLO_LESSONS = {
+    opencourt: { icon: '🏃', title: 'Open court', why: 'Your rival had just hit from the other end and was still running back. In singles there is no partner to help — hit to the open end of the court!', tip: 'Find the open court, moku!' },
+    buytime:   { icon: '⏳', title: 'Buy time', why: 'You were stretched or late. A high, deep CLEAR gives you time to run back to the middle.', tip: 'In trouble? Clear it high, moku!' },
+    keepin:    { icon: '📏', title: 'Keep it in', why: 'Singles lines are narrow! That shot went out or into the net. A safer shot keeps the rally alive.', tip: 'Singles lines are narrow, moku!' }
+  };
+  var SOLO_TIP = {
+    opencourt: 'Rival hit from the net → CLEAR · from the back → DROP',
+    buytime: 'Late or stretched → high, deep CLEAR',
+    keepin: 'Narrow lines → play the safe shot'
+  };
+  SOLO_KEYS.forEach(function (k) { LESSONS[k] = SOLO_LESSONS[k]; NEXT_TIP[k] = SOLO_TIP[k]; });
+  var SOLO_HOME = 3.5; // シングルスで相手がもどる真ん中(ネットからの距離)
+  function soloSits(d, y, x) {
+    var out = [], rv = d.pos[2], me = d.pos[0], t = d.type, pv = d.prev;
+    if (!d.sg || d.serve) return out;
+    // 相手がどこから打ったか(打ったあとは真ん中へもどろうと走っている)。今立っている所が外れていればそれも
+    var rx = pv && pv.team === 1 && pv.x != null ? pv.x : Math.abs(rv[0]);
+    if (Math.abs(rv[0]) < SOLO_HOME - 1.0 || Math.abs(rv[0]) > SOLO_HOME + 1.2) rx = Math.abs(rv[0]);
+    if (rx < SOLO_HOME - 1.0) out.push({ id: 'opencourt', good: t === 'clear' || (t === 'smash' && y >= 1.85) });
+    else if (rx > SOLO_HOME + 1.2) out.push({ id: 'opencourt', good: t === 'drop' || t === 'net' || t === 'push' || (t === 'smash' && x <= 5.0) });
+    if ((d.q === 'late' && y < 2.2) || (y < 1.85 && Math.abs(me[0]) > 5.0 && Math.abs(me[1]) > 1.5)) out.push({ id: 'buytime', good: t === 'clear' || d.good });
+    var r = d.res || {}, safe = Object.keys(r).some(function (k) { return !r[k].out && !r[k].net; }), risky = Object.keys(r).some(function (k) { return r[k].out || r[k].net; });
+    if (safe && risky) out.push({ id: 'keepin', good: !(r[t] && (r[t].out || r[t].net)) });
+    return out;
+  }
   // ラリーの流れ(この前の相手のショット・その前の味方のショット・YOU のそれまでのショット)を見て、Lesson 6〜10 の出番と良し悪しを決める
   function newLessonSits(d, y, x) {
     var out = [], pv = d.prev, p2 = d.prev2, m = d.mine || [];
@@ -1329,6 +1371,7 @@ body.playing.serving.you-serve #serves { display:block; }
     return out.filter(function (s) { return NEW_FIVE.indexOf(s.id) >= 0; });
   }
   
+  function soloBad(d) { var s0 = (d.newSits || []).filter(function (q) { return SOLO_KEYS.indexOf(q.id) >= 0 && !q.good; })[0]; return s0 ? s0.id : null; }
   function sitGood(d, k) { var ns = (d.newSits || []).filter(function (s0) { return s0.id === k; })[0]; return ns ? ns.good : d.good; }
   var SHOT_NAME = { smash: 'SMASH', clear: 'CLEAR', drop: 'DROP', net: 'HAIRPIN', push: 'PUSH', short: 'SHORT SERVE', long: 'LONG SERVE' };
   function noteDecision(type, q, serve, jump) {
@@ -1386,9 +1429,10 @@ body.playing.serving.you-serve #serves { display:block; }
       if (canNetAt(d.p[0]) && y < 1.6) d.sits.push('net');
       if (oppFront) d.sits.push('space');
     }
-    d.newSits = newLessonSits(d, y, x); d.newSits.forEach(function (s0) { d.sits.push(s0.id); });
+    d.newSits = newLessonSits(d, y, x).concat(soloSits(d, y, x)); d.newSits.forEach(function (s0) { d.sits.push(s0.id); });
     if (d.good) d.lesson = null;
     else if (d.serve) d.lesson = 'serve';
+    else if (d.sg && soloBad(d)) d.lesson = soloBad(d); // シングルスでは、シングルスのレッスンを先に
     else if (d.best === 'smash' && y >= 1.85) d.lesson = 'attack';
     else if (d.type === 'smash' && x > 5.0) d.lesson = 'back';
     else if (d.best === 'net' && d.type === 'clear' && y < 1.6) d.lesson = 'net';
@@ -1408,10 +1452,10 @@ body.playing.serving.you-serve #serves { display:block; }
     var nPraise = cards.length ? 1 : 2;
     praise.slice(0, nPraise).forEach(function (d) { d.praise = true; cards.push(d); });
     var miss = {}; bad.forEach(function (d) { miss[d.lesson] = (miss[d.lesson] || 0) + 1; });
-    var per = {}; FIVE.forEach(function (k) { per[k] = { n: 0, g: 0 }; });
+    var per = {}; ALL_LESSONS.forEach(function (k) { per[k] = { n: 0, g: 0 }; });
     decisions.forEach(function (d) { d.sits.forEach(function (k) { per[k].n++; if (sitGood(d, k)) per[k].g++; }); });
     if (n) cards.unshift({ summary: true });
-    return { tactics: tactics, total: n, cards: cards, miss: miss, per: per };
+    return { tactics: tactics, total: n, cards: cards, miss: miss, per: per, sg: sgl() };
   }
 
   // ── だれがシャトルを取るか(打つたびに先の動きを計算して決める)──
@@ -1570,7 +1614,7 @@ body.playing.serving.you-serve #serves { display:block; }
       review.cards.forEach(function (d) { if (d.lesson && !progress.book[d.lesson]) { progress.book[d.lesson] = { at: new Date().toISOString().slice(0, 10) }; d.newLesson = true; } });
       progress.lessonStats = progress.lessonStats || {};
       review.before = masterySnapshot();
-      FIVE.forEach(function (k) { var a = progress.lessonStats[k] = progress.lessonStats[k] || { n: 0, g: 0 }; a.n += review.per[k].n; a.g += review.per[k].g; });
+      ALL_LESSONS.forEach(function (k) { var a = progress.lessonStats[k] = progress.lessonStats[k] || { n: 0, g: 0 }; a.n += review.per[k].n; a.g += review.per[k].g; });
       progress.lessonRecent = progress.lessonRecent || {}; // 最近 20 回の場面の結果(1 = 良い判断)
       decisions.forEach(function (d) { (d.sits || []).forEach(function (k) { var r = (progress.lessonRecent[k] || '') + (sitGood(d, k) ? '1' : '0'); progress.lessonRecent[k] = r.slice(-RECENT_N); }); }); // 次の試合の前に Moku が言うひとこと
     }
@@ -2975,8 +3019,8 @@ body.playing.serving.you-serve #serves { display:block; }
     document.getElementById('rvNext').textContent = rvIdx < cards.length - 1 ? 'Next ▶' : 'Got it!';
     document.getElementById('rvCount').textContent = (rvIdx + 1) + ' / ' + cards.length;
     if (d.summary) { // 1枚目: 全体とレッスンごとの Tactics score
-      document.getElementById('rvTitle').textContent = 'Tactics ' + review.tactics + '% · this match';
-      sum.innerHTML = lessonTiles(review.before || {}); sum.style.display = ''; body.style.display = 'none'; startLessonAnims();
+      document.getElementById('rvTitle').textContent = (review.sg ? 'Coach Moku · ' : '') + 'Tactics ' + review.tactics + '% · this match';
+      sum.innerHTML = lessonTiles(review.before || {}, review.sg); sum.style.display = ''; body.style.display = 'none'; startLessonAnims();
       return;
     }
     sum.style.display = 'none'; body.style.display = '';
@@ -3060,6 +3104,15 @@ body.playing.serving.you-serve #serves { display:block; }
       remember: 'Late? Clear it high.', ex: { p: [-5.2, 1.4, 2.4], pos: [[-5.4, 2.6], [-2.0, -0.8], [2.2, -1.0], [4.4, 1.0]], type: 'drop', best: 'clear', land: { drop: [1.6, 1.2], clear: [6.1, -1.0] } } }
   };
   NEW_FIVE.forEach(function (k) { BOOK[k] = NEW_BOOK[k]; });
+  var SOLO_BOOK = { // シングルス(sg: true = Moku と2人目の相手は描かない)
+    opencourt: { sg: true, how: 'In singles you guard the whole court alone, and so does your rival. Watch where they hit from. From the net? CLEAR it deep behind them. From the very back? DROP it short. Make them run from end to end.',
+      remember: 'Hit where they are not!', ex: { p: [-4.0, 2.2, -0.4], pos: [[-4.2, -0.4], [-9, -9], [1.9, 0.6], [9, 9]], type: 'drop', best: 'clear', land: { drop: [1.5, 0.4], clear: [6.2, -1.8] } } },
+    buytime: { sg: true, how: 'When you are late, or your rival pulls you into a back corner, don\'t try a risky shot. Hit a high, deep CLEAR. While it flies, run back to the middle — then you are ready again.',
+      remember: 'In trouble? Clear it high.', ex: { p: [-5.9, 1.2, -2.1], pos: [[-6.1, -2.2], [-9, -9], [2.6, 0.4], [9, 9]], type: 'drop', best: 'clear', land: { drop: [1.6, 1.4], clear: [6.2, 1.6] } } },
+    keepin: { sg: true, how: 'Singles lines are narrower than doubles: the inner side lines and the very back line. A shot to the edge is risky. When in doubt, play the shot that stays in, and wait for a better chance.',
+      remember: 'Stay inside the lines.', ex: { p: [-3.4, 1.6, 2.0], pos: [[-3.6, 2.1], [-9, -9], [3.4, -0.3], [9, 9]], type: 'push', best: 'drop', land: { push: [3.6, 2.95], drop: [1.4, 1.6] } } }
+  };
+  SOLO_KEYS.forEach(function (k) { BOOK[k] = SOLO_BOOK[k]; BOOK_ORDER.push(k); });
   function bookStars(k) { // ⭐ 覚えた / ⭐⭐ 達成度 50% 以上 / ⭐⭐⭐ 達成度 100%(Master)
     var b = progress.book || {}; if (!b[k]) return 0;
     var pt = lessonParts(k); if (!pt) return 1;
@@ -3070,13 +3123,13 @@ body.playing.serving.you-serve #serves { display:block; }
     bkSel = k; var b = progress.book || {}, learned = !!b[k], L = LESSONS[k], P = BOOK[k];
     document.getElementById('bkCount').textContent = BOOK_ORDER.filter(function (x) { return b[x]; }).length + ' / ' + BOOK_ORDER.length + ' learned';
     document.getElementById('bkTabs').innerHTML = BOOK_ORDER.map(function (x) {
-      var st = bookStars(x); return '<button data-bk="' + x + '" class="' + (x === k ? 'on' : '') + (b[x] ? '' : ' locked') + '">' + (b[x] ? LESSONS[x].icon : '?') + '<small>' + '⭐'.repeat(st) + '</small></button>';
+      var st = bookStars(x); return (x === SOLO_KEYS[0] ? '<span class="bkSep">🧍 Singles</span>' : '') + '<button data-bk="' + x + '" class="' + (x === k ? 'on' : '') + (b[x] ? '' : ' locked') + '">' + (b[x] ? LESSONS[x].icon : '?') + '<small>' + '⭐'.repeat(st) + '</small></button>';
     }).join('');
-    var ex = P.ex, d = { p: ex.p, pos: ex.pos, type: ex.type, best: ex.best, res: {}, praise: false, bookMode: true };
+    var ex = P.ex, d = { p: ex.p, pos: ex.pos, type: ex.type, best: ex.best, res: {}, praise: false, bookMode: true, sg: !!P.sg };
     d.res[ex.type] = { land: ex.land[ex.type] }; d.res[ex.best] = { land: ex.land[ex.best] };
     rvDraw(d, 'bkCanvas'); document.getElementById('bkCanvas').className = learned ? '' : 'locked';
     document.getElementById('bkTitle').textContent = learned ? L.icon + ' ' + L.title : '🔒 ? ? ?';
-    document.getElementById('bkHow').textContent = learned ? P.how : 'Play matches and open 🧠 Review. When Moku spots this lesson in your game, it is added here.';
+    document.getElementById('bkHow').textContent = learned ? P.how : 'Play ' + (P.sg ? 'singles ' : '') + 'matches and open 🧠 Review. When Moku spots this lesson in your game, it is added here.';
     document.getElementById('bkRemember').innerHTML = learned ? '✔ ' + P.remember + '<div style="font-size:10.5px;opacity:.7;color:var(--ink);margin-top:2px">Green = ' + SHOT_NAME[ex.best] + ' (do this) · Red dashes = ' + SHOT_NAME[ex.type] + ' (common mistake)</div>' : '';
     var q = (progress.lessonStats || {})[k], st = bookStars(k);
     var pt = lessonParts(k); void q;
