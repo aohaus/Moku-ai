@@ -1060,6 +1060,12 @@ body[data-band="morning"] #starsLayer { --star-opacity: 0.15; }
   color: rgba(237,238,246,0.82);
 }
 .sheet-progress .meter { height: 7px; }
+.sheet-play[hidden] { display: none; }
+/* 入り口が2つあるゲーム(Moku Badminton の Doubles / Singles、2026-12-08、保護者の依頼)。CATALOG[].modes */
+.sheet-modes { display: flex; gap: 10px; margin-top: 6px; }
+.sheet-modes[hidden] { display: none; }
+.sheet-modes .btn-play { flex: 1; min-width: 0; min-height: 60px; flex-direction: column; gap: 1px; padding: 6px 10px; background: var(--hi); font-size: 17px; line-height: 1.15; }
+.sheet-modes .btn-play small { font-size: 12px; font-weight: 700; opacity: .8; }
 .sheet-play {
   margin-top: 6px;
   min-height: 52px;
@@ -2145,6 +2151,7 @@ html.me-open #ceoPeek { display: none; }
         <div class="meter"><div class="meter-fill" id="sheetMeter"></div></div>
       </div>
       <a class="btn-play sheet-play" id="sheetPlay" href="#">▶ Play</a>
+      <div class="sheet-modes" id="sheetModes" hidden></div>
     </div>
   </div>
 </div>
@@ -3482,10 +3489,12 @@ html.me-open #ceoPeek { display: none; }
            tag: 'Apa ini? Learn 200 Malay words!',
            desc: 'See a picture and pick the right Malay word from four. 200 words that kids in Malaysia use every day — animals, food, colors, numbers, school and more. Hear how to say them, and fill your Word Book!',
            moint: { cap: true, how: 'Quiz: +5 for each right answer, all 10 right: +20. Learn every word in a topic: +50. All 200 words: +300.' } },
-    mbd: { name: 'Moku Badminton', gameId: 'moku-badminton', genre: 'Doubles Badminton', cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
+    mbd: { name: 'Moku Badminton', gameId: 'moku-badminton', genre: 'Badminton',
+           // 入り口を2つに(2026-12-08、保護者の依頼)。q はゲームのページに付けるクエリ
+           modes: [{ label: '👥 Doubles', sub: 'YOU & Moku', q: 'mode=doubles' }, { label: '🧍 Singles', sub: 'Moku is your coach', q: 'mode=singles' }], cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
            tease: { flag: '🏸', title: 'Moku Badminton', tag: 'YOU and Moku team up for doubles! Win the Moku Masters across Southeast Asia.' },
-           tag: 'YOU and Moku vs the rivals — doubles!',
-           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: 24 cups from Southeast Asia to East Asia, Australia, America and Europe, all the way to the World Tour Finals. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
+           tag: 'YOU and Moku vs the rivals — doubles or singles!',
+           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: 24 cups from Southeast Asia to East Asia, Australia, America and Europe, all the way to the World Tour Finals. Or play singles by yourself, with Moku as your coach: read the rival, pick a game plan, and listen to Moku at the break. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
     ceo: { name: 'Sir CEO Moku', gameId: 'ceo-moku', genre: 'Chat & Quiz', cta: 'Visit', hi: '#D9925A', lo: '#6A3A1C', newUntil: '2026-12-08',
            tag: 'Meet the boss of Moku games!',
            desc: 'Visit Sir CEO Moku in his office. He picks a game for you every day, gives surprise quizzes, and listens to your game ideas. He is a little silly… and a little greedy.',
@@ -4123,10 +4132,18 @@ html.me-open #ceoPeek { display: none; }
       document.getElementById('sheetMeter').style.width = Math.round((st.progress || 0) * 100) + '%';
     }
 
-    var play = document.getElementById('sheetPlay');
+    var play = document.getElementById('sheetPlay'), modes = document.getElementById('sheetModes');
     play.href = c.gameId + '.html';
     play.setAttribute('data-play-game', key);
     play.textContent = '▶ ' + c.cta;
+    play.hidden = !!c.modes; modes.hidden = !c.modes; modes.innerHTML = '';
+    (c.modes || []).forEach(function (m) {
+      var a = document.createElement('a');
+      a.className = 'btn-play'; a.href = c.gameId + '.html?' + m.q; a.setAttribute('data-play-game', key);
+      a.innerHTML = '<span></span><small></small>';
+      a.firstChild.textContent = '▶ ' + m.label; a.lastChild.textContent = m.sub;
+      modes.appendChild(a);
+    });
   }
 
   function openSheet(key, opener) {

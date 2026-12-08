@@ -43,7 +43,7 @@
 | Moku Mall | `moku-mall.html` | モール経営+泥棒退治(店を開いて稼ぎ、ATM をねらう泥棒をつかまえる。4つのモール) |
 | Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。第1段階「さわれるモール」、ハブ未公開) |
 | Mokuball | `mokuball.html` | サッカー/ピンボール風(ハブ未公開) |
-| Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters から始まり、2026-12-07 に BWF の大会がある地域の 20 大会を足して全部で 24 の World Tour。戦術の振り返りと Tactics Book。2026-12-07 からシングルスの部(Moku はベンチのコーチ、進み具合はダブルスと別。v0.14.0 で試合の前のスカウティングと作戦えらび・8 点のインターバルのひとこと)。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
+| Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters から始まり、2026-12-07 に BWF の大会がある地域の 20 大会を足して全部で 24 の World Tour。戦術の振り返りと Tactics Book。2026-12-07 からシングルスの部(Moku はベンチのコーチ、進み具合はダブルスと別。v0.14.0 で試合の前のスカウティングと作戦えらび・8 点のインターバルのひとこと。2026-12-08 から部はハブの詳細シートの Doubles / Singles の2つのボタンで選ぶ)。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
 | Where's Moku? | `wheres-moku.html` | 東南アジアの地図クイズ(Moku からの絵はがきの手がかりで国を当てる+2つの国を比べる Twin or Not?+秘密の国を説明する Be the Guide。ハブの新しい棚「Live in ASIA」の第1弾) |
 | Moku Money Market | `moku-money-market.html` | 東南アジア 8 か国の屋台で、その国のお金で買い物(合計・払う・おつり)+自分のお金でだいたいいくら? の Price Check。Live in ASIA の第2弾 |
 | Fact or Fib? Asia | `moku-fact-or-fib.html` | 東南アジア 11 か国の「うそみたいな本当の話」と「本当っぽいうそ」を見分ける(1人の Quiz+1台を回す Party+Fact Book)。Live in ASIA の第3弾 |

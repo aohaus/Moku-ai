@@ -108,6 +108,9 @@
     progress.singles.plans = 作戦ごとに選んだ回数。次: ③ シングルスの Review と Tactics Book。
   - v0.14.1(2026-12-08): 背の低い画面(iPhone の横持ち+Safari のタブバー、高さ 330px くらい)で、右のカードの「Doubles / Singles」の切りかえが
     縦に押しつぶされて黒い線にしか見えず、シングルスに入れなかった(実機の声)。切りかえは縮まないようにし(flex:none)、高さ 350px 以下はケースを小さくした。
+  - v0.15.0(2026-12-08、保護者の依頼「右上でこっそり出すよりは、ハブのゲームの画面で入る先を分けたい」): ハブの詳細シートに
+    「👥 Doubles」「🧍 Singles」の2つの Play ボタン(moku-badminton.html?mode=doubles / singles)。ゲームの中の切りかえはやめて、
+    右のカードの上は今の部の名前だけ(🧍 Singles · Moku is your coach)。?mode= がない時は前に遊んだ部。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -230,9 +233,8 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 @media (prefers-reduced-motion:reduce) { .spark, .rays, .trCup.won svg { animation:none; } }
 /* v0.13.0: Doubles / Singles の切りかえ(紙のタブ)と、Trophy Room の2段(上 = ダブルス、下 = シングルス) */
 .modeSw { flex:none; display:flex; gap:0; margin:0 auto 6px; border:2.5px solid var(--ink); border-radius:999px; overflow:hidden; background:#F3E7D2; width:max-content; max-width:100%; }
-.modeSw button { font:inherit; font-size:13.5px; font-weight:800; color:var(--ink); background:none; border:none; padding:4px 14px; cursor:pointer; opacity:.6; }
-.modeSw button + button { border-left:2px solid var(--ink); }
-.modeSw button.on { background:var(--hi); color:#fff; opacity:1; text-shadow:0 1px 0 rgba(30,74,117,.6); }
+.modeSw span { font-size:13.5px; font-weight:800; background:var(--hi); color:#fff; padding:3px 12px; text-shadow:0 1px 0 rgba(30,74,117,.6); }
+.modeSw small { font-size:11.5px; font-weight:800; padding:3px 12px 3px 9px; border-left:2px solid var(--ink); opacity:.75; align-self:center; }
 .stopStyle { display:inline-block; margin-top:2px; font-size:11.5px; font-weight:800; background:#FFF6E6; border:1.5px solid var(--ink); border-radius:999px; padding:0 8px; }
 .shelfRow { display:flex; align-items:flex-end; gap:4px; }
 .shelfRow .shelfCups { flex:1; }
@@ -251,7 +253,7 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 @media (max-height:350px) { .stopCase svg { width:92px !important; } .stopVs canvas { width:40px !important; } }
 @media (max-height:400px) {
   .tour { gap:8px; } .tourMap { padding:6px 10px 4px; } .tourHead .logo { font-size:19px; } .tourHead .sub { font-size:10.5px; }
-  .modeSw { margin-bottom:3px; } .modeSw button { font-size:12px; padding:2px 10px; } .stopStyle { font-size:10px; }
+  .modeSw { margin-bottom:3px; } .modeSw span { font-size:12px; padding:2px 10px; } .modeSw small { font-size:10.5px; padding:2px 10px 2px 8px; } .stopStyle { font-size:10px; }
   .tourSide { padding:6px 10px; } .stopCup { font-size:15px; } .stopVs canvas { width:46px; } .stopVs b { padding-bottom:16px; }
   .bunting { height:14px; margin-top:-4px; } .stopNo1 { font-size:9.5px; padding:1px 8px; margin:1px 0; } .stopCity { font-size:10.5px; }
   .stopMain { margin-top:2px; gap:4px; } .stopCase svg { width:118px; } #trX { width:28px; height:28px; font-size:13px; top:-4px; }
@@ -480,7 +482,7 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.14.1 · Updated Dec 8, 2026</div>
+<div id="buildInfo">v0.15.0 · Updated Dec 8, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -517,7 +519,7 @@ body.playing.serving.you-serve #serves { display:block; }
     <svg id="tourSvg" viewBox="0 0 980 630" preserveAspectRatio="xMidYMid meet" aria-label="Tour map"></svg>
   </div>
   <div class="card tourSide">
-    <div class="modeSw" id="modeSw" role="tablist"><button data-mode="doubles" role="tab">👥 Doubles</button><button data-mode="singles" role="tab">🧍 Singles</button></div>
+    <div class="modeSw" id="modeSw"></div>
     <div id="stopCard"></div>
     <div><div class="titleMenu"><button class="titleMenuItem" id="playBtn">▶ Play</button></div>
     <div class="titleMenu row"><button class="titleMenuItem plain small" id="recordsBtn">📊 Records</button><button class="titleMenuItem plain small" id="bookBtn">📖 Book</button></div></div>
@@ -692,6 +694,18 @@ body.playing.serving.you-serve #serves { display:block; }
   var settings = { stage: 0, mode: 'doubles', stages: {} };
   try { var st = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); if (st) { if (STAGES[st.stage]) settings.stage = st.stage; if (st.mode === 'singles') settings.mode = 'singles'; if (st.stages && typeof st.stages === 'object') settings.stages = st.stages; } } catch (e) {}
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
+  // v0.15.0(2026-12-08、保護者の依頼): どちらの部かはハブのゲームの画面の「Doubles / Singles」のボタンで選ぶ(?mode=)。
+  // ゲームの中の切りかえはやめ、右のカードの上には今の部の名前だけを出す。?mode= がない時(Continue など)は前の部のまま
+  (function () {
+    var m = (location.search.match(/[?&]mode=(doubles|singles)\b/) || [])[1];
+    if (!m) return;
+    if (m !== settings.mode) {
+      settings.stages[settings.mode] = settings.stage; settings.mode = m;
+      var s2 = settings.stages[m]; settings.stage = typeof s2 === 'number' && STAGES[s2] ? s2 : 0;
+      saveSettings();
+    }
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  })();
 
   // unlocked = 開いている大会の数(1〜24)、beaten = 大会ごとの勝った回数(キーは STAGES[].key)
   var progress = { version: 1, gameId: 'moku-badminton', played: 0, wins: 0, losses: 0, pointsWon: 0, bestRally: 0, unlocked: 1, beaten: {},
@@ -2685,15 +2699,8 @@ body.playing.serving.you-serve #serves { display:block; }
       (w ? '🏆 ' + (trPickS ? 'Champion' : 'Champions') + (w > 1 ? ' ×' + w : '') + ' · ' + pl.city : open ? '✨ Not yet! Win it in ' + pl.city + '.' : '🔒 Far away… keep going on the World Tour!') + '</span>';
   }
   function openTrophies() { audio(); trPick = settings.stage; trPickS = sgl(); renderTrophies(); show('trophies', true); }
-  // Doubles / Singles の切りかえ。それぞれの部で最後に選んでいた大会にもどる
-  function renderModeSw() { Array.prototype.forEach.call(document.querySelectorAll('#modeSw button'), function (b) { var on = b.getAttribute('data-mode') === settings.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); }
-  function setMode(m) {
-    if (flying || m === settings.mode) return; audio();
-    settings.stages[settings.mode] = settings.stage; settings.mode = m;
-    var s2 = settings.stages[m]; settings.stage = typeof s2 === 'number' && STAGES[s2] ? s2 : T().unlocked - 1;
-    saveSettings(); syncOpts(); setRivals(); resetMatch(); setupServe(); sfx.tick();
-  }
-  document.getElementById('modeSw').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-mode]'); if (b) setMode(b.getAttribute('data-mode')); });
+  // 今の部の名前(Doubles / Singles)。部はハブの ?mode= で選ぶ
+  function renderModeSw() { document.getElementById('modeSw').innerHTML = sgl() ? '<span>🧍 Singles</span><small>Moku is your coach</small>' : '<span>👥 Doubles</span><small>YOU &amp; Moku</small>'; }
   function renderStopCard() {
     var i = settings.stage, d = STAGES[i], pl = PLACES_T[d.city], TR = T(), sg = sgl(), open = i < TR.unlocked, w = TR.beaten[d.key], sk = soloKey(i);
     var prev = i ? STAGES[i - 1].cup.replace('Moku ', '') : '';
