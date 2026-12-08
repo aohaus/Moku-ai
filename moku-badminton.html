@@ -112,6 +112,7 @@
     「👥 Doubles」「🧍 Singles」の2つの Play ボタン(moku-badminton.html?mode=doubles / singles)。ゲームの中の切りかえはやめて、
     右のカードの上は今の部の名前だけ(🧍 Singles · Moku is your coach)。?mode= がない時は前に遊んだ部。
   - v0.15.1(2026-12-08、保護者の依頼): ベンチの Moku とコーチの画面の Moku を正面向きに(drawMokuFront。顔・眉・くちばし・葉っぱの蝶ネクタイ)。
+  - v0.15.2(2026-12-08、保護者の依頼「Moku コーチはこれを小さく」): コーチの Moku(ベンチとコーチの画面)を、ヒーローの絵に Closet の 青い帽子・Cool Shades・金メダル を重ねた絵に(COACH_LOOK / coachArt。shared/moku-moint.js を data-mode="none" で読む)。よろこぶと跳ねる・取られるとうなだれる。
     スコア表を Badminton App(SmashTour)と同じ、左上の大会中継のような形に(チームの色の帯・白い2段・金色の点数・サーブ側にシャトル)。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
@@ -488,11 +489,12 @@ body.playing.serving.you-serve #serves { display:block; }
   #title-frame, #hub-link, #buildInfo { display:none !important; }
 }
 </style>
+<script src="shared/moku-moint.js?v=20261206" data-mode="none"></script>
 <script src="shared/moku-account.js?v=20261206" data-mode="background"></script>
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.15.1 · Updated Dec 8, 2026</div>
+<div id="buildInfo">v0.15.2 · Updated Dec 8, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -2080,7 +2082,35 @@ body.playing.serving.you-serve #serves { display:block; }
   }
   // 正面を向いた Moku(v0.15.1、2026-12-08、保護者の依頼「後ろ向きなので正面版で」): ベンチのコーチと、コーチの画面の絵。
   // 顔の白い丸・大きな目と太い眉(いつもの少し怒った顔)・オレンジのくちばし・首の葉っぱの蝶ネクタイ。翼は idle / cheer / sad
+  // v0.15.2(2026-12-08、保護者の依頼「Moku コーチはこれを小さく」): コーチの Moku は、ヒーローの絵(brand/mokumoku-hero.png)に
+  // Closet の 青い帽子・サングラス・金メダル を重ねた絵を小さく描く。2枚がそろうまでは下の描いた正面の Moku のまま
+  var COACH_LOOK = { head: 'blue-cap', face: 'cool-shades', neck: 'gold-medal' };
+  var coachArt = null;
+  (function () {
+    var hero = new Image(), wear = new Image(), n = 0;
+    function done() {
+      if (++n < 2) return;
+      try {
+        var cv = document.createElement('canvas'); cv.width = cv.height = 240;
+        var g = cv.getContext('2d'); g.drawImage(hero, 0, 0, 240, 240); if (wear.width) g.drawImage(wear, 0, 0, 240, 240);
+        coachArt = cv;
+      } catch (e) { coachArt = null; }
+    }
+    hero.onload = done; hero.onerror = function () { n = -9; };
+    wear.onload = done; wear.onerror = function () { wear = { width: 0 }; done(); };
+    hero.src = 'brand/mokumoku-hero.png';
+    var svg = window.MokuMoint && MokuMoint.outfitSVG ? MokuMoint.outfitSVG(COACH_LOOK) : '';
+    if (svg) wear.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); else { wear = { width: 0 }; done(); }
+  })();
   function drawMokuFront(bm) {
+    if (coachArt) { // 絵の 100×100 のマス = 80 単位。足元 (y 0) をそろえる。よろこぶと跳ねて左右にゆれ、取られると少しうなだれる
+      var hop = bm === 'cheer' ? -Math.abs(Math.sin(now * 9)) * 7 : 0, tilt = bm === 'cheer' ? Math.sin(now * 14) * 0.08 : bm === 'sad' ? 0.1 : 0;
+      c.save(); c.translate(0, hop); c.rotate(tilt);
+      if (bm === 'sad') c.globalAlpha = 0.92;
+      c.drawImage(coachArt, -40, -80, 80, 80);
+      c.restore();
+      return;
+    }
     E(-10, -3, 9, 5, '#F2A03D'); E(10, -3, 9, 5, '#F2A03D');
     c.fillStyle = '#C99366'; c.beginPath(); c.moveTo(-22, -54); c.lineTo(-17, -74); c.lineTo(-6, -60); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(8, -60); c.lineTo(19, -74); c.lineTo(23, -54); c.fill(); c.stroke();
