@@ -3493,6 +3493,8 @@ html.me-open #ceoPeek { display: none; }
            // 入り口を2つに(2026-12-08、保護者の依頼)。q はゲームのページに付けるクエリ
            modes: [{ label: '👥 Doubles', sub: 'YOU & Moku', q: 'mode=doubles' }, { label: '🧍 Singles', sub: 'Moku is your coach', q: 'mode=singles' }], cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
            tease: { flag: '🏸', title: 'Moku Badminton', tag: 'YOU and Moku team up for doubles! Win the Moku Masters across Southeast Asia.' },
+           // 新しいモードのお知らせ(2026-12-08、シングルスの部を公開。保護者の依頼「告知と共に」)。Just Arrived の欄に7日間
+           news: { day: '2026-12-08', flag: '🏸', eyebrow: 'NEW MODE', title: 'Badminton Singles', tag: 'Play by yourself, with Coach Moku on the bench! Read the rival, pick a game plan, and learn 3 new singles lessons.', go: 'Play Singles ›', q: 'mode=singles' },
            tag: 'YOU and Moku vs the rivals — doubles or singles!',
            desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: 24 cups from Southeast Asia to East Asia, Australia, America and Europe, all the way to the World Tour Finals. Or play singles by yourself, with Moku as your coach: read the rival, pick a game plan, and listen to Moku at the break. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
     ceo: { name: 'Sir CEO Moku', gameId: 'ceo-moku', genre: 'Chat & Quiz', cta: 'Visit', hi: '#D9925A', lo: '#6A3A1C', newUntil: '2026-12-08',
@@ -3874,9 +3876,53 @@ html.me-open #ceoPeek { display: none; }
     }).sort(function (x, y) { return arriveDay(CATALOG[y]) < arriveDay(CATALOG[x]) ? -1 : arriveDay(CATALOG[y]) > arriveDay(CATALOG[x]) ? 1 : 0; });
   }
   function shelfOf(k) { for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].cards.indexOf(k) >= 0) return SHELVES[i]; return null; }
+  // 今あるゲームの新しいモード・大きな更新のお知らせ(CATALOG[].news = { day, until?, flag, eyebrow, title, tag, go, q })。
+  // 新しいゲームが来ている間はそちらを先に。✕ は 'news:<カード>:<day>' を消した印にする(次のお知らせはまた出る)
+  function newsKey() {
+    var today = localDay(), seen = arriveSeen();
+    return Object.keys(CATALOG).filter(function (k) {
+      var n = CATALOG[k].news; if (!n || !n.day) return false;
+      var p = n.day.split('-'), end = n.until || localDay(new Date(+p[0], +p[1] - 1, +p[2] + ARRIVE_DAYS - 1));
+      return n.day <= today && today <= end && !seen['news:' + k + ':' + n.day];
+    })[0] || null;
+  }
+  function buildNews(section, host, k) {
+    var c = CATALOG[k], n = c.news;
+    var ev = document.getElementById('eventsSection');
+    if (ev && ev.parentNode && section.nextElementSibling !== ev) ev.parentNode.insertBefore(section, ev);
+    section.querySelector('#teaseHead').textContent = '✨ New in ' + c.name + '!';
+    section.querySelector('.section-sub').textContent = 'A new way to play';
+    var card = el('div', 'event-card tease-card arrive-card');
+    card.style.setProperty('--hi', c.hi); card.style.setProperty('--lo', c.lo);
+    card.appendChild(el('span', 'event-flags', n.flag || '✨'));
+    var body = el('span', 'event-body'), eyebrow = el('span', 'event-eyebrow');
+    eyebrow.appendChild(el('span', null, n.eyebrow || 'UPDATE'));
+    eyebrow.appendChild(el('span', 'event-when', 'Play now!'));
+    body.appendChild(eyebrow);
+    body.appendChild(el('span', 'event-title', n.title));
+    body.appendChild(el('span', 'event-tag', n.tag));
+    var row = el('span', 'arrive-row'), b = el('button', 'arrive-icon');
+    b.type = 'button'; b.setAttribute('aria-label', c.name); b.title = c.name;
+    b.appendChild(makeIcon(c)); b.addEventListener('click', function () { openSheet(k, b); });
+    row.appendChild(b); body.appendChild(row);
+    var go = el('a', 'arrive-go', n.go || 'Take a look ›');
+    go.href = c.gameId + '.html' + (n.q ? '?' + n.q : ''); go.setAttribute('data-play-game', k);
+    go.style.textDecoration = 'none'; go.style.display = 'inline-block';
+    body.appendChild(go);
+    card.appendChild(body);
+    var x = el('button', 'arrive-x', '✕');
+    x.type = 'button'; x.setAttribute('aria-label', 'Hide this news');
+    x.addEventListener('click', function () {
+      var seen = arriveSeen(); seen['news:' + k + ':' + n.day] = localDay();
+      try { localStorage.setItem(ARRIVE_SEEN, JSON.stringify(seen)); } catch (e) {}
+      section.hidden = true;
+    });
+    card.appendChild(x);
+    host.textContent = ''; host.appendChild(card); section.hidden = false;
+  }
   function buildArrive(section, host) {
     var keys = arriveKeys();
-    if (!keys.length) { section.hidden = true; return; }
+    if (!keys.length) { var nk = newsKey(); if (nk) buildNews(section, host, nk); else section.hidden = true; return; }
     // 目に入るよう、Special Events より上へ
     var ev = document.getElementById('eventsSection');
     if (ev && ev.parentNode && section.nextElementSibling !== ev) ev.parentNode.insertBefore(section, ev);
