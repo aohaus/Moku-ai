@@ -2417,6 +2417,8 @@ html.me-open #ceoPeek { display: none; }
   }
   // Moku Kata-Kata: 覚えた語(一度でも正解した語)の数(moku-kata.html の WORDS の数と合わせる)
   var MKK_TOTAL = 200;
+  // Moku Funny Bowl: 5 フレームで 100 点(最大 150)を取ったら完了
+  var MFB_GOAL = 100;
   function mkkLearned() {
     var p = readJSON('moku:moku-kata:progress'), w = p && p.words;
     return w && typeof w === 'object' ? Math.min(MKK_TOTAL, Object.keys(w).filter(function (k) { return w[k] && w[k].r > 0; }).length) : 0;
@@ -3222,6 +3224,35 @@ html.me-open #ceoPeek { display: none; }
       }
     },
     {
+      name: 'Moku Funny Bowl',
+      card: 'mfb',
+      gameId: 'moku-funny-bowl',
+      // 完了 = 5 フレームで 100 点以上(最大 150)
+      isCompleted: function () {
+        if (isExplicitlyMarked('completed', 'mfb')) return true;
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        return Boolean(p && p.bestScore >= MFB_GOAL);
+      },
+      isPlayed: function () {
+        if (isExplicitlyMarked('played', 'mfb')) return true;
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        return Boolean(p && p.played > 0);
+      },
+      progress: function () {
+        if (this.isCompleted()) return 1;
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        return p && p.bestScore > 0 ? Math.min(1, p.bestScore / MFB_GOAL) : 0;
+      },
+      badge: function () {
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        if (!p || !this.isPlayed()) return null;
+        var line = '🎳 Best ' + (p.bestScore || 0) + ' / 150';
+        if (p.tour && p.tour.cleared) line = (p.tour.cleared >= 5 ? '👑 Tour champ' : '🏆 Tour ' + p.tour.cleared + ' / 5') + ' · ' + line;
+        if (p.strikes) line += ' · ' + p.strikes + ' strike' + (p.strikes === 1 ? '' : 's');
+        return p.wins ? line + ' · 🏆 ' + p.wins : line;
+      }
+    },
+    {
       name: 'Moku Kata-Kata',
       card: 'mkk',
       gameId: 'moku-kata',
@@ -3334,6 +3365,7 @@ html.me-open #ceoPeek { display: none; }
     mnj: { title: 'Critters Found', read: mnjFound, fmt: function (n) { return n + ' / ' + MNJ_TOTAL + ' 🔦'; } },
     mfl: { title: 'Festival Stars', read: mflStars, fmt: function (n) { return n + ' / 36 ⭐'; } },
     mbd: { title: 'Longest Rally', read: function () { var p = readJSON('moku:moku-badminton:progress'); return p && p.bestRally; }, fmt: function (n) { return n + ' shots 🏸'; } },
+    mfb: { title: 'High Score', read: function () { var p = readJSON('moku:moku-funny-bowl:progress'); return p && p.bestScore; }, fmt: function (n) { return n + ' / 150 🎳'; } },
     mkk: { title: 'Words Learned', read: mkkLearned, fmt: function (n) { return n + ' / ' + MKK_TOTAL + ' 📗'; } },
     ceo: { title: 'Pop Quizzes Solved', read: function () { var m = readJSON('moku:ceo-moku:memory'); return m && m.quiz && m.quiz.wins; }, fmt: function (n) { return n + ' 🧩'; } }
   };
@@ -3497,6 +3529,10 @@ html.me-open #ceoPeek { display: none; }
            news: { day: '2026-12-08', flag: '🏸', eyebrow: 'NEW MODE', title: 'Badminton Singles', tag: 'Play by yourself, with Coach Moku on the bench! Read the rival, pick a game plan, and learn 3 new singles lessons.', go: 'Play Singles ›', q: 'mode=singles' },
            tag: 'YOU and Moku vs the rivals — doubles or singles!',
            desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: 24 cups from Southeast Asia to East Asia, Australia, America and Europe, all the way to the World Tour Finals. Or play singles by yourself, with Moku as your coach: read the rival, pick a game plan, and listen to Moku at the break. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
+    mfb: { name: 'Moku Funny Bowl', gameId: 'moku-funny-bowl', genre: 'Bowling', cta: 'Bowl', hi: '#7DC948', lo: '#33591B', newUntil: '2026-12-16', arrived: '2026-12-09',
+           tag: 'The ball, the pins, the players… all Moku! Beat 5 rivals in the Moku Tour!',
+           desc: 'Swipe up to roll a curled-up Moku down the lane and knock over 10 Moku pins! Bend your swipe to curve the ball. Beat 5 rivals one by one in the Moku Tour, play 5 frames against your Moku friends, or pass the phone in Party mode. And watch out: sometimes Moku can\'t wait and rolls himself!',
+           moint: { cap: true, how: 'Moku Tour and vs Moku Friends: strike +10, spare +5, finish a game +10, beat everyone +30. First strike +50, first Moku Roll +30, first win +100, a score of 100+: +150. First win in each Tour game: +50 / +80 / +120 / +180 / +300. Party mode is just for fun (no Moints).' } },
     ceo: { name: 'Sir CEO Moku', gameId: 'ceo-moku', genre: 'Chat & Quiz', cta: 'Visit', hi: '#D9925A', lo: '#6A3A1C', newUntil: '2026-12-08',
            tag: 'Meet the boss of Moku games!',
            desc: 'Visit Sir CEO Moku in his office. He picks a game for you every day, gives surprise quizzes, and listens to your game ideas. He is a little silly… and a little greedy.',
@@ -3582,7 +3618,7 @@ html.me-open #ceoPeek { display: none; }
   };
   // Live in ASIA(2026-11-18〜): 東南アジアを事実で楽しく知るゲームの棚(5本)。2026-11-20 に一番下へ
   var SHELVES = [
-    { title: 'Action & Sports', sub: 'Fling, kick, fight, race', cards: ['mdp', 'mfg', 'mfr', 'mkt', 'br', 'mk', 'am', 'mbd'] },
+    { title: 'Action & Sports', sub: 'Fling, kick, fight, race', cards: ['mdp', 'mfg', 'mfr', 'mkt', 'br', 'mk', 'am', 'mbd', 'mfb'] },
     { title: 'Puzzle & Brain',  sub: 'Think, match, merge',      cards: ['mwr', 'mch', 'md', 'so', 'mm'] },
     { title: 'Cozy & Create',   sub: 'Take it slow',             cards: ['ceo', 'mml', 'mw6', 'mrc', 'fm', 'mf', 'mb', 'mc'] },
     { title: 'Party & Arcade',  sub: 'Play with friends',        cards: ['mbr', 'mw', 'mr'] },
