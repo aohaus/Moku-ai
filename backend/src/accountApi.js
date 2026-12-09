@@ -5,6 +5,7 @@ const MokuOntology = require("./vendor/moku-ontology");
 const { hashPin, verifyPin, burnPinCheck, isWeakPin } = require("./pin");
 const settings = require("./settings");
 const Alley = require("./alley");
+const Wrap = require("./wrap");
 
 // Accounts + cloud save for Moku Series (see API_SPEC.md "Accounts").
 // The routing/validation here is storage-agnostic: `store` is either
@@ -34,6 +35,8 @@ const KIN_MAX = 3;                     // GET /players/kin: how many "Birds Like
 const LOG_TTL_SEC = 90 * 24 * 60 * 60;
 const MAX_LOG_DAYS = 30;
 const MAX_LOGGED_KEYS = 30;
+// GET /wrap (Moku Wrap): the whole log is read once and kept this long per Lambda.
+const WRAP_CACHE_MS = 15 * 60 * 1000;
 // Error reports (shared/moku-errors.js): kept until 60 days after the last one.
 const ERROR_TTL_SEC = 60 * 24 * 60 * 60;
 const ERROR_STATUSES = ["new", "fix", "watch", "ignore"];
@@ -488,6 +491,22 @@ function createAccountApi(store, config) {
     return json(200, { logs, days });
   }
 
+  // GET /wrap — Moku Wrap 2026 (wrap.js). Reads every day of the log since
+  // the accounts started, once per WRAP_CACHE_MS, and answers for this player.
+  let wrapCache = null;
+  async function getWrap(user) {
+    const t = now();
+    if (!wrapCache || t - wrapCache.at > WRAP_CACHE_MS) {
+      const [lists, users] = await Promise.all([
+        Promise.all(Wrap.logDays(t).map((d) => store.listAllLogs(d))),
+        store.listUsers(),
+      ]);
+      const admins = new Set(users.filter(isAdmin).map((u) => u.loginId));
+      wrapCache = { at: t, agg: Wrap.aggregate(lists.flat(), admins) };
+    }
+    return json(200, Wrap.view(wrapCache.agg, user, t));
+  }
+
   // POST /errors — no login needed (guests' errors count too). A logged-in
   // player's token comes in the body so the request stays a simple CORS
   // request (no preflight); it only adds who was affected.
@@ -659,7 +678,7 @@ function createAccountApi(store, config) {
         return route === "POST /auth/login" ? await login(body, device) : await register(body, device);
       }
 
-      const authed = ["GET /auth/me", "POST /auth/pin", "GET /save", "PUT /save", "GET /players", "GET /players/kin"];
+      const authed = ["GET /auth/me", "POST /auth/pin", "GET /save", "PUT /save", "GET /players", "GET /players/kin", "GET /wrap"];
       const adminUser = /^\/admin\/users\/([^/]+)$/.exec(path);
       const adminError = /^\/admin\/errors\/([0-9a-f]{16})$/.exec(path);
       const adminRoute =
@@ -699,6 +718,7 @@ function createAccountApi(store, config) {
       if (route === "GET /save") return await getSave(user);
       if (route === "GET /players") return await listPlayers(user);
       if (route === "GET /players/kin") return await listKin(user);
+      if (route === "GET /wrap") return await getWrap(user);
 
       const body = parseBody(event);
       if (!body) return err(400, "invalid_json", "invalid JSON body");

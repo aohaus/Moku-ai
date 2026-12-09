@@ -561,6 +561,13 @@ Moku とは直接関係がないが、家族のイベント(試合を見に行�
   - セーブ: `moku:event-moku-ristmas:progress` = `{ version: 1, gameId, opened: { 日: 開けた時刻 }, updatedAt }`。開けた日のアイテムは Closet の `owned` に入る。クラウドセーブで2台が食いちがっても、ページを開いた時に開けた日の分を Closet に入れ直す。
   - 確かめ方: ファイルを直接開いた時・localhost・プレビュー(`*.pages.dev`)では `?now=2026-12-14` でその日として見られる。
 
+- **第4弾: Moku Wrap 2026**(`event-moku-wrap.html`、v1.0.0。2026-12-12 0:00 マレーシア時間から 2027-01-11 まで、保護者と決定): Duolingo / Grab の「Year in Review」のように、自分の Moku のシーズンをストーリー形式(上にバー、右をタップで次・左で前)でふり返る。ログとアカウントは 2026-10-24 からなので「1年」ではなく **「Your first season with Moku」**と見せる。
+  - スライド: ①プレゼントの箱(タップで開くと着せ替えた Moku が飛び出す)②遊んだ回数(数え上がる)・Moku と過ごした日数・試したゲーム n / 全部 ③No.1 ゲーム(ドラムロール → アイコン、2位・3位)④Moku タイム(朝 🌄 / 昼 ☀️ / 夕方 🌅 の割合のバーだけ。**時刻や夜おそくの数字は出さない**(保護者と決定)。夜は夕方にふくめる)⑤鳥の家族(`moku-ontology.js` の `profile()`。遊んだ回数を `records` として渡し、上位3つの特徴とそのゲーム)⑥家族みんな(The Hollow の合計: 遊んだ人の数・回数・にぎやかだった日・みんなの No.1。管理者は数えない)⑦まとめのカード+「📷 Save picture」(1080×1920 の PNG。サーバーには送らない)・Watch again・◀ Hub。データがないスライドは出さない。
+  - データは `GET /wrap`(`backend/src/wrap.js`、`backend/API_SPEC.md`)。アクセスログの `play` を数えるので、遊んだ時間(分)は出さない。オフライン・プレビューでは前に取った分(セーブの `wrap`)、それもなければこの端末の `moku:stats:launches` と保存のキーから作る(日数と家族のスライドは出ない)。Moint はなし。
+  - ハブ: `EVENTS` の先頭(`from` 12/10 から公開まで告知のカードとカウントダウン、`until` 2027-01-11)。ページの `OPENS_AT` / `CLOSES_AT` とそろえる。終わったあとにページを開くと「over」の画面。
+  - ゲーム名の一覧はページの `NAMES`(`hub.html` の `CATALOG` と同じ)、キー → ゲームは `wrap.js` の `CARD_GAMES` / `LEGACY_PREFIXES`(`admin.html` と同じ)。新しいゲームを足したら両方にも。
+  - セーブ: `moku:event-moku-wrap:progress` = `{ version: 1, gameId, views, wrap, updatedAt }`。確かめ方: ファイル・localhost・プレビューでは公開前でも見られ、`?demo=1` で見本のデータ。
+
 ## 16. オフラインモード(2026-11-21〜。2026-11-26 から ON / OFF のスイッチ)
 
 飛行機の中や海外でネットがない時も遊べるようにする仕組み。ゲームは単一 HTML・ログインの確認は端末の中(§10、トークンは90日)・進み具合は localStorage なので、**ページのファイルが端末にあれば**動く。それを取っておくのが Service Worker `sw.js`。

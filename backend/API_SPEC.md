@@ -222,6 +222,30 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 - 自分のカードがまだない(ハブで保存したことがない)時は `kin: []`・`surprise: null`・`me.spirit: ""`。カードのない人・管理者は出ない。
 - 文の中の自分は「You」、相手は表示名。服の名前はサーバーに `MokuMoint` がないので ID から作る(`mood-cookie-eyes` → `Cookie Eyes`)。
 
+## `GET /wrap`(2026-12-09〜、Moku Wrap 2026。SPEC.md §15)
+
+ログインした本人の「最初のシーズン」(2026-10-24〜)のまとめ。`src/wrap.js` がアクセスログ(`GET /admin/logs` と同じ記録)の全部の日を読んで作る。Lambda ごとに15分キャッシュする(遊んだ直後の分は最大15分遅れて入る)。
+
+```json
+{
+  "from": "2026-10-24",
+  "joinedAt": "2026-10-25T03:00:00.000Z",
+  "days": 31,
+  "plays": 214,
+  "tried": 19,
+  "games": [{ "id": "moku-chess", "n": 52 }, { "id": "moyomoyo", "n": 38 }],
+  "times": { "morning": 0.18, "afternoon": 0.34, "evening": 0.48 },
+  "favTime": "evening",
+  "family": { "birds": 3, "plays": 612, "days": 44, "top": [{ "id": "moyomoyo", "n": 140 }] },
+  "at": "2026-12-12T01:00:00.000Z"
+}
+```
+
+- `plays`: `play`(クラウドへのセーブ)のうち、どれかのゲームのキーが変わった回数。1回のセーブで2つのゲームが変われば、`games` ではそれぞれ1回。遊んだ時間(分)ではない。キー → ゲームは `admin.html` の `gameOfKey()` と同じ規則(`moku:meta:*` `moku:stats:*` `moku:moint:*` などはゲームに数えない)。
+- `days`: ログイン・セーブのあった日の数(マレーシア時間)。`joinedAt`: アカウントを作った日と最初の記録の早い方。
+- `times`: 朝(5〜12時)・昼(12〜17時)・夕方(それ以外)の割合だけ(保護者と決定: 時刻や夜おそくの回数は返さない)。データがなければ `null`。
+- `family`: 管理者を除く全員の合計(`birds` = 遊んだ人の数、`days` = だれかが遊んだ日の数、`top` = 上位3つ)。ほかの人の名前やID・個別の数は返さない。
+
 ---
 
 # Admin(SPEC.md §12)

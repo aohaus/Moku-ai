@@ -75,6 +75,9 @@ function createMemoryStore() {
     async listLogs(day) {
       return logs.filter((l) => l.at.startsWith(day)).reverse().map((l) => ({ ...l }));
     },
+    async listAllLogs(day) {
+      return logs.filter((l) => l.at.startsWith(day)).map((l) => ({ ...l }));
+    },
     async recordError(sig, report, loginId) {
       const e = errors.get(sig) || { count: 0, status: "new", firstAt: report.at, users: [] };
       const { at, device, userAgent, version, ...rest } = report;

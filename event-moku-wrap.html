@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script src="shared/moku-errors.js?v=20261206"></script>
+<script src="shared/moku-gate.js?v=20261206"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Moku Wrap 2026</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!--
+  Special Event #4: Moku Wrap 2026(2026-12-12 0:00〜2027-01-11、マレーシア時間。SPEC.md §15)
+  Duolingo や Grab の「Year in Review」のように、自分の Moku の1シーズンをストーリー形式でふり返る。
+  保護者と決めたこと(2026-12-09):
+  - 記録はアカウントを始めた 2026-10-24 から。「1年」ではなく「Your first season with Moku」と見せる。
+  - スライドは: 表紙 → 数字(遊んだ回数・日数・試したゲーム)→ No.1 ゲーム → Moku タイム(朝/昼/夕方)
+    → 鳥の家族(moku-ontology.js)→ 家族みんな(The Hollow)→ まとめのカード(PNG で保存)。
+  - 時間帯は割合のバーだけ。時刻や「夜おそく」の数字は出さない(夜は Evening にふくめる)。
+  - 遊んだ時間(分)は出さない。ログは「クラウドへのセーブ」の回数なので、回数の目安だけ。
+  データ: サーバーの GET /wrap(backend/src/wrap.js。アクセスログから)。取れない時(オフライン・
+  プレビュー)は、前に取った分(このページのセーブ)か、この端末の記録(moku:stats:launches など)で作る。
+  セーブ: moku:event-moku-wrap:progress = { version, gameId, views, wrap(最後に取った GET /wrap), updatedAt }
+  確かめ方: ファイル・localhost・プレビューでは公開前でも見られる。?demo=1 で見本のデータ。
+-->
+<style>
+:root {
+  --ink: #4A2F1D; --cream: #FFF6E6; --paper: #FBEBD2; --gold: #FFD25A; --wood: #B97A4A;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: #3A2840; color: var(--cream);
+  font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ---------- the story: one slide at a time, phone-shaped on big screens ---------- */
+#story {
+  position: fixed; inset: 0; margin: 0 auto; max-width: 520px; overflow: hidden;
+  box-shadow: 0 0 60px rgba(0,0,0,0.35);
+}
+.slide {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(var(--safe-t) + 64px) 26px calc(var(--safe-b) + 40px); text-align: center;
+  opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+.slide.on { opacity: 1; visibility: visible; transition: opacity 0.45s ease; }
+/* warm picture-book skies, one per slide */
+.sky-sunset { background: linear-gradient(180deg, #6E5AA8 0%, #C27AA6 38%, #F29C7A 70%, #FFD39A 100%); }
+.sky-wood   { background: radial-gradient(circle at 50% 30%, #D99A5E 0%, #A8683C 55%, #7A4526 100%); }
+.sky-gold   { background: linear-gradient(180deg, #F7B25A 0%, #F48A5A 55%, #C9556A 100%); }
+.sky-day    { background: linear-gradient(180deg, #7EC4E8 0%, #B5DDE9 50%, #FBE3B0 100%); color: var(--ink); }
+.sky-forest { background: linear-gradient(180deg, #3D6B57 0%, #5E8C5A 45%, #A9BE6A 100%); }
+.sky-dusk   { background: linear-gradient(180deg, #2F3B6E 0%, #5B4A8A 45%, #D88A8A 100%); }
+.sky-paper  { background: linear-gradient(180deg, #F3C98B 0%, #E8A86A 100%); color: var(--ink); }
+.slide::before { /* soft paper grain */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.18;
+  background-image: radial-gradient(rgba(255,255,255,0.6) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+
+/* bars + top row */
+#bars { position: absolute; z-index: 5; top: calc(var(--safe-t) + 10px); left: 12px; right: 12px; display: flex; gap: 4px; }
+#bars i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.35); overflow: hidden; }
+#bars i b { display: block; height: 100%; width: 0; background: #fff; transition: width 0.3s ease; }
+#bars i.done b { width: 100%; }
+.top {
+  position: absolute; z-index: 5; top: calc(var(--safe-t) + 22px); left: 12px; right: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+#hub-link {
+  color: #fff; text-decoration: none; font-weight: 800; font-size: 14px; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px; background: rgba(74,47,29,0.32);
+}
+.brand { font-weight: 900; font-size: 12px; letter-spacing: 0.12em; color: rgba(255,255,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+.tap-l, .tap-r { position: absolute; z-index: 3; top: 0; bottom: 0; }
+.tap-l { left: 0; width: 30%; }
+.tap-r { right: 0; width: 70%; }
+.hint {
+  position: absolute; z-index: 4; bottom: calc(var(--safe-b) + 14px); left: 0; right: 0; text-align: center;
+  font-size: 12.5px; font-weight: 800; opacity: 0.7; pointer-events: none; animation: nudge 1.8s ease-in-out infinite;
+}
+@keyframes nudge { 50% { transform: translateX(6px); } }
+
+/* text */
+.eyebrow { font-size: 13px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
+.big { font-size: clamp(64px, 22vw, 108px); font-weight: 900; line-height: 1; letter-spacing: -0.01em; text-shadow: 0 4px 0 rgba(74,47,29,0.25); }
+h1 { font-size: clamp(38px, 12vw, 56px); font-weight: 900; line-height: 1.02; text-shadow: 0 4px 0 rgba(74,47,29,0.3); }
+h1 b { color: var(--gold); }
+h2 { font-size: clamp(26px, 8vw, 36px); font-weight: 900; line-height: 1.1; }
+p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px; }
+.sky-day p.say, .sky-paper p.say { color: var(--ink); }
+/* pieces come in one by one (.slide.on [data-d]) */
+.slide [data-d] { opacity: 0; transform: translateY(16px) scale(0.98); transition: opacity 0.5s ease, transform 0.6s cubic-bezier(.2,1.4,.4,1); }
+.slide.on [data-d] { opacity: 1; transform: none; }
+.slide.on [data-d="1"] { transition-delay: 0.15s; } .slide.on [data-d="2"] { transition-delay: 0.6s; }
+.slide.on [data-d="3"] { transition-delay: 1.1s; } .slide.on [data-d="4"] { transition-delay: 1.6s; }
+.slide.on [data-d="5"] { transition-delay: 2.1s; } .slide.on [data-d="6"] { transition-delay: 2.6s; }
+.gap { height: 14px; flex: none; } .gap2 { height: 26px; flex: none; }
+
+/* Moku */
+.doll { position: relative; width: 150px; height: 150px; flex: none; }
+.doll img, .doll svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.doll.bob { animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+
+/* slide 0: the gift */
+.gift { position: relative; width: 190px; height: 190px; margin: 8px auto 0; }
+.gift .box, .gift .lid { position: absolute; left: 50%; transform: translateX(-50%); }
+.gift .box { bottom: 0; width: 150px; height: 112px; border-radius: 10px; background: #D9463E; border: 4px solid var(--ink); box-shadow: inset 0 -10px 0 rgba(0,0,0,0.12); }
+.gift .box::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; transform: translateX(-50%); background: var(--gold); border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); }
+.gift .lid { bottom: 106px; width: 170px; height: 36px; border-radius: 8px; background: #E85A50; border: 4px solid var(--ink); z-index: 2; transition: transform 0.7s cubic-bezier(.3,1.6,.5,1), opacity 0.6s; }
+.gift .lid::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 26px; transform: translateX(-50%); background: var(--gold); border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); }
+.gift .bow { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font-size: 40px; line-height: 1; }
+.gift.shake .box, .gift.shake .lid { animation: shake 0.5s ease-in-out infinite; }
+@keyframes shake { 25% { transform: translateX(-50%) rotate(-3deg); } 75% { transform: translateX(-50%) rotate(3deg); } }
+.gift .doll { position: absolute; left: 50%; bottom: 30px; width: 150px; height: 150px; margin-left: -75px; transform: translateY(40px) scale(0.4); opacity: 0; transition: transform 0.8s cubic-bezier(.2,1.6,.4,1) 0.15s, opacity 0.3s 0.15s; z-index: 1; }
+.gift.open .lid { transform: translate(-10%, -150px) rotate(-28deg); opacity: 0; }
+.gift.open .doll { transform: translateY(-70px) scale(1); opacity: 1; }
+.tapme { margin-top: 18px; display: inline-block; padding: 10px 20px; border-radius: 999px; background: var(--cream); color: var(--ink); font-weight: 900; font-size: 16px; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+
+/* chips + cards */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 380px; }
+.stat { background: rgba(255,246,230,0.92); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; padding: 12px 8px; box-shadow: 0 4px 0 rgba(74,47,29,0.6); }
+.stat b { display: block; font-size: 30px; font-weight: 900; line-height: 1.05; }
+.stat span { font-size: 12.5px; font-weight: 800; opacity: 0.8; }
+.stat.wide { grid-column: 1 / -1; }
+.icon { width: 132px; height: 132px; border-radius: 18%; border: 4px solid var(--ink); background: var(--hi, #E8A23A); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(74,47,29,0.55); }
+.icon img { width: 74%; height: 74%; }
+.icon.sm { width: 52px; height: 52px; border-width: 3px; box-shadow: 0 3px 0 rgba(74,47,29,0.55); }
+.drum { font-size: 64px; animation: drum 0.18s linear infinite; }
+@keyframes drum { 50% { transform: rotate(-8deg) translateY(-3px); } }
+.reveal { display: flex; flex-direction: column; align-items: center; }
+.reveal .icon { animation: popin 0.7s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes popin { from { transform: scale(0.2) rotate(-20deg); opacity: 0; } }
+.runners { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; }
+.runner { display: flex; align-items: center; gap: 10px; background: rgba(255,246,230,0.9); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px 6px 8px; text-align: left; }
+.runner .rk { font-size: 22px; }
+.runner .nm { flex: 1; font-weight: 900; font-size: 15px; line-height: 1.15; }
+.runner .ct { font-weight: 800; font-size: 13px; opacity: 0.75; white-space: nowrap; }
+
+/* time of day */
+.times { display: flex; align-items: flex-end; justify-content: center; gap: 16px; height: 170px; width: 100%; max-width: 330px; }
+.tcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.tbar { width: 100%; border-radius: 12px 12px 6px 6px; border: 3px solid var(--ink); background: var(--cream); height: 8%; transition: height 1.1s cubic-bezier(.2,1.2,.4,1) 0.6s; }
+.tcol.fav .tbar { background: var(--gold); }
+.tcol span { font-size: 13px; font-weight: 900; color: var(--ink); }
+.tcol em { font-style: normal; font-size: 26px; }
+
+/* bird family */
+.spirit { font-size: 80px; line-height: 1; filter: drop-shadow(0 6px 0 rgba(0,0,0,0.18)); animation: bob 2.6s ease-in-out infinite; }
+.traits { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; }
+.trait { display: flex; align-items: center; gap: 10px; background: rgba(255,246,230,0.92); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; text-align: left; }
+.trait em { font-style: normal; font-size: 24px; }
+.trait b { font-size: 15px; font-weight: 900; display: block; }
+.trait small { font-size: 12.5px; font-weight: 700; opacity: 0.8; }
+
+/* the tree of the family */
+.hollow-tree { font-size: 84px; line-height: 1; }
+
+/* summary card */
+.card {
+  width: 100%; max-width: 340px; background: var(--cream); color: var(--ink); border: 4px solid var(--ink); border-radius: 22px;
+  box-shadow: 0 8px 0 rgba(74,47,29,0.6); padding: 14px 16px 16px; position: relative; overflow: hidden;
+}
+.card .ctop { display: flex; align-items: center; gap: 12px; text-align: left; }
+.card .doll { width: 86px; height: 86px; }
+.card .cname { font-size: 20px; font-weight: 900; line-height: 1.1; }
+.card .csub { font-size: 12px; font-weight: 800; opacity: 0.7; letter-spacing: 0.08em; }
+.card .cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.card .cell { background: #FBE3BE; border-radius: 12px; padding: 8px; text-align: left; }
+.card .cell b { display: block; font-size: 17px; font-weight: 900; line-height: 1.15; }
+.card .cell span { font-size: 11px; font-weight: 800; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; position: relative; z-index: 4; }
+.btn { padding: 11px 18px; border-radius: 999px; font-weight: 900; font-size: 15px; background: rgba(255,246,230,0.9); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); text-decoration: none; }
+.btn.main { background: var(--gold); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+/* the saved picture */
+.shot { position: fixed; inset: 0; z-index: 20; background: rgba(42,31,61,0.75); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.shot-card { background: var(--cream); color: var(--ink); border-radius: 20px; border: 3px solid var(--ink); padding: 14px; max-width: 360px; width: 100%; text-align: center; }
+.shot-card img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 12px; -webkit-touch-callout: default; }
+.shot-card p { font-size: 12.5px; font-weight: 700; margin: 8px 0 12px; opacity: 0.8; }
+
+#fx { position: fixed; inset: 0; z-index: 8; pointer-events: none; width: 100%; height: 100%; }
+#buildInfo { position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(var(--safe-b) + 8px); text-align: center; font-size: 10.5px; color: rgba(74,47,29,0.45); }
+.wait { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+.loading { font-weight: 900; font-size: 18px; animation: pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .doll.bob, .spirit, .hint, .tapme, .drum { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="story" class="sky-sunset">
+  <div id="bars"></div>
+  <div class="top"><a id="hub-link" href="hub.html">◀ Hub</a><span class="brand">MOKU WRAP 2026</span></div>
+  <div id="slides"></div>
+  <button class="tap-l" id="tapL" type="button" aria-label="Back"></button>
+  <button class="tap-r" id="tapR" type="button" aria-label="Next"></button>
+  <div class="hint" id="hint">Tap to go on ›</div>
+</div>
+<div class="wait" id="wait"><div class="loading">🎁 Wrapping your season…</div></div>
+<canvas id="fx"></canvas>
+
+<script src="shared/moku-account.js?v=20261206" data-mode="background"></script>
+<script src="shared/moku-moint.js?v=20261206" data-mode="none"></script>
+<script src="shared/moku-ontology.js?v=20261206"></script>
+<script>
+(function () {
+  'use strict';
+  var GAME_ID = 'event-moku-wrap';
+  var SAVE_KEY = 'moku:' + GAME_ID + ':progress';
+  var VERSION_TEXT = 'v1.0.0 · Updated Dec 9, 2026';
+  // 公開の時刻(保護者と決定: 2026-12-12 0:00 マレーシア時間、1か月)。hub.html の EVENTS の opensAt / until と両方そろえる。
+  var OPENS_AT = Date.parse('2026-12-12T00:00:00+08:00');
+  var CLOSES_AT = Date.parse('2027-01-12T00:00:00+08:00');
+  var SEASON_FROM = 'Oct 24';   // アカウントとログが始まった日(backend/src/wrap.js の WRAP_FROM)
+
+  // gameId → [名前, hi, lo, card]。hub.html の CATALOG と同じ(新しいゲームはここにも足す)
+  var NAMES = {
+    'angry-mokumoku': ["Angry Mokumoku", '#4CBE55', '#1A5020', 'am'],
+    'angry-moku-battle-royal': ["Angry Moku Battle Royal", '#6E7BFF', '#2B2F80', 'br'],
+    'mk-mobile': ["MK Mobile", '#FFC94A', '#8A6218', 'mk'],
+    'moku-fight': ["Moku Fight", '#2EC4B6', '#145A55', 'mfg'],
+    'moku-kart': ["Moku Kart Dash", '#9BD770', '#2F5A1A', 'mkt'],
+    'moku-future-run': ["Moku Future Run", '#EC6FA8', '#831843', 'mfr'],
+    'moyomoyo': ["Moyomoyo", '#E98FC7', '#7A3D63', 'mm'],
+    'moku-drop': ["Moku Drop", '#EF6F6C', '#7A2A2A', 'md'],
+    'shiri-of-moku': ["Shiri of Moku", '#FF6B4A', '#7A2E1A', 'so'],
+    'mokucity': ["Moku City", '#6CC4A1', '#1F5C45', 'mc'],
+    'moku-fishing': ["Moku Fishing Pond", '#5AA9E6', '#173E63', 'mf'],
+    'moku-rhythm': ["Moku Rhythm Cafe", '#C9A0F5', '#4A2A73', 'mrc'],
+    'moku-bento': ["Moku Bento", '#D9925B', '#6A3A16', 'mb'],
+    'flying-moku': ["Flying Moku", '#7EC8E3', '#1E5670', 'fm'],
+    'moku-wolf': ["Moku Wolf", '#9B6CD9', '#3B1F66', 'mw'],
+    'moku-watch-6-lazy': ["Moku Watch 6 Lazy", '#FFA552', '#7A4214', 'mw6'],
+    'moku-rane': ["Moku-rane", '#FF9EAA', '#7A3046', 'mr'],
+    'moku-bridge': ["Moku Bridge", '#5ED6E8', '#16596A', 'mbr'],
+    'moku-chess': ["Moku Chess", '#8FB3E8', '#2C4A7A', 'mch'],
+    'moku-word-riddles': ["Moku Word Riddles", '#C4D04A', '#56601A', 'mwr'],
+    'moku-dropper': ["Moku Dropper", '#A79BFF', '#3F3590', 'mdp'],
+    'moku-mall': ["Moku Mall", '#FF8A9E', '#7A2433', 'mml'],
+    'wheres-moku': ["Where's Moku?", '#E85C9A', '#7A2050', 'wm'],
+    'moku-money-market': ["Moku Money Market", '#E8A23A', '#6E4510', 'mmm'],
+    'moku-fact-or-fib': ["Fact or Fib? Asia", '#9A4FA6', '#42204A', 'mff'],
+    'moku-night-jungle': ["Moku Night Jungle", '#3F8FA0', '#173F47', 'mnj'],
+    'moku-festival-lights': ["Moku Festival Lights", '#E0473B', '#6E1C16', 'mfl'],
+    'moku-kata': ["Moku Kata-Kata", '#2FA37A', '#0F4A35', 'mkk'],
+    'moku-funny-bowl': ["Moku Funny Bowl", '#7DC948', '#33591B', 'mfb'],
+    'ceo-moku': ["Sir CEO Moku", '#D9925A', '#6A3A1C', 'ceo'],
+    'moku-badminton': ["Moku Badminton", '#4FA3E0', '#1E4A75', 'mbd']
+  };
+  var CARD_TO_GAME = {};
+  Object.keys(NAMES).forEach(function (id) { CARD_TO_GAME[NAMES[id][3]] = id; });
+  var ALL_GAMES = Object.keys(NAMES).length;
+
+  var M = window.MokuMoint, A = window.MokuAccount, O = window.MokuOntology;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function readJSON(key) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+  function devHost() { return location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.pages\.dev$/.test(location.hostname); }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function plural(n, one, many) { return fmt(n) + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function gameName(id) { return NAMES[id] ? NAMES[id][0] : id; }
+  function monthDay(iso) {
+    var t = Date.parse(iso || ''); if (!t) return '';
+    return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  // ---------- save ----------
+  function load() {
+    var s = readJSON(SAVE_KEY);
+    if (!s || s.version !== 1) s = { version: 1, gameId: GAME_ID, views: 0, wrap: null, updatedAt: null };
+    return s;
+  }
+  var save = load();
+  function store() { save.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, save); }
+
+  // ---------- sounds (Web Audio, no files) ----------
+  var ac = null;
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, at, len, type, vol) {
+    var c = audio(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (at || 0);
+    o.type = type || 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 0.25));
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + (len || 0.25) + 0.05);
+  }
+  var SND = {
+    tap: function () { tone(660, 0, 0.08, 'sine', 0.08); },
+    pop: function () { tone(520, 0, 0.12); tone(780, 0.08, 0.16); tone(1040, 0.16, 0.22); },
+    drum: function () {
+      var c = audio(); if (!c) return;
+      for (var i = 0; i < 14; i++) tone(110 + (i % 2) * 8, i * 0.07, 0.06, 'square', 0.06);
+    },
+    tada: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 1.0 + i * 0.09, 0.5, 'triangle', 0.16); }); }
+  };
+
+  // ---------- confetti (#fx) ----------
+  var fx = document.getElementById('fx'), fctx = fx.getContext('2d'), bits = [], fxOn = false;
+  function sizeFx() { var r = Math.min(window.devicePixelRatio || 1, 2); fx.width = innerWidth * r; fx.height = innerHeight * r; fctx.setTransform(r, 0, 0, r, 0, 0); }
+  sizeFx(); addEventListener('resize', sizeFx);
+  function confetti(n) {
+    var colors = ['#FFD25A', '#E85A50', '#7DC948', '#58B4F0', '#E98FC7', '#FFF6E6'];
+    for (var i = 0; i < (n || 90); i++) {
+      bits.push({ x: innerWidth / 2 + (Math.random() - 0.5) * 120, y: innerHeight * 0.42, vx: (Math.random() - 0.5) * 9, vy: -6 - Math.random() * 8,
+        r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3, w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, c: colors[i % colors.length], life: 160 });
+    }
+    if (!fxOn) { fxOn = true; requestAnimationFrame(stepFx); }
+  }
+  function stepFx() {
+    fctx.clearRect(0, 0, innerWidth, innerHeight);
+    bits = bits.filter(function (b) { return b.life > 0 && b.y < innerHeight + 30; });
+    bits.forEach(function (b) {
+      b.vy += 0.22; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr; b.life--;
+      fctx.save(); fctx.translate(b.x, b.y); fctx.rotate(b.r); fctx.fillStyle = b.c; fctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); fctx.restore();
+    });
+    if (bits.length) requestAnimationFrame(stepFx); else { fxOn = false; fctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+
+  // ---------- Moku ----------
+  function equipped() { try { return (M && M.closet().equipped) || {}; } catch (e) { return {}; } }
+  function dollHTML() { return '<img src="brand/mokumoku-hero.png" alt="Moku">' + (M ? M.outfitSVG(equipped()) : ''); }
+  function doll(cls) { var d = el('div', 'doll' + (cls ? ' ' + cls : '')); d.innerHTML = dollHTML(); return d; }
+  function iconEl(id, small) {
+    var n = NAMES[id] || ['', '#E8A23A', '#6E4510'];
+    var box = el('div', 'icon' + (small ? ' sm' : ''));
+    box.style.setProperty('--hi', n[1]);
+    var im = el('img'); im.src = 'icons/games/' + id + '.svg'; im.alt = '';
+    box.appendChild(im);
+    return box;
+  }
+
+  // ---------- data ----------
+  // What this device knows by itself (offline, preview): hub launches since 2026-11-20 and save keys.
+  function localWrap() {
+    var counts = {};
+    var launches = readJSON('moku:stats:launches') || {};
+    Object.keys(launches).forEach(function (card) {
+      var id = CARD_TO_GAME[card], n = parseInt(launches[card], 10) || 0;
+      if (id && n > 0) counts[id] = (counts[id] || 0) + n;
+    });
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i), m = /^moku:([a-z0-9-]+):/.exec(k || '');
+        var id = m && NAMES[m[1]] ? m[1] : null;
+        if (!id) { m = /^moku:played:(.+)$/.exec(k || ''); id = m ? CARD_TO_GAME[m[1]] : null; }
+        if (id && !counts[id]) counts[id] = 1;
+      }
+    } catch (e) { /* private mode */ }
+    var games = Object.keys(counts).map(function (id) { return { id: id, n: counts[id] }; })
+      .sort(function (a, b) { return b.n - a.n || (a.id < b.id ? -1 : 1); });
+    var plays = games.reduce(function (s, g) { return s + g.n; }, 0);
+    var streak = readJSON('moku:stats:streak') || {};
+    return { local: true, joinedAt: null, days: 0, bestStreak: streak.bestStreak || 0, plays: plays, tried: games.length, games: games, times: null, favTime: null, family: null };
+  }
+  function demoWrap() {
+    return { demo: true, joinedAt: '2026-10-25T03:00:00Z', days: 31, plays: 214, tried: 19,
+      games: [{ id: 'moku-chess', n: 52 }, { id: 'moyomoyo', n: 38 }, { id: 'moku-bridge', n: 27 }, { id: 'moku-word-riddles', n: 19 }, { id: 'wheres-moku', n: 12 }],
+      times: { morning: 0.18, afternoon: 0.34, evening: 0.48 }, favTime: 'evening',
+      family: { birds: 3, plays: 612, days: 44, top: [{ id: 'moyomoyo', n: 140 }, { id: 'moku-chess', n: 98 }, { id: 'moku-bridge', n: 71 }] } };
+  }
+  function fetchWrap() {
+    if (!A || !A.isEnabled || !A.isEnabled() || !A.getToken || !A.getToken()) return Promise.reject(new Error('no login'));
+    if (A.offlineMode && A.offlineMode()) return Promise.reject(new Error('offline mode'));
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
+    return fetch(A.apiBase() + '/wrap', { headers: { authorization: 'Bearer ' + A.getToken() }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { clearTimeout(timer); if (!res.ok) throw new Error('http ' + res.status); return res.json(); });
+  }
+  function getData() {
+    if (devHost() && /[?&]demo=1/.test(location.search)) return Promise.resolve(demoWrap());
+    return fetchWrap().then(function (w) {
+      save.wrap = w; store();
+      return w;
+    }).catch(function () {
+      if (save.wrap) return save.wrap;           // the last one the server sent
+      return localWrap();
+    });
+  }
+
+  // ---------- slides ----------
+  var slides = [], at = 0, giftOpen = false;
+  var TIME_LOOK = {
+    morning: { emoji: '🌄', name: 'Morning', title: 'an <b>Early Bird</b>', say: 'You love to start the day with Moku. Good morning, moku!' },
+    afternoon: { emoji: '☀️', name: 'Afternoon', title: 'a <b>Sunny Day</b> Moku', say: 'After school is Moku time! The sun is up and so are you.' },
+    evening: { emoji: '🌅', name: 'Evening', title: 'a <b>Sunset</b> Moku', say: 'When the sky turns orange, you come to play. Cozy!' }
+  };
+
+  function myProfile(data) {
+    if (!O) return null;
+    var records = {};
+    (data.games || []).forEach(function (g) { if (g.n > 0) records[g.id] = g.n; });
+    var extra = {};
+    try { if (M) { extra.balance = M.balance(); extra.owned = (M.closet().owned || []).length; } } catch (e) {}
+    var index = {};
+    if (M) [].concat(M.ITEMS || [], M.MOODS || [], M.BACKGROUNDS || [], M.BOX_ITEMS || [], M.XMAS_ITEMS || []).forEach(function (it) { index[it.id] = it; });
+    return O.profile({ outfit: equipped(), records: records }, {
+      name: 'You', extra: extra,
+      itemName: function (id) { return index[id] && index[id].name; },
+      itemPrice: function (id) { return index[id] ? index[id].price || 0 : 0; }
+    });
+  }
+
+  function slide(sky, build, onEnter) { slides.push({ sky: sky, build: build, onEnter: onEnter }); }
+
+  function buildAll(data) {
+    var user = A && A.getUser ? A.getUser() : null;
+    var name = (user && user.displayName) || 'Moku friend';
+    var top = (data.games || [])[0];
+    var prof = myProfile(data);
+    var spirit = prof && !prof.empty && O.SPIRITS ? O.SPIRITS[prof.spirit] : null;
+    data._name = name; data._spirit = spirit; data._prof = prof;
+
+    // 0. the gift
+    slide('sky-sunset', function (s) {
+      s.appendChild(el('div', 'eyebrow', 'Your first season with Moku')).setAttribute('data-d', '1');
+      var h = el('h1'); h.innerHTML = 'Moku<br><b>Wrap 2026</b>'; h.setAttribute('data-d', '1'); s.appendChild(h);
+      var g = el('div', 'gift'); g.id = 'gift'; g.setAttribute('data-d', '2');
+      g.appendChild(doll('bob'));
+      var box = el('div', 'box'); g.appendChild(box);
+      var lid = el('div', 'lid'); lid.appendChild(el('span', 'bow', '🎀')); g.appendChild(lid);
+      s.appendChild(g);
+      var t = el('div', 'tapme', 'Tap to open! 🎁'); t.id = 'tapme'; t.setAttribute('data-d', '3'); s.appendChild(t);
+      var p = el('p', 'say', 'Hi ' + name + '! Let\'s look back at everything you did with Moku since ' + SEASON_FROM + '.');
+      p.id = 'introSay'; p.hidden = true; s.appendChild(p);
+    });
+
+    // 1. numbers
+    slide('sky-wood', function (s) {
+      var joined = monthDay(data.joinedAt);
+      s.appendChild(el('div', 'eyebrow', joined ? 'You joined on ' + joined : 'Since ' + SEASON_FROM)).setAttribute('data-d', '1');
+      var b = el('div', 'big'); b.setAttribute('data-count', data.plays || 0); b.textContent = '0'; b.setAttribute('data-d', '1'); s.appendChild(b);
+      s.appendChild(el('h2', null, data.plays === 1 ? 'game played' : 'games played')).setAttribute('data-d', '2');
+      s.appendChild(el('div', 'gap2'));
+      var st = el('div', 'stats'); st.setAttribute('data-d', '3');
+      if (data.days) { var c1 = el('div', 'stat'); c1.innerHTML = '<b>' + fmt(data.days) + '</b><span>' + (data.days === 1 ? 'day' : 'days') + ' with Moku</span>'; st.appendChild(c1); }
+      else if (data.bestStreak) { var c0 = el('div', 'stat'); c0.innerHTML = '<b>' + fmt(data.bestStreak) + '</b><span>days in a row (best)</span>'; st.appendChild(c0); }
+      var c2 = el('div', 'stat'); c2.innerHTML = '<b>' + fmt(data.tried || 0) + ' <small style="font-size:16px">/ ' + ALL_GAMES + '</small></b><span>games tried</span>'; st.appendChild(c2);
+      if (st.children.length === 1) c2.classList.add('wide');
+      s.appendChild(st);
+      s.appendChild(el('div', 'gap'));
+      var say = data.tried >= ALL_GAMES * 0.6 ? 'Wow, you explored almost the whole Moku world!' :
+        data.tried >= 8 ? 'You love trying new things, moku!' : data.plays ? 'Every game counts. Moku had fun with you!' : 'Your adventure is just starting, moku!';
+      s.appendChild(el('p', 'say', say)).setAttribute('data-d', '4');
+    }, function (s) { countUp(s.querySelector('[data-count]')); });
+
+    // 2. No. 1 game (drumroll → reveal)
+    if (top) {
+      slide('sky-gold', function (s) {
+        s.appendChild(el('div', 'eyebrow', 'Your No. 1 game is…')).setAttribute('data-d', '1');
+        s.appendChild(el('div', 'gap'));
+        var drum = el('div', 'drum', '🥁'); drum.id = 'drum'; s.appendChild(drum);
+        var r = el('div', 'reveal'); r.id = 'reveal'; r.hidden = true;
+        r.appendChild(iconEl(top.id));
+        r.appendChild(el('div', 'gap'));
+        r.appendChild(el('h1', null, gameName(top.id)));
+        r.appendChild(el('p', 'say', 'You played it ' + plural(top.n, 'time') + '! 🏆'));
+        var rest = (data.games || []).slice(1, 3);
+        if (rest.length) {
+          r.appendChild(el('div', 'gap'));
+          var list = el('div', 'runners');
+          rest.forEach(function (g, i) {
+            var row = el('div', 'runner');
+            row.appendChild(el('span', 'rk', i ? '🥉' : '🥈'));
+            row.appendChild(iconEl(g.id, true));
+            row.appendChild(el('span', 'nm', gameName(g.id)));
+            row.appendChild(el('span', 'ct', '× ' + fmt(g.n)));
+            list.appendChild(row);
+          });
+          r.appendChild(list);
+        }
+        s.appendChild(r);
+      }, function (s) {
+        var drum = s.querySelector('#drum'), r = s.querySelector('#reveal');
+        drum.hidden = false; r.hidden = true;
+        SND.drum();
+        clearTimeout(s._t);
+        s._t = setTimeout(function () { if (slides[at].node !== s) return; drum.hidden = true; r.hidden = false; SND.tada(); confetti(110); }, 1300);
+      });
+    }
+
+    // 3. Moku time (shares only — no hours, no counts)
+    if (data.times && data.favTime) {
+      var look = TIME_LOOK[data.favTime];
+      slide('sky-day', function (s) {
+        s.appendChild(el('div', 'eyebrow', 'Your Moku time')).setAttribute('data-d', '1');
+        s.appendChild(el('div', 'gap'));
+        var h = el('h2'); h.innerHTML = 'You\'re ' + look.title + ' ' + look.emoji; h.setAttribute('data-d', '1'); s.appendChild(h);
+        s.appendChild(el('div', 'gap2'));
+        var wrap = el('div', 'times'); wrap.setAttribute('data-d', '2');
+        var max = Math.max(data.times.morning, data.times.afternoon, data.times.evening) || 1;
+        ['morning', 'afternoon', 'evening'].forEach(function (k) {
+          var col = el('div', 'tcol' + (k === data.favTime ? ' fav' : ''));
+          var bar = el('div', 'tbar'); bar.setAttribute('data-h', Math.max(8, Math.round(data.times[k] / max * 100)));
+          col.appendChild(bar); col.appendChild(el('em', null, TIME_LOOK[k].emoji)); col.appendChild(el('span', null, TIME_LOOK[k].name));
+          wrap.appendChild(col);
+        });
+        s.appendChild(wrap);
+        s.appendChild(el('div', 'gap'));
+        s.appendChild(el('p', 'say', look.say)).setAttribute('data-d', '3');
+      }, function (s) {
+        Array.prototype.forEach.call(s.querySelectorAll('.tbar'), function (b) { b.style.height = '8%'; });
+        setTimeout(function () { Array.prototype.forEach.call(s.querySelectorAll('.tbar'), function (b) { b.style.height = b.getAttribute('data-h') + '%'; }); }, 60);
+      });
+    }
+
+    // 4. bird family (moku-ontology.js)
+    if (spirit) {
+      slide('sky-forest', function (s) {
+        s.appendChild(el('div', 'eyebrow', 'Your Moku bird family')).setAttribute('data-d', '1');
+        s.appendChild(el('div', 'gap'));
+        s.appendChild(el('div', 'spirit', spirit.emoji)).setAttribute('data-d', '2');
+        s.appendChild(el('div', 'gap'));
+        s.appendChild(el('h2', null, 'You\'re one of the')).setAttribute('data-d', '2');
+        var h = el('h1'); h.innerHTML = '<b>' + spirit.label + '</b>'; h.setAttribute('data-d', '2'); s.appendChild(h);
+        s.appendChild(el('p', 'say', 'Birds like you ' + spirit.blurb + '.')).setAttribute('data-d', '3');
+        s.appendChild(el('div', 'gap'));
+        var tr = el('div', 'traits'); tr.setAttribute('data-d', '4');
+        (prof.top || []).slice(0, 3).forEach(function (t) {
+          var info = O.TRAITS && O.TRAITS[t.id]; if (!info) return;
+          var row = el('div', 'trait');
+          row.appendChild(el('em', null, info.emoji));
+          var txt = el('span');
+          txt.appendChild(el('b', null, info.label));
+          var src = (t.sources || []).slice(0, 2).map(function (x) { return NAMES[x.id] ? NAMES[x.id][0] : x.name; }).filter(Boolean);
+          if (src.length) txt.appendChild(el('small', null, 'from ' + src.join(' & ')));
+          row.appendChild(txt);
+          tr.appendChild(row);
+        });
+        s.appendChild(tr);
+      }, function () { SND.pop(); });
+    }
+
+    // 5. the whole family in the Hollow
+    var fam = data.family;
+    if (fam && fam.birds > 0 && fam.plays > 0) {
+      slide('sky-dusk', function (s) {
+        s.appendChild(el('div', 'eyebrow', 'Together in The Hollow')).setAttribute('data-d', '1');
+        s.appendChild(el('div', 'gap'));
+        s.appendChild(el('div', 'hollow-tree', '🌳')).setAttribute('data-d', '1');
+        var b = el('div', 'big'); b.setAttribute('data-count', fam.plays); b.textContent = '0'; b.setAttribute('data-d', '2'); s.appendChild(b);
+        s.appendChild(el('h2', null, 'games played by ' + (fam.birds === 1 ? 'you' : 'all ' + fam.birds + ' Moku friends'))).setAttribute('data-d', '2');
+        s.appendChild(el('div', 'gap2'));
+        var st = el('div', 'stats'); st.setAttribute('data-d', '3');
+        var c1 = el('div', 'stat'); c1.innerHTML = '<b>' + fmt(fam.days) + '</b><span>busy ' + (fam.days === 1 ? 'day' : 'days') + ' in The Hollow</span>'; st.appendChild(c1);
+        var ft = (fam.top || [])[0];
+        var c2 = el('div', 'stat');
+        c2.innerHTML = '<b style="font-size:18px">' + (ft ? gameName(ft.id) : '—') + '</b><span>everyone\'s favorite</span>';
+        st.appendChild(c2);
+        s.appendChild(st);
+        s.appendChild(el('div', 'gap'));
+        s.appendChild(el('p', 'say', 'Thank you for playing together. The Hollow is warmer with you in it! 🧡')).setAttribute('data-d', '4');
+      }, function (s) { countUp(s.querySelector('[data-count]')); });
+    }
+
+    // 6. summary card
+    slide('sky-paper', function (s) {
+      s.appendChild(el('div', 'eyebrow', 'Moku Wrap 2026')).setAttribute('data-d', '1');
+      s.appendChild(el('div', 'gap'));
+      var c = el('div', 'card'); c.setAttribute('data-d', '1');
+      var head = el('div', 'ctop');
+      head.appendChild(doll());
+      var who = el('div');
+      who.appendChild(el('div', 'csub', 'MY FIRST SEASON'));
+      who.appendChild(el('div', 'cname', name));
+      if (spirit) who.appendChild(el('div', 'csub', spirit.emoji + ' ' + spirit.label.toUpperCase()));
+      head.appendChild(who);
+      c.appendChild(head);
+      var grid = el('div', 'cgrid');
+      summaryCells(data).forEach(function (cell) {
+        var x = el('div', 'cell'); x.appendChild(el('b', null, cell[1])); x.appendChild(el('span', null, cell[0])); grid.appendChild(x);
+      });
+      c.appendChild(grid);
+      s.appendChild(c);
+      s.appendChild(el('div', 'gap2'));
+      var btns = el('div', 'btns'); btns.setAttribute('data-d', '2');
+      var shot = el('button', 'btn main', '📷 Save picture'); shot.type = 'button'; shot.id = 'shotBtn';
+      shot.addEventListener('click', function (e) { e.stopPropagation(); savePicture(data, shot); });
+      var again = el('button', 'btn', '↺ Watch again'); again.type = 'button';
+      again.addEventListener('click', function (e) { e.stopPropagation(); go(0); });
+      var hub = el('a', 'btn', '◀ Hub'); hub.href = 'hub.html';
+      btns.appendChild(shot); btns.appendChild(again); btns.appendChild(hub);
+      s.appendChild(btns);
+      if (data.local) s.appendChild(el('p', 'say', 'Made from this device only. Go online to see your whole season!')).style.cssText = 'font-size:12.5px;margin-top:12px;opacity:0.75';
+      var bi = el('div'); bi.id = 'buildInfo'; bi.textContent = VERSION_TEXT; s.appendChild(bi);
+    }, function () { confetti(70); SND.pop(); });
+  }
+
+  // forPicture: the picture shows the No. 1 game in its own row, so no cell for it
+  function summaryCells(data, forPicture) {
+    var top = (data.games || [])[0];
+    var cells = [['Games played', fmt(data.plays || 0)]];
+    if (data.days) cells.push(['Days with Moku', fmt(data.days)]);
+    cells.push(['Games tried', fmt(data.tried || 0) + ' / ' + ALL_GAMES]);
+    if (top && !forPicture) cells.push(['No. 1 game', gameName(top.id)]);
+    if (data.favTime) cells.push(['Moku time', TIME_LOOK[data.favTime].emoji + ' ' + TIME_LOOK[data.favTime].name]);
+    return cells.slice(0, 4);
+  }
+
+  function countUp(node) {
+    if (!node) return;
+    var end = +node.getAttribute('data-count') || 0, t0 = null, dur = 1300;
+    node.textContent = '0';
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = fmt(end * e);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    setTimeout(function () { requestAnimationFrame(step); }, 200);
+  }
+
+  // ---------- navigation ----------
+  var host = document.getElementById('slides'), story = document.getElementById('story'), bars = document.getElementById('bars');
+  function render() {
+    host.textContent = ''; bars.textContent = '';
+    slides.forEach(function (sl) {
+      var n = el('section', 'slide ' + sl.sky);
+      sl.build(n);
+      sl.node = n;
+      host.appendChild(n);
+      var bar = el('i'); bar.appendChild(el('b')); bars.appendChild(bar);
+    });
+  }
+  function go(i) {
+    if (i < 0 || i >= slides.length) return;
+    at = i;
+    slides.forEach(function (sl, k) {
+      sl.node.classList.toggle('on', k === i);
+      bars.children[k].classList.toggle('done', k <= i);
+    });
+    story.className = slides[i].sky;
+    document.body.className = slides[i].sky;   // the sides on a wide screen (iPad, PC)
+    document.getElementById('hint').hidden = i === slides.length - 1 || (i === 0 && !giftOpen);
+    if (i === 0) resetGift();
+    if (slides[i].onEnter) slides[i].onEnter(slides[i].node);
+  }
+  function resetGift() {
+    giftOpen = false;
+    var g = document.getElementById('gift'); if (g) g.classList.remove('open', 'shake');
+    var t = document.getElementById('tapme'); if (t) t.hidden = false;
+    var p = document.getElementById('introSay'); if (p) p.hidden = true;
+    document.getElementById('hint').hidden = true;
+  }
+  function openGift() {
+    var g = document.getElementById('gift');
+    g.classList.add('shake');
+    SND.tap();
+    setTimeout(function () {
+      g.classList.remove('shake'); g.classList.add('open');
+      giftOpen = true;
+      document.getElementById('tapme').hidden = true;
+      document.getElementById('introSay').hidden = false;
+      document.getElementById('hint').hidden = false;
+      SND.pop(); confetti(120);
+    }, 600);
+  }
+  document.getElementById('tapR').addEventListener('click', function () {
+    audio();
+    if (at === 0 && !giftOpen) { if (!document.getElementById('gift').classList.contains('shake')) openGift(); return; }
+    if (at < slides.length - 1) { SND.tap(); go(at + 1); }
+  });
+  document.getElementById('tapL').addEventListener('click', function () { if (at > 0) go(at - 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); document.getElementById('tapR').click(); }
+    if (e.key === 'ArrowLeft') go(at - 1);
+  });
+  // on the last slide the buttons sit above the tap areas
+  host.style.position = 'absolute'; host.style.inset = '0';
+
+  // ---------- 📷 the summary picture (1080×1920 PNG, never sent anywhere) ----------
+  function loadImg(src) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = src;
+    });
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function fitText(ctx, text, max, size, weight) {
+    var s = size;
+    do { ctx.font = weight + ' ' + s + 'px -apple-system, "Segoe UI", Roboto, sans-serif'; s -= 2; } while (ctx.measureText(text).width > max && s > 18);
+  }
+  function makePicture(data) {
+    var W = 1080, H = 1920, INK = '#4A2F1D', CREAM = '#FFF6E6';
+    var PAD = 30;
+    var outfit = M ? M.outfitSVG(equipped()).replace('viewBox="0 0 100 100"', 'viewBox="' + (-PAD) + ' ' + (-PAD) + ' ' + (100 + PAD * 2) + ' ' + (100 + PAD * 2) + '" width="640" height="640"') : '';
+    if (outfit && outfit.indexOf('xmlns=') < 0) outfit = outfit.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    var top = (data.games || [])[0];
+    return Promise.all([
+      loadImg('brand/mokumoku-hero.png'),
+      outfit ? loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(outfit)) : null,
+      top ? loadImg('icons/games/' + top.id + '.svg') : null
+    ]).then(function (imgs) {
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var ctx = c.getContext('2d');
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#6E5AA8'); g.addColorStop(0.4, '#C27AA6'); g.addColorStop(0.75, '#F29C7A'); g.addColorStop(1, '#FFD39A');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // dots of light
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      for (var y = 20; y < H; y += 44) for (var x = (y / 44 % 2) * 22; x < W; x += 44) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 6.29); ctx.fill(); }
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+      ctx.font = '900 40px -apple-system, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('MY FIRST SEASON WITH MOKU', W / 2, 140);
+      ctx.font = '900 120px -apple-system, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = 'rgba(74,47,29,0.3)'; ctx.fillText('Moku Wrap', W / 2, 284);
+      ctx.fillStyle = '#fff'; ctx.fillText('Moku Wrap', W / 2, 276);
+      ctx.fillStyle = '#FFD25A'; ctx.fillText('2026', W / 2, 400);
+      // Moku
+      var D = 440, dx = (W - D) / 2, dy = 440;
+      if (imgs[0]) ctx.drawImage(imgs[0], dx, dy, D, D);
+      if (imgs[1]) { var k = D / 100; ctx.drawImage(imgs[1], dx - PAD * k, dy - PAD * k, (100 + PAD * 2) * k, (100 + PAD * 2) * k); }
+      // name card
+      var cy = 900, cw = 900, cx = (W - cw) / 2, ch = 820;
+      ctx.fillStyle = 'rgba(74,47,29,0.55)'; rr(ctx, cx, cy + 14, cw, ch, 44); ctx.fill();
+      ctx.fillStyle = CREAM; rr(ctx, cx, cy, cw, ch, 44); ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = INK; rr(ctx, cx, cy, cw, ch, 44); ctx.stroke();
+      ctx.fillStyle = INK; fitText(ctx, data._name, cw - 80, 76, '900'); ctx.fillText(data._name, W / 2, cy + 104);
+      if (data._spirit) { ctx.font = '800 40px -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.fillText(data._spirit.emoji + ' ' + data._spirit.label, W / 2, cy + 168); }
+      var cells = summaryCells(data, true);
+      var gw = (cw - 60 - 24) / 2, gh = 150;
+      cells.forEach(function (cell, i) {
+        var gx = cx + 30 + (i % 2) * (gw + 24), gy = cy + 220 + Math.floor(i / 2) * (gh + 24);
+        ctx.fillStyle = '#FBE3BE'; rr(ctx, gx, gy, gw, gh, 24); ctx.fill();
+        ctx.textAlign = 'left'; ctx.fillStyle = INK;
+        ctx.font = '800 28px -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.globalAlpha = 0.7; ctx.fillText(cell[0].toUpperCase(), gx + 24, gy + 48); ctx.globalAlpha = 1;
+        fitText(ctx, cell[1], gw - 48, 54, '900'); ctx.fillText(cell[1], gx + 24, gy + 118);
+        ctx.textAlign = 'center';
+      });
+      if (top) {
+        var iy = cy + 572, isz = 160, ix = cx + 40;
+        ctx.fillStyle = NAMES[top.id] ? NAMES[top.id][1] : '#E8A23A'; rr(ctx, ix, iy, isz, isz, 32); ctx.fill();
+        ctx.lineWidth = 6; ctx.strokeStyle = INK; rr(ctx, ix, iy, isz, isz, 32); ctx.stroke();
+        if (imgs[2]) ctx.drawImage(imgs[2], ix + 22, iy + 22, isz - 44, isz - 44);
+        ctx.textAlign = 'left'; ctx.fillStyle = INK;
+        ctx.font = '800 32px -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.fillText('🏆 My No. 1 game', ix + isz + 30, iy + 62);
+        fitText(ctx, gameName(top.id), cw - isz - 130, 56, '900'); ctx.fillText(gameName(top.id), ix + isz + 30, iy + 128);
+        ctx.textAlign = 'center';
+      }
+      ctx.fillStyle = INK; ctx.font = '800 30px -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.globalAlpha = 0.6;
+      ctx.fillText('Since ' + SEASON_FROM + ' · Moku Series', W / 2, cy + ch - 40); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff'; ctx.font = '900 44px -apple-system, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('See you next season, moku! 🦉', W / 2, 1830);
+      return new Promise(function (resolve, reject) { c.toBlob(function (b) { b ? resolve(b) : reject(new Error('png')); }, 'image/png'); });
+    });
+  }
+  function download(url, fname) { var a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); }
+  function savePicture(data, btn) {
+    if (btn.disabled) return;
+    btn.disabled = true; var label = btn.textContent; btn.textContent = '📷 …';
+    makePicture(data).then(function (blob) {
+      var url = URL.createObjectURL(blob), fname = 'moku-wrap-2026.png';
+      var ov = el('div', 'shot'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.innerHTML = '<div class="shot-card"><img alt="My Moku Wrap" src="' + url + '"><p>Tip: on iPhone or iPad you can also press and hold the picture.</p>' +
+        '<div class="btns"><button class="btn" type="button" data-close>Close</button><button class="btn main" type="button" data-save>⬇ Save PNG</button></div></div>';
+      ov.addEventListener('click', function (e) {
+        if (e.target === ov || e.target.closest('[data-close]')) { ov.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return; }
+        if (!e.target.closest('[data-save]')) return;
+        var file = null;
+        try { file = new File([blob], fname, { type: 'image/png' }); } catch (err) {}
+        if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(function (err) { if (!err || err.name !== 'AbortError') download(url, fname); });
+        } else download(url, fname);
+      });
+      document.body.appendChild(ov);
+    }).catch(function () { alert('Sorry, the picture could not be made. Please try again.'); })
+      .then(function () { btn.disabled = false; btn.textContent = label; });
+  }
+
+  // ---------- start ----------
+  var wait = document.getElementById('wait');
+  var now = Date.now();
+  if ((now < OPENS_AT || now >= CLOSES_AT) && !devHost()) {
+    story.hidden = true;
+    var before = now < OPENS_AT;
+    wait.innerHTML = '<div style="font-size:64px">🎁</div><h2>Moku Wrap 2026</h2><p class="say">' +
+      (before ? 'Your season wrap opens on ' + new Date(OPENS_AT).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. See you then, moku!'
+        : 'Moku Wrap 2026 is over. See you next season, moku!') +
+      '</p><a class="btn main" href="hub.html">◀ Hub</a>';
+    if (before) setTimeout(function () { location.reload(); }, Math.min(OPENS_AT - now + 1000, 2147483000));
+    return;
+  }
+  // マークしておく: ハブの Special Events のカードから来たのと同じ(CEO のひょっこりの「まだ開いていない」)
+  try {
+    var seen = JSON.parse(localStorage.getItem('moku:hub:events-seen') || '{}') || {};
+    if (!seen[GAME_ID]) { seen[GAME_ID] = new Date().toISOString(); localStorage.setItem('moku:hub:events-seen', JSON.stringify(seen)); }
+  } catch (e) { /* private mode */ }
+
+  story.hidden = true;
+  getData().then(function (data) {
+    save.views = (save.views || 0) + 1; store();
+    buildAll(data);
+    render();
+    wait.hidden = true;
+    story.hidden = false;
+    go(0);
+  });
+})();
+</script>
+</body>
+</html>
