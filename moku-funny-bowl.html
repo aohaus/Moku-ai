@@ -23,6 +23,9 @@
    - 「画面に向かって投げる」が一度も出なかった → ドジとは別の確率(splat)にし、CPU がいるゲームでは必ず1回は出る。
    - ストライク(続けると DOUBLE / TURKEY)と勝ちのお祝いを派手に(紙吹雪・花火・画面のフラッシュとゆれ・ファンファーレ)。
    - 背景を森の中のボウリング場に(木・葉っぱ・キノコ・シダ・ちょうちん・ホタル・奥の森)。
+  v0.4.0(2026-12-09、保護者「一匹ずつ戦っていきたい。最初は Game 1 から Game 5 まで5匹」):
+   - 🏆 Moku Tour: Game 1〜5 で1羽ずつ1対1。勝つと次の Game が開く(TOUR)。だんだん強くなり、Game 5 は王冠の King Plum。
+     Tour で勝った新しい友達(Sky・King Plum)は vs Moku Friends にも呼べる。Game を足す時は TOUR に1行と RIVALS に1羽。
   ホワイトボード(子どもの設計なので変えない):
    - Balls, Players, Pins are all Moku … 玉もプレイヤーもピンもみんな Moku。
    - Moku sometimes rolls like a ball 1/10 … 投げるたびに 1/10(v0.2.0 から子どもたちの選択で 1/5)の確率で、投げた Moku 自身が丸まって転がる(Moku Roll)。
@@ -111,6 +114,18 @@ body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo, body:not(.on-titl
 .chip canvas { width: 46px; height: 46px; }
 .chip small { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
 .chip.on { border-color: var(--lo); background: #EEF8E4; box-shadow: 0 3px 0 var(--lo); }
+/* 🏆 Moku Tour: Game 1〜5 の一覧 */
+.tourList { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; text-align: left; }
+.tourRow { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 14px; background: #fff; border: 2px solid rgba(90,58,34,0.2); width: 100%; font: inherit; color: var(--ink); text-align: left; }
+.tourRow canvas { width: 44px; height: 44px; flex: none; }
+.tourRow .gn { font: 700 12px var(--round); color: var(--ink-soft); }
+.tourRow .rn { font: 700 17px var(--round); color: var(--lo); }
+.tourRow .st { margin-left: auto; font: 700 13px var(--round); text-align: right; white-space: nowrap; }
+.tourRow.next { border-color: var(--lo); background: #EEF8E4; box-shadow: 0 3px 0 var(--lo); animation: tourGlow 1.4s ease-in-out infinite alternate; }
+.tourRow.locked { opacity: 0.55; filter: grayscale(0.7); }
+.tourRow.boss .rn::after { content: ' 👑'; }
+@keyframes tourGlow { from { box-shadow: 0 3px 0 var(--lo); } to { box-shadow: 0 3px 0 var(--lo), 0 0 14px 2px rgba(125,201,72,0.7); } }
+.tourTrophy { font: 700 15px var(--round); color: #C2410C; margin-top: 8px; }
 .nameRow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .nameRow canvas { width: 38px; height: 38px; flex: none; }
 .nameRow input { flex: 1; min-width: 0; font: 700 16px var(--round); padding: 7px 10px; border-radius: 10px; border: 2px solid rgba(90,58,34,0.3); background: #fff; color: var(--ink); }
@@ -209,7 +224,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.3.0 · Updated Dec 9, 2026</div>
+<div id="buildInfo">v0.4.0 · Updated Dec 9, 2026</div>
 
 <div id="titleScreen">
   <div class="floor"></div>
@@ -223,7 +238,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       <div id="titleLogo">Moku <span>Funny</span> Bowl</div>
       <div id="titleSub">Ball · Pins · Players — all Moku!</div>
       <div id="titleMenu">
-        <button class="titleMenuItem primary" id="btnVs"><span class="ic">🎳</span><span>vs Moku Friends<small>5 frames · top score wins</small></span></button>
+        <button class="titleMenuItem primary" id="btnTour"><span class="ic">🏆</span><span>Moku Tour<small id="tourSub">Beat 5 rivals, one by one</small></span></button>
+        <button class="titleMenuItem" id="btnVs"><span class="ic">🎳</span><span>vs Moku Friends<small>5 frames · top score wins</small></span></button>
         <button class="titleMenuItem" id="btnParty"><span class="ic">👥</span><span>Party<small>2–4 players on one device</small></span></button>
         <button class="titleMenuItem" id="btnHow"><span class="ic">📖</span><span>How to Play<small>Swipe up to roll!</small></span></button>
       </div>
@@ -253,6 +269,14 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   <div class="btnRow"><button class="btn" data-close>Back</button><button class="btn go" id="vsGo">Let's Bowl!</button></div>
 </div></div>
 
+<div class="sheetWrap" id="tourSheet"><div class="sheet">
+  <h2>🏆 Moku Tour</h2>
+  <p>Bowl 1 on 1. Win a game to meet the next rival!</p>
+  <div class="tourList" id="tourList"></div>
+  <div class="tourTrophy" id="tourTrophy"></div>
+  <div class="btnRow"><button class="btn" data-close>Back</button></div>
+</div></div>
+
 <div class="sheetWrap" id="partySheet"><div class="sheet">
   <h2>👥 Party</h2>
   <p>Pass the device. How many players?</p>
@@ -272,6 +296,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     <li>Watch out: the Moku pins don't like being hit. Sometimes one <b>jumps</b> out of the way!</li>
     <li>The lane has <b>oil</b> 🛢 (the shiny part). The ball slides straight on oil and <b>curves where it's dry</b>. The oil wears off as you play, so the lane changes!</li>
     <li>5 frames. The top score wins!</li>
+    <li><b>🏆 Moku Tour</b>: bowl 1 on 1 from Game 1 to Game 5. Beat a rival to open the next game. The last one wears a crown! 👑</li>
     <li class="note">Keyboard: ← → move, Q / E aim, Z / X curve, Space to roll.</li>
   </ul>
   <div class="btnRow"><button class="btn go" data-close>OK!</button></div>
@@ -542,8 +567,32 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     // splat = 画面の方へ投げてべちゃっ(v0.3.0 からドジとは別の確率。CPU がいるゲームでは必ず1回は出る)
     { id: 'berry', name: 'Berry', tint: '#FFB0C4', skill: 'Easy',   err: 36, speed: [560, 700], hookP: 0.1, goof: 0.16, splat: 0.09 },
     { id: 'mint',  name: 'Mint',  tint: '#AEEBC9', skill: 'Normal', err: 18, speed: [640, 820], hookP: 0.3, goof: 0.07, splat: 0.07 },
-    { id: 'sunny', name: 'Sunny', tint: '#FFE27A', skill: 'Hard',   err: 7,  speed: [740, 920], hookP: 0.5, goof: 0.02, splat: 0.05 }
+    { id: 'sunny', name: 'Sunny', tint: '#FFE27A', skill: 'Hard',   err: 7,  speed: [740, 920], hookP: 0.5, goof: 0.02, splat: 0.05 },
+    // v0.4.0 Moku Tour で会う友達(Tour で勝つと vs Moku Friends にも呼べる)。平均 Sky 約 67 / King Plum 約 86
+    { id: 'sky',   name: 'Sky',   tint: '#A9D8FF', skill: 'Tricky', err: 15, speed: [660, 840], hookP: 0.3, goof: 0.06, splat: 0.04, tour: true },
+    { id: 'plum',  name: 'King Plum', tint: '#CDB4FF', skill: 'Champ', err: 4, speed: [780, 940], hookP: 0.2, goof: 0.02, splat: 0.02, tour: true, crown: true }
   ];
+  function rivalById(id) { return RIVALS.filter(function (r) { return r.id === id; })[0]; }
+  // 🏆 Moku Tour(v0.4.0): Game 1 から順に1羽ずつ1対1。勝つと次が開く。初めて勝った時だけ Moint(上限の外)。
+  // 足す時はここに1行(だんだん強く)。セーブは prog.tour = { cleared: 勝った Game の数, best: { 'Game の番号': いちばん良い点 } }
+  var TOUR = [
+    { rival: 'berry', prize: 50,  line: 'Berry is warming up. Easy does it!' },
+    { rival: 'mint',  prize: 80,  line: 'Mint keeps it steady. Watch your spares!' },
+    { rival: 'sky',   prize: 120, line: 'Sky loves a curve. Mind the oil!' },
+    { rival: 'sunny', prize: 180, line: 'Sunny rarely misses. Go for strikes!' },
+    { rival: 'plum',  prize: 300, line: 'King Plum, the champion of the forest lanes! 👑' }
+  ];
+  function tourState() {
+    if (!prog.tour || typeof prog.tour !== 'object') prog.tour = { cleared: 0, best: {} };
+    if (!prog.tour.best) prog.tour.best = {};
+    prog.tour.cleared = clamp(prog.tour.cleared | 0, 0, TOUR.length);
+    return prog.tour;
+  }
+  // vs Moku Friends に出す友達: もとの3羽+Tour で勝った友達
+  function friendsList() {
+    var won = {}; TOUR.slice(0, tourState().cleared).forEach(function (g) { won[g.rival] = true; });
+    return RIVALS.filter(function (r) { return !r.tour || won[r.id]; });
+  }
   var PARTY_TINTS = [null, '#FFB0C4', '#AEEBC9', '#A9CFFF'];
 
   function drawIcon(cv, tint) {
@@ -648,8 +697,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   }
   function standingPins() { return pins.filter(function (p) { return !p.down; }); }
 
-  function startGame(mode, players) {
-    G = { mode: mode, players: players.map(function (p) { return { name: p.name, tint: p.tint || null, cpu: !!p.cpu, rival: p.rival || null, you: !!p.you, frames: [], streak: 0 }; }),
+  function startGame(mode, players, tourNo) {
+    G = { tour: tourNo || 0, mode: mode, players: players.map(function (p) { return { name: p.name, tint: p.tint || null, cpu: !!p.cpu, rival: p.rival || null, you: !!p.you, frames: [], streak: 0 }; }),
       cur: 0, frame: 0, ballNo: 0, earned: 0, notes: [], splatDone: false, splatAt: null };
     // 「画面にべちゃっ」は CPU がいれば1ゲームに必ず1回(フレーム 1〜4 のどこか、だれか1羽の1投目)
     var cpus = []; G.players.forEach(function (q, i) { if (q.cpu) cpus.push(i); });
@@ -681,7 +730,11 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
         oilNote('🛢 Oil left: ' + left + '% · ' + (G.frame === 2 ? 'Curves bite sooner now!' : 'The lane is getting dry!'));
       }
     }
-    $('turnTag').textContent = (p.cpu ? '🤖 ' : '🎳 ') + label;
+    $('turnTag').textContent = (G.tour ? 'Game ' + G.tour + ' · ' : '') + (p.cpu ? '🤖 ' : '🎳 ') + label;
+    if (G.tour && G.frame === 0 && G.cur === 0 && G.ballNo === 0) {
+      var tg = TOUR[G.tour - 1], rv0 = rivalById(tg.rival);
+      showBanner('GAME ' + G.tour, 'vs ' + rv0.name + ' · ' + tg.line, '#2F9E44');
+    }
     if (p.cpu) { phase = 'cpu'; phaseT = 0; document.body.classList.remove('aiming'); planCpu(); }
     else { phase = 'aim'; phaseT = 0; document.body.classList.add('aiming');
       $('hint').textContent = G.mode === 'party' && G.ballNo === 0 ? '👆 ' + p.name + ', swipe up to roll!' : '👆 Swipe up to roll!'; }
@@ -779,7 +832,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     return b.x;
   }
   function planCpu() {
-    var p = curP(), rv = RIVALS.filter(function (r) { return r.id === p.rival; })[0] || RIVALS[1];
+    var p = curP(), rv = rivalById(p.rival) || RIVALS[1];
     var standing = standingPins();
     var target;
     if (standing.length === 10) target = 6 * (Math.random() < 0.5 ? 1 : 1);   // ポケット(1番と3番のあいだ)
@@ -1120,6 +1173,20 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       else if (youScore === top) { title = '🤝 A tie for first!'; SND.spare(); }
       else { title = winners[0].p.name + ' wins!'; SND.spare(); }
       if (youScore >= 100) claimOnce('s100', 150, 'Score 100+');
+      if (G.tour) {
+        var ts = tourState(), key = String(G.tour);
+        if (youScore > (ts.best[key] || 0)) ts.best[key] = youScore;
+        if (won) {
+          claimOnce('tour' + G.tour, TOUR[G.tour - 1].prize, 'Game ' + G.tour + ' cleared');
+          if (ts.cleared < G.tour) {
+            ts.cleared = G.tour;
+            var nx = TOUR[G.tour];
+            G.notes.push(nx ? 'Game ' + (G.tour + 1) + ' is open: ' + rivalById(nx.rival).name + '!' : 'You won the Moku Tour! 👑');
+            if (rivalById(TOUR[G.tour - 1].rival).tour) G.notes.push(rivalById(TOUR[G.tour - 1].rival).name + ' can join vs Moku Friends now');
+          }
+          title = G.tour === TOUR.length ? '👑 Moku Tour Champion!' : '🏆 Game ' + G.tour + ' cleared!';
+        } else title = (youScore === top ? '🤝 A tie! Win to go on.' : '😅 ' + winners[0].p.name + ' wins Game ' + G.tour + '.');
+      }
     } else {
       prog.partyGames++;
       title = winners.length > 1 ? '🤝 A tie!' : '🏆 ' + winners[0].p.name + ' wins!'; SND.win(); celebrateWin();
@@ -1146,6 +1213,13 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       m += '<br>Today: ' + earnedToday() + ' / ' + dailyCap() + ' · Best score: ' + prog.bestScore;
     } else m = 'Party games are just for fun (no Moints).';
     $('resultMoints').innerHTML = m;
+    // Tour: 勝ったら「Next Game ▶」、負けたら「Try Again」
+    var again = $('resAgain');
+    if (G.tour && youScore === top && winners.length === 1 && G.tour < TOUR.length) again.textContent = 'Game ' + (G.tour + 1) + ' ▶';
+    else if (G.tour && !(youScore === top && winners.length === 1)) again.textContent = 'Try Again';
+    else if (G.tour) again.textContent = '🏆 Tour';
+    else again.textContent = 'Play Again';
+    again.setAttribute('data-next', G.tour && youScore === top && winners.length === 1 ? (G.tour < TOUR.length ? 'next' : 'list') : '');
     setTimeout(function () { openSheet('resultSheet'); refreshChipIcons(); }, $('resultSheet').classList.contains('champ') ? 2200 : 900);
   }
 
@@ -1612,6 +1686,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     var hop = phase === 'aim' ? Math.abs(Math.sin(t * 3)) * 2 : 0;
     var pp = proj(bx, by, hop), w = 34 * pp.s;
     ctx.drawImage(sp, pp.x - w / 2, pp.y - w * 0.97, w, w);
+    var rvb = p.cpu && rivalById(p.rival);
+    if (rvb && rvb.crown) { ctx.font = Math.round(w * 0.42) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👑', pp.x, pp.y - w * 0.93); }
     if (p.you && window.MokuMoint) {
       ['mood', 'neck', 'hand', 'face', 'head'].forEach(function (s) {
         var im = MokuMoint.layerImage(s);
@@ -1754,13 +1830,16 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 
   var vsPick = settings.rivals && settings.rivals.length ? settings.rivals.slice(0, 3) : ['berry', 'mint'];
   function renderRivals() {
-    $('rivalChips').innerHTML = RIVALS.map(function (r) {
-      return '<button class="chip' + (vsPick.indexOf(r.id) >= 0 ? ' on' : '') + '" data-r="' + r.id + '">' + iconHTML(r.tint, 23) + r.name + '<small>' + r.skill + '</small></button>';
+    var list = friendsList();
+    vsPick = vsPick.filter(function (id) { return list.some(function (r) { return r.id === id; }); });
+    if (!vsPick.length) vsPick = ['berry'];
+    $('rivalChips').innerHTML = list.map(function (r) {
+      return '<button class="chip' + (vsPick.indexOf(r.id) >= 0 ? ' on' : '') + '" data-r="' + r.id + '">' + iconHTML(r.tint, 23) + r.name + (r.crown ? ' 👑' : '') + '<small>' + r.skill + '</small></button>';
     }).join('');
     Array.prototype.forEach.call($('rivalChips').querySelectorAll('.chip'), function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-r'), i = vsPick.indexOf(id);
-        if (i >= 0) { if (vsPick.length > 1) vsPick.splice(i, 1); } else vsPick.push(id);
+        if (i >= 0) { if (vsPick.length > 1) vsPick.splice(i, 1); } else if (vsPick.length < 3) vsPick.push(id); else { vsPick.shift(); vsPick.push(id); }
         SND.tap(); renderRivals();
       });
     });
@@ -1770,7 +1849,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   $('vsGo').addEventListener('click', function () {
     settings.rivals = vsPick.slice(); saveSettings(); closeSheets();
     var players = [{ name: myName(), you: true }];
-    RIVALS.forEach(function (r) { if (vsPick.indexOf(r.id) >= 0) players.push({ name: r.name, tint: r.tint, cpu: true, rival: r.id }); });
+    friendsList().forEach(function (r) { if (vsPick.indexOf(r.id) >= 0) players.push({ name: r.name, tint: r.tint, cpu: true, rival: r.id }); });
     lastSetup = { mode: 'vs', players: players };
     startGame('vs', players);
   });
@@ -1800,6 +1879,36 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     lastSetup = { mode: 'party', players: players };
     startGame('party', players);
   });
+  // ---------- 🏆 Moku Tour ----------
+  function renderTour() {
+    var ts = tourState(), h = '';
+    TOUR.forEach(function (g, i) {
+      var n = i + 1, r = rivalById(g.rival), cls = 'tourRow', st;
+      if (n <= ts.cleared) st = '✅ Won' + (ts.best[n] ? '<br><small>Best ' + ts.best[n] + '</small>' : '');
+      else if (n === ts.cleared + 1) { cls += ' next'; st = '▶ Play'; }
+      else { cls += ' locked'; st = '🔒'; }
+      if (r.crown) cls += ' boss';
+      var shown = n <= ts.cleared + 1;
+      h += '<button class="' + cls + '" data-g="' + n + '"' + (shown ? '' : ' disabled') + '>' + iconHTML(shown ? r.tint : '#B8B0A8', 22) +
+        '<span><span class="gn">GAME ' + n + '</span><br><span class="rn">' + (shown ? esc(r.name) : '???') + '</span></span><span class="st">' + st + '</span></button>';
+    });
+    $('tourList').innerHTML = h;
+    $('tourTrophy').textContent = ts.cleared >= TOUR.length ? '👑 You beat them all! You are the Moku Tour Champion!' : '';
+    Array.prototype.forEach.call($('tourList').querySelectorAll('.tourRow'), function (b) {
+      b.addEventListener('click', function () { if (b.disabled) return; SND.tap(); closeSheets(); startTour(+b.getAttribute('data-g')); });
+    });
+    refreshChipIcons();
+  }
+  function openTour() { renderTour(); openSheet('tourSheet'); }
+  function startTour(n) {
+    var g = TOUR[n - 1]; if (!g || n > tourState().cleared + 1) { openTour(); return; }
+    var r = rivalById(g.rival);
+    var players = [{ name: myName(), you: true }, { name: r.name, tint: r.tint, cpu: true, rival: r.id }];
+    lastSetup = { mode: 'vs', players: players, tour: n };
+    startGame('vs', players, n);
+  }
+  $('btnTour').addEventListener('click', function () { audio(); SND.tap(); openTour(); });
+
   $('btnHow').addEventListener('click', function () { audio(); SND.tap(); openSheet('howSheet'); });
 
   var lastSetup = null;
@@ -1812,12 +1921,20 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   $('menuBtn').addEventListener('click', function () { SND.tap(); if (phase === 'over') toTitle(); else openSheet('quitSheet'); });
   $('quitGo').addEventListener('click', toTitle);
   $('resMenu').addEventListener('click', toTitle);
-  $('resAgain').addEventListener('click', function () { closeSheets(); if (lastSetup) startGame(lastSetup.mode, lastSetup.players); });
+  $('resAgain').addEventListener('click', function () {
+    var nx = this.getAttribute('data-next');
+    closeSheets();
+    if (lastSetup && lastSetup.tour && nx === 'list') { toTitle(); openTour(); return; }
+    if (lastSetup && lastSetup.tour && nx === 'next') { startTour(lastSetup.tour + 1); return; }
+    if (lastSetup) startGame(lastSetup.mode, lastSetup.players, lastSetup.tour);
+  });
 
   function renderTitle() {
     try { if (window.MokuMoint) $('titleOutfit').innerHTML = MokuMoint.outfitSVG(MokuMoint.closet().equipped); } catch (e) {}
     var s = '<span class="mcoin">M</span> ' + balance() + ' · Today ' + earnedToday() + ' / ' + dailyCap();
     if (prog.bestScore) s += ' · 🎳 Best ' + prog.bestScore;
+    var tc = tourState().cleared;
+    $('tourSub').textContent = tc >= TOUR.length ? '👑 Champion! Play any game again' : tc ? 'Next: Game ' + (tc + 1) + ' of ' + TOUR.length : 'Beat 5 rivals, one by one';
     $('titleStats').innerHTML = s;
   }
   renderTitle();
