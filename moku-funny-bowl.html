@@ -17,6 +17,12 @@
    - B1 Moku Roll を 1/10 → 1/5(MOKU_ROLL_ODDS)。失敗は 1/10 のまま。
    - B4 失敗をもっと面白く(目が回る / レーンでお昼寝 / ピンの前で止まって1本だけツン)
    - C1 ピンの Moku が反応する(倒れると Ouch!、残ったピンは汗をかいてプルプル、ときどき1本がジャンプでよける)
+  v0.3.0(2026-12-09、保護者と子どもたち):
+   - D2 Lane Oil: レーンにオイル(うすく光る所)。オイルの上ではカーブがかからず、乾いた所で曲がる。投げるたびに玉の通った所の
+     オイルが減り、奥へ少し運ばれる(本物と同じブレイクダウン)。ゲームが進むと曲がり方が変わる。CPU もオイルを読む。
+   - 「画面に向かって投げる」が一度も出なかった → ドジとは別の確率(splat)にし、CPU がいるゲームでは必ず1回は出る。
+   - ストライク(続けると DOUBLE / TURKEY)と勝ちのお祝いを派手に(紙吹雪・花火・画面のフラッシュとゆれ・ファンファーレ)。
+   - 背景を森の中のボウリング場に(木・葉っぱ・キノコ・シダ・ちょうちん・ホタル・奥の森)。
   ホワイトボード(子どもの設計なので変えない):
    - Balls, Players, Pins are all Moku … 玉もプレイヤーもピンもみんな Moku。
    - Moku sometimes rolls like a ball 1/10 … 投げるたびに 1/10(v0.2.0 から子どもたちの選択で 1/5)の確率で、投げた Moku 自身が丸まって転がる(Moku Roll)。
@@ -115,6 +121,32 @@ body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo, body:not(.on-titl
 #game { position: fixed; inset: 0; display: none; }
 body.on-play #game { display: block; }
 #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* お祝いの紙吹雪・花火(結果のシートの上にも出す) */
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+#oilNote { position: absolute; left: 50%; transform: translateX(-50%); z-index: 5; font: 700 13px var(--round); color: #fff; padding: 4px 12px;
+  border-radius: 999px; background: rgba(46,90,120,0.82); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+#oilNote.show { opacity: 1; }
+#banner.mega b { font-size: 64px; padding: 10px 28px; border-width: 4px;
+  background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFE15A, #7DC948, #4DABF7, #B197FC, #FF6B6B) !important; background-size: 300% 100% !important;
+  animation: megaShine 1s linear infinite; -webkit-text-stroke: 2px rgba(46,30,20,0.55); text-shadow: 0 4px 0 rgba(46,30,20,0.35); }
+#banner.mega small { font-size: 19px; }
+#banner.mega.show { animation: megaPop 2.4s ease forwards; }
+#banner.mega::before { content: ''; position: absolute; left: 50%; top: 40px; width: 520px; height: 520px; margin: -260px 0 0 -260px; z-index: -1;
+  background: repeating-conic-gradient(rgba(255,236,150,0.55) 0 10deg, rgba(255,236,150,0) 10deg 20deg); border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%); animation: rays 6s linear infinite; }
+@keyframes megaShine { to { background-position: 300% 0; } }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes megaPop { 0% { opacity: 0; transform: scale(0.2) rotate(-20deg); } 12% { opacity: 1; transform: scale(1.35) rotate(6deg); }
+  20% { transform: scale(0.95) rotate(-3deg); } 28% { transform: scale(1.08) rotate(0); } 36% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) translateY(-30px); } }
+#champ { display: none; position: relative; width: 96px; height: 96px; margin: 18px auto 2px; }
+#champ img { width: 100%; height: 100%; object-fit: contain; animation: champDance 0.7s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+#champ .crown { position: absolute; left: 50%; top: -26px; font-size: 34px; transform: translateX(-50%); animation: crownBob 0.7s ease-in-out infinite alternate; }
+#resultSheet.champ #champ { display: block; }
+#resultSheet.champ .sheet { border-color: #E8B923; box-shadow: 0 0 0 4px #FFE15A, 0 0 40px 10px rgba(255,214,80,0.75); }
+#resultSheet.champ #resultTitle { font-size: 30px; color: #C2410C; animation: titlePulse 0.9s ease-in-out infinite alternate; }
+@keyframes champDance { from { transform: rotate(-10deg) translateY(0); } to { transform: rotate(10deg) translateY(-10px); } }
+@keyframes crownBob { from { transform: translateX(-50%) rotate(-8deg); } to { transform: translateX(-50%) rotate(8deg) translateY(-4px); } }
+@keyframes titlePulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 #menuBtn { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); left: calc(env(safe-area-inset-left, 0px) + 8px); z-index: 5;
   font: 700 13px var(--round); padding: 5px 10px; border-radius: 10px; background: rgba(255,247,232,0.92); border: 2px solid var(--line); }
 #board { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; transform: translateX(-50%); z-index: 4;
@@ -177,7 +209,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.2.0 · Updated Dec 9, 2026</div>
+<div id="buildInfo">v0.3.0 · Updated Dec 9, 2026</div>
 
 <div id="titleScreen">
   <div class="floor"></div>
@@ -202,6 +234,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 
 <div id="game">
   <canvas id="cv"></canvas>
+  <div id="oilNote"></div>
   <button id="menuBtn">◀ Menu</button>
   <div id="board"></div>
   <div id="pinMap"></div>
@@ -237,13 +270,16 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     <li>Knock down all 10 Moku pins in one roll: <b>STRIKE!</b> In two rolls: <b>SPARE!</b></li>
     <li>Sometimes (1 in 5) Moku can't wait and <b>rolls himself</b> like a ball! That is almost always a strike… but sometimes he gets dizzy, takes a nap, or just boops one pin. 😵</li>
     <li>Watch out: the Moku pins don't like being hit. Sometimes one <b>jumps</b> out of the way!</li>
+    <li>The lane has <b>oil</b> 🛢 (the shiny part). The ball slides straight on oil and <b>curves where it's dry</b>. The oil wears off as you play, so the lane changes!</li>
     <li>5 frames. The top score wins!</li>
     <li class="note">Keyboard: ← → move, Q / E aim, Z / X curve, Space to roll.</li>
   </ul>
   <div class="btnRow"><button class="btn go" data-close>OK!</button></div>
 </div></div>
 
+<canvas id="fx"></canvas>
 <div class="sheetWrap" id="resultSheet"><div class="sheet">
+  <div id="champ"><span class="crown">👑</span><img src="brand/mokumoku-hero.png" alt=""></div>
   <h2 id="resultTitle">Game Over</h2>
   <div id="resultList"></div>
   <div id="resultMoints"></div>
@@ -352,7 +388,15 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   }
   var SND = {
     throw: function () { noise(0.2, 0.12, 400, 150); },
-    strike: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, 'triangle', 0.16, null, 0.08 * i); }); },
+    strike: function (lvl) {
+      // ドラムロール → ジャーン!(続けるほど高く)
+      var up = Math.pow(2, Math.min(3, (lvl || 1) - 1) / 12 * 2);
+      for (var i = 0; i < 8; i++) noise(0.05, 0.08, 900, 400, i * 0.035);
+      [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f * up, 0.3, 'triangle', 0.17, null, 0.3 + 0.07 * i); tone(f * up / 2, 0.35, 'square', 0.04, null, 0.3 + 0.07 * i); });
+      noise(0.9, 0.16, 7000, 3000, 0.62);
+      [1047, 1319, 1568].forEach(function (f) { tone(f * up, 0.7, 'triangle', 0.1, null, 0.66); });
+    },
+    boom: function () { noise(0.5, 0.2, 400, 60); tone(90, 0.4, 'sine', 0.2, 40); },
     spare: function () { [587, 784, 988].forEach(function (f, i) { tone(f, 0.2, 'triangle', 0.15, null, 0.09 * i); }); },
     gutter: function () { tone(220, 0.35, 'sine', 0.15, 110); },
     wheee: function () { tone(500, 0.7, 'sine', 0.15, 1300); tone(760, 0.6, 'triangle', 0.06, 1800, 0.1); },
@@ -363,7 +407,13 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     splat: function () { noise(0.35, 0.22, 900, 120); tone(180, 0.3, 'sine', 0.18, 60); },
     slide: function () { tone(520, 0.6, 'sine', 0.07, 200); },
     tap: function () { tone(660, 0.06, 'triangle', 0.08); },
-    win: function () { [523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.24, 'triangle', 0.15, null, 0.12 * i); }); }
+    win: function () {
+      // ファンファーレ(タタタ・ターン・タ・ターーン!)
+      var mel = [[523, 0, 0.12], [523, 0.13, 0.12], [523, 0.26, 0.12], [698, 0.4, 0.45], [784, 0.9, 0.2], [698, 1.12, 0.16], [784, 1.3, 0.2], [1047, 1.52, 0.9]];
+      mel.forEach(function (m) { tone(m[0], m[2], 'triangle', 0.17, null, m[1]); tone(m[0] / 2, m[2], 'square', 0.05, null, m[1]); });
+      [[262, 330, 392], [349, 440, 523], [523, 659, 784]].forEach(function (ch, k) { ch.forEach(function (f) { tone(f, 0.6, 'sine', 0.06, null, [0.4, 0.9, 1.52][k]); }); });
+      noise(1.2, 0.14, 8000, 3000, 1.52);
+    }
   };
 
   // ---------- Moku のスプライト(ピンも玉もプレイヤーもみんな Moku) ----------
@@ -489,9 +539,10 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   var RIVALS = [
     // err = ねらいのずれ(cm)、speed = 投げる速さ、goof = ドジの確率(A2)。
     // 5 フレームの平均(Moku Roll 1/5 こみ、2026-12-09 に試した値): Berry 約 50 / Mint 約 60 / Sunny 約 80
-    { id: 'berry', name: 'Berry', tint: '#FFB0C4', skill: 'Easy',   err: 36, speed: [560, 700], hookP: 0.1, goof: 0.22 },
-    { id: 'mint',  name: 'Mint',  tint: '#AEEBC9', skill: 'Normal', err: 18, speed: [640, 820], hookP: 0.4, goof: 0.12 },
-    { id: 'sunny', name: 'Sunny', tint: '#FFE27A', skill: 'Hard',   err: 7,  speed: [740, 920], hookP: 0.8, goof: 0.05 }
+    // splat = 画面の方へ投げてべちゃっ(v0.3.0 からドジとは別の確率。CPU がいるゲームでは必ず1回は出る)
+    { id: 'berry', name: 'Berry', tint: '#FFB0C4', skill: 'Easy',   err: 36, speed: [560, 700], hookP: 0.1, goof: 0.16, splat: 0.09 },
+    { id: 'mint',  name: 'Mint',  tint: '#AEEBC9', skill: 'Normal', err: 18, speed: [640, 820], hookP: 0.3, goof: 0.07, splat: 0.07 },
+    { id: 'sunny', name: 'Sunny', tint: '#FFE27A', skill: 'Hard',   err: 7,  speed: [740, 920], hookP: 0.5, goof: 0.02, splat: 0.05 }
   ];
   var PARTY_TINTS = [null, '#FFB0C4', '#AEEBC9', '#A9CFFF'];
 
@@ -533,12 +584,54 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     // ピンが倒れるところでは、カメラをピンの約 40px の大きさに見えるところまで寄せる
     CAM_END = HEAD_Y - clamp(26 * F / 40, 380, 560);
     layoutHud();
+    fxResize(); forestCanopy = null;
   }
   window.addEventListener('resize', resize);
   function proj(x, y, z) {
     var d = y - cam.y; if (d < 25) d = 25;
     var s = F / d;
     return { x: W / 2 + (x - cam.x) * s, y: HOR + (CAM_H - (z || 0)) * s, s: s, d: d };
+  }
+
+  // ---------- D2 Lane Oil(レーンのオイル) ----------
+  // レーンを横 21 × 縦 30(1マス 61cm = 2ft)に分けてオイルの量 0〜1 を持つ。始めは本物の「ハウス」に近い形:
+  // 手前から約 11.5m まで、真ん中が多く端は少なめ。奥は乾いている。
+  var OIL_COLS = 21, OIL_ROWS = 30, OIL_ROW_CM = 61, OIL_LEN = 1150, HOOK_K = 1.6;
+  var oil = new Float32Array(OIL_COLS * OIL_ROWS);
+  function oilColX(c) { return -LANE_HALF + (c + 0.5) * (LANE_HALF * 2 / OIL_COLS); }
+  function freshOil() {
+    for (var r = 0; r < OIL_ROWS; r++) for (var c = 0; c < OIL_COLS; c++) {
+      var y = (r + 0.5) * OIL_ROW_CM, x = oilColX(c);
+      var len = y < OIL_LEN ? 1 : Math.max(0, 1 - (y - OIL_LEN) / 180);
+      var across = 0.8 + 0.2 * (1 - Math.pow(Math.abs(x) / LANE_HALF, 2));
+      oil[r * OIL_COLS + c] = len * across;
+    }
+  }
+  function oilIdx(x, y) {
+    if (y < 0 || y >= OIL_ROWS * OIL_ROW_CM || Math.abs(x) > LANE_HALF) return -1;
+    var c = clamp(Math.floor((x + LANE_HALF) / (LANE_HALF * 2) * OIL_COLS), 0, OIL_COLS - 1);
+    return Math.floor(y / OIL_ROW_CM) * OIL_COLS + c;
+  }
+  function oilAt(x, y) { var i = oilIdx(x, y); return i < 0 ? 0 : oil[i]; }
+  // 乾いている所ほどカーブがかかる(オイルの上ではつるっと滑ってまっすぐ)
+  function hookPush(hook, x, y) { return hook * HOOK_K * (1 - oilAt(x, y)); }
+  // 玉が通った所のオイルが減り、その一部が奥へ運ばれる(キャリーダウン)
+  function wearOil(b, dt) {
+    if (b.y < 0 || b.y > OIL_ROWS * OIL_ROW_CM) return;
+    var w = b.r * 0.9, cw = LANE_HALF * 2 / OIL_COLS;
+    for (var xx = b.x - w; xx <= b.x + w; xx += cw) {
+      var i = oilIdx(xx, b.y); if (i < 0) continue;
+      var d = Math.min(oil[i], 0.95 * dt * (b.moku ? 1.4 : 1));
+      oil[i] -= d;
+      var r = Math.floor(i / OIL_COLS), ci = i % OIL_COLS, r2 = r + 8;
+      if (r < 19 && r2 < OIL_ROWS) { var j = r2 * OIL_COLS + ci; oil[j] = Math.min(1, oil[j] + d * 0.3); }
+    }
+  }
+  function oilLeft() { var t = 0; for (var i = 0; i < 19 * OIL_COLS; i++) t += oil[i]; return t; }
+  var oilStart = 1, oilNoteT = 0;
+  function oilNote(text) {
+    var el = $('oilNote'); el.textContent = text; el.classList.add('show');
+    clearTimeout(oilNoteT); oilNoteT = setTimeout(function () { el.classList.remove('show'); }, 3200);
   }
 
   // ---------- game state ----------
@@ -556,8 +649,12 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   function standingPins() { return pins.filter(function (p) { return !p.down; }); }
 
   function startGame(mode, players) {
-    G = { mode: mode, players: players.map(function (p) { return { name: p.name, tint: p.tint || null, cpu: !!p.cpu, rival: p.rival || null, you: !!p.you, frames: [] }; }),
-      cur: 0, frame: 0, ballNo: 0, earned: 0, notes: [] };
+    G = { mode: mode, players: players.map(function (p) { return { name: p.name, tint: p.tint || null, cpu: !!p.cpu, rival: p.rival || null, you: !!p.you, frames: [], streak: 0 }; }),
+      cur: 0, frame: 0, ballNo: 0, earned: 0, notes: [], splatDone: false, splatAt: null };
+    // 「画面にべちゃっ」は CPU がいれば1ゲームに必ず1回(フレーム 1〜4 のどこか、だれか1羽の1投目)
+    var cpus = []; G.players.forEach(function (q, i) { if (q.cpu) cpus.push(i); });
+    if (cpus.length) G.splatAt = { frame: Math.floor(rand(0, Math.min(4, FRAMES - 1))), p: cpus[Math.floor(Math.random() * cpus.length)] };
+    freshOil();
     prog.played++; saveProg();
     document.body.classList.remove('on-title'); document.body.classList.add('on-play');
     resize();
@@ -577,6 +674,13 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     cam.y = -330; cam.x = 0;
     renderBoard(); renderPinMap();
     var label = p.name + ' · Frame ' + (G.frame + 1) + (G.ballNo ? ' · Ball ' + (G.ballNo + 1) : '');
+    if (G.cur === 0 && G.ballNo === 0) {
+      if (G.frame === 0) { oilStart = oilLeft(); oilNote('🛢 Fresh oil! Shiny = slippery. Curves bite where it\'s dry.'); }
+      else if (G.frame === 2 || G.frame === 4) {
+        var left = Math.round(oilLeft() / oilStart * 100);
+        oilNote('🛢 Oil left: ' + left + '% · ' + (G.frame === 2 ? 'Curves bite sooner now!' : 'The lane is getting dry!'));
+      }
+    }
     $('turnTag').textContent = (p.cpu ? '🤖 ' : '🎳 ') + label;
     if (p.cpu) { phase = 'cpu'; phaseT = 0; document.body.classList.remove('aiming'); planCpu(); }
     else { phase = 'aim'; phaseT = 0; document.body.classList.add('aiming');
@@ -626,6 +730,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   // A2 のドジ「splat」: 画面(見ている人)の方へ投げてしまい、玉の Moku が画面いっぱいにべちゃっ。0 本
   function startSplat() {
     var p = curP();
+    G.splatDone = true;
     throwInfo = { before: standingPins().length }; bubbles = [];
     ball = { gone: true, splat: true, x: bowlerX, y: 0 };
     splat = { t: 0, tint: p.tint, name: p.name, hit: false, slid: false };
@@ -667,7 +772,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     var b = { x: x0, y: 0, vx: Math.sin(angle) * speed, vy: Math.cos(angle) * speed };
     var dt = 1 / 120;
     while (b.y < HEAD_Y) {
-      if (b.y > 1000) b.vx += hook * dt;
+      b.vx += hookPush(hook, b.x, b.y) * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
       if (Math.abs(b.x) > LANE_HALF) return b.x;
     }
@@ -691,7 +796,10 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     throwInfo = null;
     // A2: ときどきドジをする(弱い友達ほど多い)。splat = 画面に向かって投げて、Moku が画面にべちゃっ
     var goof = null;
-    if (Math.random() < rv.goof) { var g = Math.random(); goof = g < 0.35 ? 'splat' : g < 0.7 ? 'drop' : 'wild'; }
+    var pi = G.players.indexOf(p);
+    var forced = G.splatAt && !G.splatDone && G.splatAt.frame === G.frame && G.splatAt.p === pi && G.ballNo === 0;
+    if (forced || Math.random() < rv.splat) goof = 'splat';
+    else if (Math.random() < rv.goof) goof = Math.random() < 0.55 ? 'drop' : 'wild';
     if (goof === 'wild') ang = (Math.random() < 0.5 ? -1 : 1) * rand(0.05, 0.11);
     p._plan = { start: start, speed: speed, ang: ang, hook: goof ? 0 : hook, goof: goof };
   }
@@ -724,7 +832,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
           if (!b.dizzy) { b.dizzy = 0.001; b.vx = (b.x >= 0 ? 1 : -1) * 160; SND.dizzy(); showBanner('Dizzy… 😵', 'Moku spun too much!', '#9A6FD0'); }
           b.dizzy += dt; b.vy = Math.max(380, b.vy - 260 * dt);
         }
-      } else if (!b.gutter && b.y > 900) b.vx += b.hook * dt;
+      } else if (!b.gutter) b.vx += hookPush(b.hook, b.x, b.y) * dt;
+      if (!b.gutter && !b.stopped) wearOil(b, dt);
       // C1: 当たりそうなピンが1本、ジャンプでよける
       if (b.dodgeArm && !b.gutter && b.y > HEAD_Y - 240) {
         b.dodgeArm = false;
@@ -841,8 +950,11 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     var strike = left === 0 && throwInfo && throwInfo.before === 10;
     var spare = left === 0 && !strike;
     var you = !p.cpu && G.mode === 'vs';
+    p.streak = strike ? (p.streak || 0) + 1 : 0;
     if (strike) {
-      showBanner('STRIKE!', wasMoku ? 'Moku Roll strike! 🦉💨' : p.name + ' knocked them all down!', '#E8590C'); SND.strike();
+      var big = p.streak >= 4 ? p.streak + ' IN A ROW!' : p.streak === 3 ? 'TURKEY! 🦃' : p.streak === 2 ? 'DOUBLE!' : 'STRIKE!';
+      showBanner(big, wasMoku ? 'Moku Roll strike! 🦉💨' : p.name + ' knocked them all down!', '#E8590C', true);
+      SND.strike(p.streak); celebrateStrike(p.streak);
       if (you) prog.strikes++;
       if (you) { G.earned += earn(10); claimOnce('strike', 50, 'First strike'); }
     } else if (spare) {
@@ -957,6 +1069,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     if (window.matchMedia('(orientation: landscape) and (max-height: 600px)').matches) bh = -6;
     $('pinMap').style.top = 'calc(env(safe-area-inset-top, 0px) + ' + (bh + 16) + 'px)';
     $('turnTag').style.top = 'calc(env(safe-area-inset-top, 0px) + ' + (bh + 18) + 'px)';
+    $('oilNote').style.top = 'calc(env(safe-area-inset-top, 0px) + ' + (bh + 54) + 'px)';
   }
   function renderPinMap() {
     var pm = $('pinMap'), h = '';
@@ -969,8 +1082,9 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     pm.innerHTML = h;
   }
 
-  function showBanner(text, sub, color) {
+  function showBanner(text, sub, color, mega) {
     var b = $('banner');
+    b.classList.toggle('mega', !!mega);
     b.querySelector('b').textContent = text;
     b.querySelector('b').style.background = color || 'var(--hi)';
     b.querySelector('small').textContent = sub || '';
@@ -1002,13 +1116,14 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       if (youScore > prog.bestScore) prog.bestScore = youScore;
       G.earned += earn(10);
       var won = youScore === top && winners.length === 1;
-      if (won) { prog.wins++; G.earned += earn(30); claimOnce('win', 100, 'First win'); title = '🏆 You win!'; SND.win(); }
+      if (won) { prog.wins++; G.earned += earn(30); claimOnce('win', 100, 'First win'); title = '🏆 You win!'; SND.win(); celebrateWin(); showBanner('YOU WIN!', '🏆 Top score!', '#E8590C', true); }
       else if (youScore === top) { title = '🤝 A tie for first!'; SND.spare(); }
       else { title = winners[0].p.name + ' wins!'; SND.spare(); }
       if (youScore >= 100) claimOnce('s100', 150, 'Score 100+');
     } else {
       prog.partyGames++;
-      title = winners.length > 1 ? '🤝 A tie!' : '🏆 ' + winners[0].p.name + ' wins!'; SND.win();
+      title = winners.length > 1 ? '🤝 A tie!' : '🏆 ' + winners[0].p.name + ' wins!'; SND.win(); celebrateWin();
+      if (winners.length === 1) showBanner(winners[0].p.name.toUpperCase() + ' WINS!', '🏆 Top score!', '#E8590C', true);
     }
     saveProg();
     var place = 0, prev = null, h = '';
@@ -1019,6 +1134,10 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
         '<span class="nmx">' + esc(r.p.name) + '</span><span class="sc">' + r.s + '</span></div>';
     });
     $('resultTitle').textContent = title;
+    var champ = G.mode === 'party' ? winners.length === 1 : (youScore === top && winners.length === 1);
+    $('resultSheet').classList.toggle('champ', champ);
+    var champP = champ ? (G.mode === 'party' ? winners[0].p : you) : null;
+    if (champP) { var cs = sprite(champP.you ? null : champP.tint, 240); if (cs) try { $('champ').querySelector('img').src = cs.toDataURL(); } catch (e) {} }
     $('resultList').innerHTML = h;
     var m = '';
     if (G.mode === 'vs') {
@@ -1027,7 +1146,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       m += '<br>Today: ' + earnedToday() + ' / ' + dailyCap() + ' · Best score: ' + prog.bestScore;
     } else m = 'Party games are just for fun (no Moints).';
     $('resultMoints').innerHTML = m;
-    setTimeout(function () { openSheet('resultSheet'); refreshChipIcons(); }, 900);
+    setTimeout(function () { openSheet('resultSheet'); refreshChipIcons(); }, $('resultSheet').classList.contains('champ') ? 2200 : 900);
   }
 
   // ---------- 入力: スワイプで投げる ----------
@@ -1110,41 +1229,237 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   function quad(x1, x2, y1, y2, z, fill, stroke, lw) {
     poly([proj(x1, y1, z), proj(x2, y1, z), proj(x2, y2, z), proj(x1, y2, z)], fill, stroke, lw);
   }
-  function drawScene(t) {
-    var near = cam.y + 26;
-    // 空と壁(夕焼けの窓のある木の建物)
-    var bg = ctx.createLinearGradient(0, 0, 0, HOR + 40);
-    bg.addColorStop(0, '#F7C98B'); bg.addColorStop(1, '#E9A86A');
+  // ---------- 森の中のボウリング場(v0.3.0。保護者「森の中風でごちゃついているのが Moku 風」) ----------
+  function seeded(n) { var a = n >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  var FOREST = (function () {
+    var R = seeded(20261209), trees = [], deco = [], far = [], flies = [];
+    function r(a, b) { return a + (b - a) * R(); }
+    // 両側の木(レーンにかからない場所。手前から奥まで)
+    for (var y = -150; y < 2700; y += r(150, 260)) [-1, 1].forEach(function (sd) {
+      var x = sd * r(170, 330), h = r(260, 380);
+      trees.push({ x: x, y: y + r(-40, 40), h: h, tw: r(16, 26), cr: r(70, 110), hue: Math.floor(R() * 3), kind: R() < 0.25 ? 'pine' : 'round' });
+      if (R() < 0.7) trees.push({ x: sd * r(400, 700), y: y + r(0, 120), h: r(300, 460), tw: r(20, 32), cr: r(100, 150), hue: Math.floor(R() * 3), kind: R() < 0.3 ? 'pine' : 'round' });
+    });
+    // 地面の飾り(シダ・キノコ・石・花・切り株)
+    for (var i = 0; i < 170; i++) {
+      var sd = R() < 0.5 ? -1 : 1, kinds = ['fern', 'fern', 'mush', 'rock', 'flower', 'flower', 'bush', 'stump'];
+      deco.push({ x: sd * r(WALL + 14, 520), y: r(-120, 2600), k: kinds[Math.floor(R() * kinds.length)], s: r(0.7, 1.3), c: Math.floor(R() * 4) });
+    }
+    // 奥の森(3列の木のシルエット)
+    [[2350, 0], [2750, 1], [3300, 2]].forEach(function (row) {
+      for (var x = -1700; x < 1700; x += r(90, 150)) far.push({ x: x, y: row[0] + r(-60, 60), r: r(110, 190) * (1 + row[1] * 0.25), z: r(150, 320) * (1 + row[1] * 0.35), l: row[1] });
+    });
+    for (var f = 0; f < 34; f++) flies.push({ x: (R() < 0.5 ? -1 : 1) * r(70, 420), y: r(100, 2500), z: r(20, 200), p: r(0, 6.3), sp: r(0.6, 1.4) });
+    return { trees: trees, deco: deco, far: far, flies: flies };
+  })();
+  var LEAF_HUES = [['#7DB24A', '#5C8F34'], ['#8CC15A', '#4F7F2C'], ['#A7C957', '#6A9A36']];
+  var FLOWER_C = ['#FF8FA3', '#FFD43B', '#FFFFFF', '#B197FC'];
+  function vrect(x1, x2, y, z1, z2, fill, stroke, lw) { poly([proj(x1, y, z1), proj(x2, y, z1), proj(x2, y, z2), proj(x1, y, z2)], fill, stroke, lw); }
+  function blob(x, y, z, r, fill) { var p = proj(x, y, z); if (p.d < 40) return; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(p.x, p.y, r * p.s, 0, Math.PI * 2); ctx.fill(); }
+  function drawTree(o, t) {
+    var lw = Math.max(1, 3 * proj(o.x, o.y, 0).s), sway = Math.sin(t * 0.8 + o.x * 0.01 + o.y * 0.003) * 4;
+    vrect(o.x - o.tw, o.x + o.tw, o.y, 0, o.h * 0.75, '#7A4A2C', '#4A2C18', lw);
+    var hc = LEAF_HUES[o.hue];
+    if (o.kind === 'pine') {
+      for (var k = 0; k < 3; k++) {
+        var zb = o.h * (0.4 + k * 0.22), w = o.cr * (1.1 - k * 0.28);
+        poly([proj(o.x - w + sway, o.y, zb), proj(o.x + w + sway, o.y, zb), proj(o.x + sway * 1.5, o.y, zb + o.cr * 1.1)], k % 2 ? hc[0] : hc[1], '#33591B', lw);
+      }
+      return;
+    }
+    var c = proj(o.x + sway, o.y, o.h);
+    if (c.d < 40) return;
+    var rr = o.cr * c.s;
+    ctx.lineWidth = lw; ctx.strokeStyle = '#33591B';
+    [[-0.55, 0.15, 0.7], [0.55, 0.1, 0.72], [0, -0.35, 0.8], [0, 0.2, 0.9]].forEach(function (b, i) {
+      ctx.fillStyle = i === 3 ? hc[0] : hc[1];
+      ctx.beginPath(); ctx.arc(c.x + b[0] * rr, c.y + b[1] * rr, b[2] * rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    // りんごのような木の実
+    ctx.fillStyle = '#E8590C';
+    for (var a = 0; a < 3; a++) { ctx.beginPath(); ctx.arc(c.x + Math.cos(a * 2.1 + o.x) * rr * 0.5, c.y + Math.sin(a * 2.1 + o.y) * rr * 0.35, Math.max(1, 0.08 * rr), 0, Math.PI * 2); ctx.fill(); }
+  }
+  function drawDeco(o, t) {
+    var p = proj(o.x, o.y, 0); if (p.d < 40 || p.x < -60 || p.x > W + 60) return;
+    var s = p.s * o.s, lw = Math.max(0.8, 2 * s);
+    ctx.lineWidth = lw; ctx.strokeStyle = '#4A2C18';
+    if (o.k === 'fern') {
+      ctx.strokeStyle = '#4F7F2C'; ctx.lineWidth = Math.max(1, 3 * s);
+      for (var i = -2; i <= 2; i++) { var a = -Math.PI / 2 + i * 0.4 + Math.sin(t + o.y) * 0.05; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(p.x + Math.cos(a) * 18 * s, p.y + Math.sin(a) * 26 * s, p.x + Math.cos(a) * 30 * s, p.y + Math.sin(a) * 22 * s); ctx.stroke(); }
+    } else if (o.k === 'mush') {
+      ctx.fillStyle = '#FFF3DC'; ctx.fillRect(p.x - 3 * s, p.y - 12 * s, 6 * s, 12 * s);
+      ctx.fillStyle = o.c % 2 ? '#E03131' : '#E8590C'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 12 * s, 11 * s, 8 * s, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; [[-4, -15], [3, -17], [6, -13]].forEach(function (d) { ctx.beginPath(); ctx.arc(p.x + d[0] * s, p.y + d[1] * s, 1.6 * s, 0, Math.PI * 2); ctx.fill(); });
+    } else if (o.k === 'rock') {
+      ctx.fillStyle = '#A8A29E'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 5 * s, 16 * s, 9 * s, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7DB24A'; ctx.beginPath(); ctx.ellipse(p.x - 3 * s, p.y - 12 * s, 8 * s, 3 * s, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (o.k === 'flower') {
+      ctx.strokeStyle = '#4F7F2C'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - 14 * s); ctx.stroke();
+      ctx.fillStyle = FLOWER_C[o.c];
+      for (var k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(p.x + Math.cos(k * 1.257) * 4 * s, p.y - 14 * s + Math.sin(k * 1.257) * 4 * s, 3 * s, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#FFB000'; ctx.beginPath(); ctx.arc(p.x, p.y - 14 * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+    } else if (o.k === 'bush') {
+      ctx.fillStyle = o.c % 2 ? '#5C8F34' : '#6E9F3E'; ctx.strokeStyle = '#33591B';
+      [[-12, -8, 12], [10, -9, 13], [0, -16, 14]].forEach(function (b) { ctx.beginPath(); ctx.arc(p.x + b[0] * s, p.y + b[1] * s, b[2] * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      ctx.fillStyle = '#C2255C'; for (var j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(p.x + (j * 7 - 10) * s, p.y - (10 + (j % 2) * 7) * s, 1.8 * s, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.fillStyle = '#9C6440'; ctx.fillRect(p.x - 10 * s, p.y - 12 * s, 20 * s, 12 * s); ctx.strokeRect(p.x - 10 * s, p.y - 12 * s, 20 * s, 12 * s);
+      ctx.fillStyle = '#E9C28C'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 12 * s, 10 * s, 4 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+  function drawForest(t) {
+    // 夕方の森の空
+    var bg = ctx.createLinearGradient(0, 0, 0, HOR + 30);
+    bg.addColorStop(0, '#FBD99B'); bg.addColorStop(0.7, '#F6B97E'); bg.addColorStop(1, '#EFA26F');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    // 床(となりの木の床)
-    var fl = ctx.createLinearGradient(0, HOR, 0, H);
-    fl.addColorStop(0, '#9C6440'); fl.addColorStop(1, '#6E4128');
-    var farL = proj(-400, PIT_Y + 60, 0);
-    ctx.fillStyle = fl; ctx.fillRect(0, farL.y, W, H - farL.y);
-    // 奥の壁
-    var w1 = proj(-400, PIT_Y + 60, 0), w2 = proj(400, PIT_Y + 60, 210);
-    ctx.fillStyle = '#C98A5A'; ctx.fillRect(0, w2.y - 400, W, w1.y - w2.y + 400);
-    // 奥の壁の夕焼けの丸窓と看板
-    var sgn = proj(0, PIT_Y + 60, 150), sh = 46 * sgn.s;
+    var sun = proj(-500, 4200, 600); ctx.fillStyle = 'rgba(255,240,180,0.9)'; ctx.beginPath(); ctx.arc(sun.x, sun.y, 160 * sun.s, 0, Math.PI * 2); ctx.fill();
+    // 奥の森(遠いほどうすい)
+    var farCol = ['#7FA05A', '#93B26A', '#A9C07E'];
+    for (var l = 2; l >= 0; l--) FOREST.far.forEach(function (o) {
+      if (o.l !== l) return;
+      var b = proj(o.x, o.y, 0); if (b.x < -300 || b.x > W + 300) return;
+      vrect(o.x - 12, o.x + 12, o.y, 0, o.z, l === 0 ? '#6E4A2E' : 'rgba(110,74,46,0.6)');
+      blob(o.x, o.y, o.z, o.r, farCol[l]);
+    });
+    // 苔の地面
+    var g0 = proj(0, 2350, 0);
+    var fl = ctx.createLinearGradient(0, g0.y, 0, H);
+    fl.addColorStop(0, '#8DB15E'); fl.addColorStop(1, '#5E8A3A');
+    ctx.fillStyle = fl; ctx.fillRect(0, g0.y, W, H - g0.y);
+    // 落ち葉の点々(地面の模様)
+    var R = seeded(7);
+    for (var i = 0; i < 90; i++) {
+      var lx = (R() < 0.5 ? -1 : 1) * (WALL + 10 + R() * 600), ly = R() * 2600; var lp = proj(lx, ly, 0);
+      if (lp.d < 40 || lp.x < -20 || lp.x > W + 20) continue;
+      ctx.fillStyle = ['#C9822F', '#E0A33C', '#A65E2E', '#7DB24A'][i % 4];
+      ctx.beginPath(); ctx.ellipse(lp.x, lp.y, 6 * lp.s, 3 * lp.s, i, 0, Math.PI * 2); ctx.fill();
+    }
+    // ピンの奥の木の壁(看板とツタ)
+    var wy = PIT_Y + 50;
+    vrect(-WALL - 60, WALL + 60, wy, 62, 230, '#A86B3F', '#4A2C18', 3);
+    for (var bx = -WALL - 60; bx < WALL + 60; bx += 24) vrect(bx, bx + 1.5, wy, 62, 230, 'rgba(74,44,24,0.35)');
+    vrect(-WALL - 70, -WALL - 40, wy, 0, 250, '#7A4A2C', '#4A2C18', 2);
+    vrect(WALL + 40, WALL + 70, wy, 0, 250, '#7A4A2C', '#4A2C18', 2);
+    var sgn = proj(0, wy - 2, 175), sh = 46 * sgn.s;
     ctx.font = '700 ' + Math.max(8, 26 * sgn.s) + 'px Fredoka, sans-serif';
     var sw = Math.max(300 * sgn.s, ctx.measureText('MOKU FUNNY BOWL').width + 30 * sgn.s);
     ctx.fillStyle = '#FFF7E8'; ctx.strokeStyle = '#5A3A22'; ctx.lineWidth = Math.max(1.5, 4 * sgn.s);
     roundRect(sgn.x - sw / 2, sgn.y - sh / 2, sw, sh, 10 * sgn.s); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#33591B'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('MOKU FUNNY BOWL', sgn.x, sgn.y + 1);
-    [-260, 260].forEach(function (wx) {
-      var c = proj(wx, PIT_Y + 60, 140), r = 50 * c.s;
-      var g = ctx.createRadialGradient(c.x, c.y + r * 0.6, r * 0.1, c.x, c.y, r);
-      g.addColorStop(0, '#FFE08A'); g.addColorStop(0.5, '#FFB36B'); g.addColorStop(1, '#F08A6A');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = Math.max(1.5, 6 * c.s); ctx.strokeStyle = '#7A4A2C'; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(c.x - r, c.y); ctx.lineTo(c.x + r, c.y); ctx.moveTo(c.x, c.y - r); ctx.lineTo(c.x, c.y + r); ctx.lineWidth = Math.max(1, 3 * c.s); ctx.stroke();
+    // 壁の上の葉っぱとツタ
+    for (var vx = -WALL - 70; vx <= WALL + 70; vx += 16) {
+      blob(vx, wy - 3, 232 + Math.sin(vx) * 6, 15 + (Math.abs(vx * 7) % 9), vx % 32 ? '#6E9F3E' : '#5C8F34');
+      if (Math.abs(vx) % 48 < 16) { var v1 = proj(vx, wy - 4, 230), v2 = proj(vx + Math.sin(t + vx) * 3, wy - 4, 140 + (Math.abs(vx) % 40));
+        ctx.strokeStyle = '#4F7F2C'; ctx.lineWidth = Math.max(1, 2 * v1.s); ctx.beginPath(); ctx.moveTo(v1.x, v1.y); ctx.lineTo(v2.x, v2.y); ctx.stroke();
+        ctx.fillStyle = '#7DB24A'; ctx.beginPath(); ctx.arc(v2.x, v2.y, 4 * v2.s, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // 両側の木と地面の飾り(奥から)
+    var list = [];
+    FOREST.trees.forEach(function (o) { if (o.y - cam.y > 70) list.push({ y: o.y, o: o, k: 0 }); });
+    FOREST.deco.forEach(function (o) { if (o.y - cam.y > 40) list.push({ y: o.y, o: o, k: 1 }); });
+    list.sort(function (a, b) { return b.y - a.y; });
+    list.forEach(function (it) { if (it.k) drawDeco(it.o, t); else drawTree(it.o, t); });
+  }
+  // ちょうちんのひも(レーンの上を横切る)
+  function drawLights(t) {
+    var cols = ['#FFD43B', '#FF8FA3', '#8CE99A', '#74C0FC', '#FFA94D'];
+    [700, 1350].forEach(function (ly, k) {
+      if (ly - cam.y < 60) return;
+      var pts = [];
+      for (var i = 0; i <= 16; i++) { var x = -320 + i * 40, sag = 40 * (1 - Math.pow((x / 320), 2)); pts.push(proj(x, ly, 300 - sag)); }
+      ctx.strokeStyle = '#4A2C18'; ctx.lineWidth = Math.max(1, 1.5 * pts[8].s);
+      ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke();
+      pts.forEach(function (p, i) {
+        if (i % 2) return;
+        var r = 7 * p.s, tw = 0.75 + 0.25 * Math.sin(t * 3 + i + k * 2);
+        var g = ctx.createRadialGradient(p.x, p.y + r, 0, p.x, p.y + r, r * 4);
+        g.addColorStop(0, 'rgba(255,236,160,' + 0.55 * tw + ')'); g.addColorStop(1, 'rgba(255,236,160,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y + r, r * 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cols[(i / 2 + k) % cols.length]; ctx.strokeStyle = '#4A2C18'; ctx.lineWidth = Math.max(0.8, 1.5 * p.s);
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + r, r * 0.8, r, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
     });
-    // となりのレーン(うすく)
-    [-1, 1].forEach(function (sd) {
-      var cx = sd * 200;
-      quad(cx - LANE_HALF, cx + LANE_HALF, near, DECK_END, 0, 'rgba(233,196,140,0.55)');
+  }
+  function drawFireflies(t) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    FOREST.flies.forEach(function (f) {
+      var x = f.x + Math.sin(t * f.sp + f.p) * 30, y = f.y + Math.cos(t * f.sp * 0.7 + f.p) * 30, z = f.z + Math.sin(t * 1.7 + f.p) * 15;
+      var p = proj(x, y, z); if (p.d < 40) return;
+      var a = 0.5 + 0.5 * Math.sin(t * 2.5 + f.p * 3), r = Math.max(1.5, 5 * p.s);
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3);
+      g.addColorStop(0, 'rgba(255,245,150,' + a + ')'); g.addColorStop(1, 'rgba(200,255,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3, 0, Math.PI * 2); ctx.fill();
     });
+    ctx.restore();
+  }
+  function drawOil(t, near) {
+    var cw = LANE_HALF * 2 / OIL_COLS;
+    for (var r = 0; r < OIL_ROWS; r++) {
+      var y1 = r * OIL_ROW_CM, y2 = y1 + OIL_ROW_CM;
+      if (y2 < near || y1 > HEAD_Y - 40) continue;
+      y1 = Math.max(y1, near);
+      for (var c = 0; c < OIL_COLS; c++) {
+        var o = oil[r * OIL_COLS + c]; if (o < 0.04) continue;
+        var a = o * (0.34 + 0.08 * Math.sin(t * 1.6 + r * 0.6 + c * 0.9));
+        quad(-LANE_HALF + c * cw, -LANE_HALF + (c + 1) * cw, y1, y2, 0, 'rgba(190,232,255,' + a.toFixed(3) + ')');
+      }
+    }
+    // ゆっくり流れるきらめき(オイルの多い所だけ)
+    for (var k = 0; k < 6; k++) {
+      var gy = (t * 120 + k * 330) % 1500, gx = Math.sin(k * 2.3 + t * 0.3) * 30;
+      if (gy < near) continue;
+      var o2 = oilAt(gx, gy); if (o2 < 0.3) continue;
+      var p = proj(gx, gy, 0.3); ctx.fillStyle = 'rgba(255,255,255,' + (o2 * 0.5).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 9 * p.s, 2.5 * p.s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // 画面の上のふちの葉っぱとツタ(まん中の上は HUD があるので少なめ)
+  var forestCanopy = null;
+  function buildCanopy() {
+    var c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+    var g = c.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var R = seeded(99), cols = ['#5C8F34', '#6E9F3E', '#7DB24A', '#4F7F2C'];
+    function leafAt(x, y, sz) {
+      g.save(); g.translate(x, y); g.rotate(R() * 6.3); g.fillStyle = cols[Math.floor(R() * 4)]; g.strokeStyle = '#33591B'; g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(0, 0, sz, sz * 0.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-sz, 0); g.lineTo(sz, 0); g.strokeStyle = 'rgba(51,89,27,0.5)'; g.stroke(); g.restore();
+    }
+    var m = Math.min(W, H), sz = clamp(m * 0.04, 12, 26);
+    // 左上と右上の角(厚く)、上のふち(うすく)
+    for (var i = 0; i < 70; i++) {
+      var side = R() < 0.5 ? 0 : 1, rx = Math.pow(R(), 1.6) * W * 0.32, ry = Math.pow(R(), 1.8) * H * 0.16;
+      leafAt(side ? W - rx : rx, ry, sz * (0.8 + R() * 0.6));
+    }
+    for (var j = 0; j < 26; j++) leafAt(R() * W, R() * sz * 0.6, sz * (0.6 + R() * 0.4));
+    // 左右のふちの下の方にも少し
+    for (var k = 0; k < 22; k++) { var sd = R() < 0.5, yy = H * (0.35 + R() * 0.5); leafAt(sd ? R() * sz * 1.2 : W - R() * sz * 1.2, yy, sz * (0.7 + R() * 0.5)); }
+    // ツタ
+    g.strokeStyle = '#4F7F2C'; g.lineWidth = 2.5;
+    [0.06, 0.13, 0.87, 0.94].forEach(function (fx, n) {
+      var x = W * fx, len = H * (0.14 + R() * 0.12);
+      g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + (n % 2 ? 12 : -12), len / 2, x, len); g.stroke();
+      for (var q = 0; q < 6; q++) leafAt(x + (q % 2 ? 6 : -6), len * (0.2 + q * 0.14), sz * 0.55);
+    });
+    return c;
+  }
+  function drawCanopy(t) {
+    if (!forestCanopy) forestCanopy = buildCanopy();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var sw = Math.sin(t * 0.7) * 2 * DPR;
+    ctx.drawImage(forestCanopy, sw, 0);
+    ctx.restore();
+  }
+  function drawScene(t) {
+    ctx.save();
+    if (shakeT > 0) { var sk = shakeT * 18; ctx.translate(rand(-sk, sk), rand(-sk, sk)); }
+    drawSceneInner(t);
+    ctx.restore();
+    drawCanopy(t);
+  }
+  function drawSceneInner(t) {
+    var near = cam.y + 26;
+    drawForest(t);
     // 仕切り(キャッピング)
     quad(-WALL - 10, -GUTTER, near, PIT_Y, 0, '#7A4A2C');
     quad(GUTTER, WALL + 10, near, PIT_Y, 0, '#7A4A2C');
@@ -1162,6 +1477,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       var a = proj(bx, near, 0), b = proj(bx, DECK_END, 0);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
+    // D2: オイルのある所をうすく光らせる(多いほど青白くつやつや。ゆっくりきらめく)
+    drawOil(t, near);
     // ピンの台(色を少し変える)
     quad(-LANE_HALF, LANE_HALF, HEAD_Y - 60, DECK_END, 0, 'rgba(255,240,210,0.55)');
     // ファウルライン
@@ -1173,6 +1490,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       poly([proj(ax, ay + 22, 0), proj(ax - 3.5, ay, 0), proj(ax + 3.5, ay, 0)], '#5C9E34');
       if (213 > near) { var dp = proj(i * 13.25, 213, 0); ctx.fillStyle = '#7A4A2C'; ctx.beginPath(); ctx.arc(dp.x, dp.y, Math.max(1, 1.6 * dp.s), 0, Math.PI * 2); ctx.fill(); }
     }
+    drawLights(t);
     // ピン・玉・ボウラーを奥から順に
     var items = [];
     pins.forEach(function (q) { if (!q.gone && (!q.down || (q.fellIn === rollId && phase === 'show'))) items.push({ y: q.y, k: 'pin', o: q }); });
@@ -1187,6 +1505,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       else if (it.k === 'bowler') drawBowler(t);
       else drawParticle(it.o);
     });
+    drawFireflies(t);
     // C1: ピンのひとこと
     bubbles.forEach(function (bb) {
       var q = bb.q, pp = proj(q.x, q.y, q.z + PIN_H * 1.05);
@@ -1209,7 +1528,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       ctx.beginPath();
       var sx = bowlerX, vx = Math.sin(aimAng) * 880, vy = Math.cos(aimAng) * 880, yy = 0, dt = 0.05;
       var p0 = proj(sx, yy + 30, 1); ctx.moveTo(p0.x, p0.y);
-      while (yy < HEAD_Y) { if (yy > 900) vx += keyHook * dt; sx += vx * dt; yy += vy * dt; if (Math.abs(sx) > LANE_HALF) break; var pp = proj(sx, yy, 1); ctx.lineTo(pp.x, pp.y); }
+      while (yy < HEAD_Y) { vx += hookPush(keyHook, sx, yy) * dt; sx += vx * dt; yy += vy * dt; if (Math.abs(sx) > LANE_HALF) break; var pp = proj(sx, yy, 1); ctx.lineTo(pp.x, pp.y); }
       ctx.stroke(); ctx.setLineDash([]);
     }
   }
@@ -1313,11 +1632,73 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     ctx.restore();
   }
 
+  // ---------- お祝い(紙吹雪・花火・フラッシュ・ゆれ) ----------
+  var fxCv = $('fx'), fxCtx = fxCv.getContext('2d'), fx = [], flashT = 0, shakeT = 0, winFxT = 0, fwT = 0;
+  fxResize();
+  var FX_COLORS = ['#FF6B6B', '#FFB347', '#FFE15A', '#7DC948', '#4DABF7', '#B197FC', '#FF8FCB', '#FFFFFF'];
+  function fxResize() { if (!fxCv) return; fxCv.width = Math.round(W * DPR); fxCv.height = Math.round(H * DPR); fxCtx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  function confetti(x, y, n, spread, up, kind) {
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + rand(-spread, spread), sp = rand(up * 0.5, up);
+      fx.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: rand(0, 6), vr: rand(-12, 12), c: FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)],
+        w: rand(6, 11), h: rand(3, 6), t: 0, life: rand(2.2, 3.6), k: kind || (Math.random() < 0.18 ? 'leaf' : Math.random() < 0.15 ? 'star' : 'bit'), g: 520 });
+    }
+  }
+  function firework(x, y) {
+    var c = FX_COLORS[Math.floor(Math.random() * 7)], n = 46;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2, sp = rand(160, 260);
+      fx.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: 0, vr: 0, c: c, w: 4, h: 4, t: 0, life: rand(1, 1.5), k: 'spark', g: 140 });
+    }
+    SND.boom();
+  }
+  function celebrateStrike(lvl) {
+    flashT = 0.35; shakeT = 0.5 + 0.1 * Math.min(3, lvl);
+    var n = 90 + 40 * Math.min(3, lvl);
+    confetti(0, H, n / 2, 0.5, H * 1.5, null);
+    fx.forEach(function (q) { if (q.t === 0 && q.x === 0) q.vx = Math.abs(q.vx) + rand(80, 260); });
+    confetti(W, H, n / 2, 0.5, H * 1.5, null);
+    fx.forEach(function (q) { if (q.t === 0 && q.x === W) q.vx = -Math.abs(q.vx) - rand(80, 260); });
+    if (lvl >= 2) for (var i = 0; i < Math.min(3, lvl); i++) setTimeout(function () { firework(rand(W * 0.2, W * 0.8), rand(H * 0.12, H * 0.4)); }, 300 + i * 260);
+    G.celebrate = true;
+    // ピンの Moku たちも星をまき散らす
+    burst(0, HEAD_Y + 30, 30);
+  }
+  function celebrateWin() { winFxT = 6; fwT = 0; flashT = 0.4; confetti(W / 2, H * 0.55, 120, 1.2, H * 1.3, null); }
+  function updateFx(dt) {
+    if (winFxT > 0) {
+      winFxT -= dt; fwT -= dt;
+      if (Math.random() < dt * 40) fx.push({ x: rand(0, W), y: -10, vx: rand(-30, 30), vy: rand(60, 160), rot: rand(0, 6), vr: rand(-8, 8),
+        c: FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)], w: rand(6, 11), h: rand(3, 6), t: 0, life: 5, k: Math.random() < 0.2 ? 'leaf' : 'bit', g: 60 });
+      if (fwT <= 0) { fwT = rand(0.35, 0.7); firework(rand(W * 0.15, W * 0.85), rand(H * 0.1, H * 0.45)); }
+    }
+    flashT = Math.max(0, flashT - dt); shakeT = Math.max(0, shakeT - dt);
+    fx = fx.filter(function (q) {
+      q.t += dt; q.vy += q.g * dt; q.vx *= (1 - 0.9 * dt); if (q.k !== 'spark') q.vy = Math.min(q.vy, 240);
+      q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+      return q.t < q.life && q.y < H + 40;
+    });
+    fxCtx.clearRect(0, 0, W, H);
+    if (flashT > 0) { fxCtx.fillStyle = 'rgba(255,250,225,' + (flashT / 0.4 * 0.7) + ')'; fxCtx.fillRect(0, 0, W, H); }
+    fx.forEach(function (q) {
+      var a = clamp((q.life - q.t) / 0.6, 0, 1);
+      fxCtx.save(); fxCtx.globalAlpha = a; fxCtx.translate(q.x, q.y); fxCtx.rotate(q.rot);
+      fxCtx.fillStyle = q.c;
+      if (q.k === 'bit') { fxCtx.scale(1, Math.abs(Math.cos(q.t * 9 + q.vr))); fxCtx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); }
+      else if (q.k === 'leaf') { fxCtx.fillStyle = q.t % 0.6 < 0.3 ? '#7DC948' : '#5C9E34'; fxCtx.beginPath(); fxCtx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2); fxCtx.fill(); }
+      else if (q.k === 'star') { fxCtx.font = '14px sans-serif'; fxCtx.textAlign = 'center'; fxCtx.textBaseline = 'middle'; fxCtx.fillText('⭐', 0, 0); }
+      else { fxCtx.globalCompositeOperation = 'lighter'; fxCtx.beginPath(); fxCtx.arc(0, 0, 2.6, 0, Math.PI * 2); fxCtx.fill();
+        fxCtx.globalAlpha = a * 0.35; fxCtx.beginPath(); fxCtx.arc(-q.vx * 0.03, -q.vy * 0.03, 2, 0, Math.PI * 2); fxCtx.fill(); }
+      fxCtx.restore();
+    });
+  }
+
   // ---------- loop ----------
   var lastT = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     var t = now / 1000, dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
+    updateFx(dt);
     if (!document.body.classList.contains('on-play')) return;
     if (document.querySelector('#quitSheet.show')) { drawScene(t); drawSplat(); return; }
     phaseT += dt;
@@ -1346,7 +1727,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       if (splat.t > 1.9 && !splat.slid) { splat.slid = true; SND.slide(); }
       if (splat.t > 2.7) { splat = null; finishBall(); }
     } else if (phase === 'show') {
-      if (phaseT > 1.6) advance();
+      if (phaseT > (G.celebrate ? 2.5 : 1.6)) { G.celebrate = false; advance(); }
     }
     bubbles = bubbles.filter(function (bb) { bb.t += dt; return bb.t < bb.life; });
     // パーティクル
