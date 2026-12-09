@@ -432,7 +432,7 @@ Mokuシリーズ全体で使う軽量な共有バックエンド。§1の「外�
   - **📗 Word Book**: 一度でも正解した語がテーマごとにたまる(まだの語は灰色の絵と英語だけ)。押すと発音。
   - Moint: 毎回(上限 500/日)= 正解 +5(最大 50)、10問全部 +20。1回きり = テーマの語を全部覚えた +50(`mointClaims` の `t:<テーマ>`)、200 語全部 +300(`all`)。
   - 記録は `moku:moku-kata:progress` = `{ version: 1, gameId, words: { id: { r: 正解の回数, w: まちがえた回数, lastWrong } }, quizzes, best, perfect, correct, played, mointClaims, learned, total, updatedAt }`。音は `moku:moku-kata:settings`。
-- **Moku Funny Bowl**(`moku-funny-bowl.html`、2026-12-09〜、v0.1.0。ハブの Action & Sports、Achievements は High Score): 子どもたちのホワイトボードから作ったボウリング(CLAUDE.md §2)。玉 = 丸まった Moku、ピン = 10 羽の Moku、プレイヤー = Moku(YOU は Closet の服を着たいつもの Moku、CPU の友達と Party は色ちがいの Moku)。
+- **Moku Funny Bowl**(`moku-funny-bowl.html`、2026-12-09〜、v0.1.0。ハブの Action & Sports、Achievements は High Score): 子どもたちのホワイトボードから作ったボウリング(CLAUDE.md §2)。玉 = 丸まった Moku、ピン = 10 羽の Moku(2026-12-09、保護者の声で本物と同じ縦長のピンの形。頭に Moku の顔・首に葉の蝶ネクタイ・茶色の羽とクリーム色のおなか・オレンジの足。`pinSprite()` で Canvas に描く)、プレイヤー = Moku(YOU は Closet の服を着たいつもの Moku、CPU の友達と Party は色ちがいの Moku)。
   - **ルール**: ふつうのボウリングの数え方で 5 フレーム(5 フレーム目はストライク・スペアで3投目、最大 150)。全員がフレームごとに順番に投げ、合計がいちばん多い人の勝ち。
   - **Moku Roll**: 投げるたびに 1/10(`MOKU_ROLL_ODDS`)で、投げた Moku 自身が転がる(ねらいは無視してポケットへ)。残りのピンが全部倒れる(1投目ならストライク、2投目ならスペア)。ただしその 1/10(`MOKU_FAIL_ODDS`)は目が回ってガター(0 本)。CPU にも同じ確率で起きる。
   - **モード**: 🎳 vs Moku Friends(YOU と CPU の Berry = Easy / Mint = Normal / Sunny = Hard から1〜3羽)/ 👥 Party(1台を回して 2〜4 人、名前を入れる。Moint なし)。
