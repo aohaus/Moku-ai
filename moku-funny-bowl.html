@@ -11,11 +11,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <!--
   Moku Funny Bowl(v0.1.0、2026-12-09)— 子どもたちのホワイトボードのアイデアから作ったボウリング。
+  v0.2.0(2026-12-09、遊んだ子どもたちの声「CPU が強すぎる」「Moku Roll が少なすぎる」から、子どもたちが選んだ案):
+   - A1 CPU を弱く・3羽に差(Berry 平均 50 / Mint 60 / Sunny 80 くらい。RIVALS の err・speed・goof)
+   - A2 CPU のドジ(玉を落としてコロコロ / よそ見 / 画面に向かって投げて Moku が画面にべちゃっ)
+   - B1 Moku Roll を 1/10 → 1/5(MOKU_ROLL_ODDS)。失敗は 1/10 のまま。
+   - B4 失敗をもっと面白く(目が回る / レーンでお昼寝 / ピンの前で止まって1本だけツン)
+   - C1 ピンの Moku が反応する(倒れると Ouch!、残ったピンは汗をかいてプルプル、ときどき1本がジャンプでよける)
   ホワイトボード(子どもの設計なので変えない):
    - Balls, Players, Pins are all Moku … 玉もプレイヤーもピンもみんな Moku。
-   - Moku sometimes rolls like a ball 1/10 … 投げるたびに 1/10 の確率で、投げた Moku 自身が丸まって転がる(Moku Roll)。
+   - Moku sometimes rolls like a ball 1/10 … 投げるたびに 1/10(v0.2.0 から子どもたちの選択で 1/5)の確率で、投げた Moku 自身が丸まって転がる(Moku Roll)。
      ふつうはストライク(残りのピンが全部たおれる)だが、
-   - but may fail strike 1/10 … その Moku Roll の 1/10 は目が回ってガターになる(0 本)。
+   - but may fail strike 1/10 … その Moku Roll の 1/10 は失敗する(v0.2.0〜 目が回ってガター / お昼寝 / 1本だけツン)。
    - Top scorer in five frames wins … 5 フレームの合計でいちばん多い人の勝ち。
   ルールはふつうのボウリング(保護者:「normal ones」)。5 フレーム目は最後のフレームなので、ストライクかスペアなら3投目がある(最大 150 点)。
   モード: 🎳 vs Moku Friends(YOU と CPU の Moku 1〜3 羽)/ 👥 Party(1台を回して 2〜4 人)。
@@ -171,7 +177,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.1.1 · Updated Dec 9, 2026</div>
+<div id="buildInfo">v0.2.0 · Updated Dec 9, 2026</div>
 
 <div id="titleScreen">
   <div class="floor"></div>
@@ -229,7 +235,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     <li>Swipe a little to the side to aim. <b>Bend</b> your swipe at the end to curve the ball!</li>
     <li>Drag the ball or tap <b>◀ ▶</b> to move where you stand.</li>
     <li>Knock down all 10 Moku pins in one roll: <b>STRIKE!</b> In two rolls: <b>SPARE!</b></li>
-    <li>Sometimes (1 in 10) Moku can't wait and <b>rolls himself</b> like a ball! That is almost always a strike… but sometimes he gets dizzy. 😵</li>
+    <li>Sometimes (1 in 5) Moku can't wait and <b>rolls himself</b> like a ball! That is almost always a strike… but sometimes he gets dizzy, takes a nap, or just boops one pin. 😵</li>
+    <li>Watch out: the Moku pins don't like being hit. Sometimes one <b>jumps</b> out of the way!</li>
     <li>5 frames. The top score wins!</li>
     <li class="note">Keyboard: ← → move, Q / E aim, Z / X curve, Space to roll.</li>
   </ul>
@@ -256,8 +263,11 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   var PROG_KEY = 'moku:' + GAME_ID + ':progress';
   var SET_KEY = 'moku:' + GAME_ID + ':settings';
   var FRAMES = 5;                 // ホワイトボード: Top scorer in five frames wins
-  var MOKU_ROLL_ODDS = 0.1;       // ホワイトボード: Moku sometimes rolls like a ball 1/10
+  var MOKU_ROLL_ODDS = 0.2;       // ホワイトボード: Moku sometimes rolls like a ball 1/10 → 2026-12-09 子どもたちが 1/5 に
   var MOKU_FAIL_ODDS = 0.1;       // ホワイトボード: but may fail strike 1/10
+  var FAIL_KINDS = ['dizzy', 'nap', 'boop'];   // 失敗の種類(B4): 目が回ってガター / お昼寝 / 1本だけツン
+  var PIN_DODGE_ODDS = 0.08;      // C1: ふつうの玉が当たりそうな時、1本のピンがジャンプでよける
+  var PIN_SAYS = ['Ouch!', 'Oof!', 'Eek!', 'Bonk!', 'Whoa!', 'Nooo!', 'Ow ow!'];
 
   var $ = function (id) { return document.getElementById(id); };
   function readJSON(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
@@ -347,6 +357,11 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     gutter: function () { tone(220, 0.35, 'sine', 0.15, 110); },
     wheee: function () { tone(500, 0.7, 'sine', 0.15, 1300); tone(760, 0.6, 'triangle', 0.06, 1800, 0.1); },
     dizzy: function () { for (var i = 0; i < 5; i++) tone(700 - i * 60, 0.14, 'sine', 0.1, 500 - i * 60, i * 0.12); },
+    snore: function () { tone(140, 0.5, 'sawtooth', 0.05, 110); tone(260, 0.45, 'sine', 0.06, 380, 0.6); },
+    boop: function () { tone(880, 0.08, 'sine', 0.14, 1200); },
+    hop: function () { tone(400, 0.18, 'square', 0.06, 900); },
+    splat: function () { noise(0.35, 0.22, 900, 120); tone(180, 0.3, 'sine', 0.18, 60); },
+    slide: function () { tone(520, 0.6, 'sine', 0.07, 200); },
     tap: function () { tone(660, 0.06, 'triangle', 0.08); },
     win: function () { [523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.24, 'triangle', 0.15, null, 0.12 * i); }); }
   };
@@ -472,9 +487,11 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 
   // プレイヤー: YOU はいつもの Moku(Closet の服つき)、CPU の友達と Party は色ちがいの Moku
   var RIVALS = [
-    { id: 'berry', name: 'Berry', tint: '#FFB0C4', skill: 'Easy',   err: 13, hookP: 0.2 },
-    { id: 'mint',  name: 'Mint',  tint: '#AEEBC9', skill: 'Normal', err: 8,  hookP: 0.5 },
-    { id: 'sunny', name: 'Sunny', tint: '#FFE27A', skill: 'Hard',   err: 4.5, hookP: 0.85 }
+    // err = ねらいのずれ(cm)、speed = 投げる速さ、goof = ドジの確率(A2)。
+    // 5 フレームの平均(Moku Roll 1/5 こみ、2026-12-09 に試した値): Berry 約 50 / Mint 約 60 / Sunny 約 80
+    { id: 'berry', name: 'Berry', tint: '#FFB0C4', skill: 'Easy',   err: 36, speed: [560, 700], hookP: 0.1, goof: 0.22 },
+    { id: 'mint',  name: 'Mint',  tint: '#AEEBC9', skill: 'Normal', err: 18, speed: [640, 820], hookP: 0.4, goof: 0.12 },
+    { id: 'sunny', name: 'Sunny', tint: '#FFE27A', skill: 'Hard',   err: 7,  speed: [740, 920], hookP: 0.8, goof: 0.05 }
   ];
   var PARTY_TINTS = [null, '#FFB0C4', '#AEEBC9', '#A9CFFF'];
 
@@ -529,7 +546,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   var ball = null, pins = [], bowlerX = 0, aimAng = 0, keyHook = 0;
   var rollId = 0;
   var phase = 'idle', phaseT = 0, settleT = 0, throwInfo = null;
-  var particles = [];
+  var particles = [], bubbles = [], splat = null;
 
   function newPins() {
     pins = PIN_SPOTS.map(function (s) {
@@ -568,19 +585,33 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 
   // ---------- 投げる ----------
   // speed: cm/s(前へ)、angle: rad(右が +)、hook: 横への加速(cm/s²、オイルの切れる後半だけ)
-  function launch(speed, angle, hook) {
+  function launch(speed, angle, hook, goof) {
     var p = curP();
-    speed = clamp(speed, 480, 1050); angle = clamp(angle, -0.09, 0.09); hook = clamp(hook, -220, 220);
+    if (goof === 'drop') speed = 330;   // 玉を落としてコロコロ(遅い)
+    else speed = clamp(speed, 480, 1050);
+    angle = clamp(angle, goof === 'wild' ? -0.12 : -0.09, goof === 'wild' ? 0.12 : 0.09); hook = clamp(hook, -220, 220);
     ball = { x: bowlerX, y: 0, vx: Math.sin(angle) * speed, vy: Math.cos(angle) * speed, hook: hook, r: BALL_R, m: BALL_M,
-      gutter: false, rot: 0, z: 0, moku: false, fail: false, dizzy: 0, gone: false, tint: p.you ? null : p.tint, blasted: false };
+      gutter: false, rot: 0, z: 0, moku: false, fail: false, failKind: null, dizzy: 0, gone: false, tint: p.you ? null : p.tint, blasted: false,
+      drop: goof === 'drop', stopY: 0, stopped: 0, booped: false, dodgeArm: !goof && Math.random() < PIN_DODGE_ODDS };
     throwInfo = { before: standingPins().length };
-    // ホワイトボード: Moku sometimes rolls like a ball (1/10)
-    if (Math.random() < MOKU_ROLL_ODDS) {
-      ball.moku = true; ball.r = 17; ball.m = 30; ball.hook = 0;
+    bubbles = [];
+    // ホワイトボード: Moku sometimes rolls like a ball (1/10 → 1/5)。ドジの時は転がらない
+    if (!goof && Math.random() < MOKU_ROLL_ODDS) {
+      ball.moku = true; ball.r = 17; ball.m = 30; ball.hook = 0; ball.dodgeArm = false;
       ball.vx = 0; ball.x = bowlerX; ball.vy = 820;
       var tx = 6;   // まっすぐポケットへ
-      ball.vx = (tx - bowlerX) / (HEAD_Y / ball.vy);
       ball.fail = Math.random() < MOKU_FAIL_ODDS;   // but may fail strike (1/10)
+      if (ball.fail) {
+        ball.failKind = FAIL_KINDS[Math.floor(Math.random() * FAIL_KINDS.length)];
+        var st = standingPins();
+        if (ball.failKind === 'boop' && st.length) {
+          // いちばん手前に残っているピンの前で止まる
+          var front = st.reduce(function (a, q) { return q.y < a.y ? q : a; });
+          ball.boopPin = front; tx = front.x; ball.stopY = front.y - (ball.r + PIN_R + 3);
+        } else if (ball.failKind === 'boop') ball.failKind = 'nap';
+        if (ball.failKind === 'nap') ball.stopY = rand(1150, 1450);
+      }
+      ball.vx = (tx - bowlerX) / (HEAD_Y / ball.vy);
       showBanner('Moku Roll!', 'Moku couldn\'t wait… Wheee!', '#E8A23A');
       SND.wheee();
       if (p.you) { prog.mokuRolls++; saveProg(); }
@@ -590,6 +621,45 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     document.body.classList.remove('aiming');
     if (p.you) { settings.lastX = bowlerX; saveSettings(); }
     SND.throw(); rollStart();
+  }
+
+  // A2 のドジ「splat」: 画面(見ている人)の方へ投げてしまい、玉の Moku が画面いっぱいにべちゃっ。0 本
+  function startSplat() {
+    var p = curP();
+    throwInfo = { before: standingPins().length }; bubbles = [];
+    ball = { gone: true, splat: true, x: bowlerX, y: 0 };
+    splat = { t: 0, tint: p.tint, name: p.name, hit: false, slid: false };
+    phase = 'splat'; phaseT = 0;
+    document.body.classList.remove('aiming');
+    SND.throw();
+  }
+  function drawSplat() {
+    if (!splat) return;
+    var sp = sprite(splat.tint, 512); if (!sp) return;
+    var t = splat.t, big = Math.max(W, H) * 1.05, fromP = proj(bowlerX, 0, 10);
+    ctx.save();
+    if (t < 0.32) {
+      // 手前に飛んでくる
+      var k = t / 0.32, e = k * k;
+      var size = 30 + (big - 30) * e;
+      ctx.translate(fromP.x + (W / 2 - fromP.x) * e, fromP.y + (H / 2 - fromP.y) * e);
+      ctx.rotate((1 - k) * 6);
+      ctx.drawImage(sp, -size / 2, -size / 2, size, size);
+    } else {
+      // べちゃっと張りついて、ぷるぷる → ずるずる落ちる
+      var st = t - 0.32, wob = Math.sin(st * 22) * 0.06 * Math.max(0, 1 - st / 0.8);
+      var down = t > 1.9 ? Math.pow(t - 1.9, 2) * H * 2.6 : 0;
+      ctx.translate(W / 2, H / 2 + down);
+      ctx.scale(1.08 + wob, 0.94 - wob + (t > 1.9 ? (t - 1.9) * 0.25 : 0));
+      ctx.drawImage(sp, -big / 2, -big / 2, big, big);
+      // ガラスにつぶれた感じ: 白いハイライト
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
+      ctx.lineWidth = big * 0.02;
+      ctx.beginPath(); ctx.arc(-big * 0.18, -big * 0.22, big * 0.12, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+      ctx.lineWidth = big * 0.012;
+      ctx.beginPath(); ctx.arc(-big * 0.18, -big * 0.22, big * 0.16, Math.PI * 1.15, Math.PI * 1.3); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // CPU: 練習でまっすぐ転がした時の着く位置を計算して、ねらいを決める(腕前でぶれる)
@@ -613,13 +683,17 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     }
     var start = clamp(target * 0.4 + rand(-10, 10), -40, 40);
     var hook = Math.random() < rv.hookP ? rand(-120, -60) : 0;
-    var speed = rand(720, 900) + (rv.err < 6 ? 60 : 0);
+    var speed = rand(rv.speed[0], rv.speed[1]);
     // 角度を2回なおして近づける
     var ang = Math.atan2(target - start, HEAD_Y);
     for (var i = 0; i < 4; i++) { var ex = simulateX(start, speed, ang, hook); ang += Math.atan2(target - ex, HEAD_Y) * 0.9; }
     ang += Math.atan2(gauss() * rv.err, HEAD_Y);
     throwInfo = null;
-    p._plan = { start: start, speed: speed, ang: ang, hook: hook };
+    // A2: ときどきドジをする(弱い友達ほど多い)。splat = 画面に向かって投げて、Moku が画面にべちゃっ
+    var goof = null;
+    if (Math.random() < rv.goof) { var g = Math.random(); goof = g < 0.35 ? 'splat' : g < 0.7 ? 'drop' : 'wild'; }
+    if (goof === 'wild') ang = (Math.random() < 0.5 ? -1 : 1) * rand(0.05, 0.11);
+    p._plan = { start: start, speed: speed, ang: ang, hook: goof ? 0 : hook, goof: goof };
   }
 
   // ---------- physics ----------
@@ -627,14 +701,44 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     if (ball && !ball.gone) {
       var b = ball;
       if (b.moku) {
-        if (b.fail && b.y > 700) {
+        if (b.stopY && b.y > b.stopY - 260 && !b.stopped) {
+          // お昼寝 / ツン: ゆっくり止まる
+          b.vy = Math.max(0, (b.stopY - b.y) * 3.2);
+          if (b.failKind === 'boop') b.vx = (b.boopPin.x - b.x) * 3.2;
+          else b.vx *= Math.max(0, 1 - 3 * dt);
+          if (b.stopY - b.y < 1.5) {
+            b.stopped = 0.001; b.vx = b.vy = 0;
+            b.rot = b.rot % (Math.PI * 2); if (b.rot > Math.PI) b.rot -= Math.PI * 2; if (b.rot < -Math.PI) b.rot += Math.PI * 2;
+            if (b.failKind === 'nap') { SND.snore(); showBanner('Zzz… 😴', 'Moku fell asleep on the lane!', '#9A6FD0'); }
+          }
+        } else if (b.stopped) {
+          b.stopped += dt; b.rot *= Math.max(0, 1 - 6 * dt);   // 起きあがって正面を向く
+          if (b.failKind === 'boop' && !b.booped && b.stopped > 0.5) {
+            b.booped = true; var q0 = b.boopPin;
+            if (!q0.down && !q0.gone) { q0.hit = true; q0.tiltV = rand(5, 7) * (Math.random() < 0.5 ? 1 : -1); q0.vy = 45; say(q0, 'Hey!'); }
+            SND.boop(); showBanner('Boop!', 'Moku just poked one pin…', '#9A6FD0');
+          }
+          if (b.stopped > (b.failKind === 'nap' ? 1.8 : 1.3)) { b.gone = true; burst(b.x, b.y, 8); rollStop(); }
+        } else if (b.fail && b.failKind === 'dizzy' && b.y > 700) {
           // 目が回ってガターへ
           if (!b.dizzy) { b.dizzy = 0.001; b.vx = (b.x >= 0 ? 1 : -1) * 160; SND.dizzy(); showBanner('Dizzy… 😵', 'Moku spun too much!', '#9A6FD0'); }
           b.dizzy += dt; b.vy = Math.max(380, b.vy - 260 * dt);
         }
       } else if (!b.gutter && b.y > 900) b.vx += b.hook * dt;
+      // C1: 当たりそうなピンが1本、ジャンプでよける
+      if (b.dodgeArm && !b.gutter && b.y > HEAD_Y - 240) {
+        b.dodgeArm = false;
+        var cand = null;
+        pins.forEach(function (q) {
+          if (q.down || q.hit) return;
+          var px = b.x + b.vx / b.vy * (q.y - b.y);
+          if (Math.abs(px - q.x) < b.r + PIN_R - 2 && (!cand || q.y < cand.y)) cand = q;
+        });
+        if (cand) { cand.dodge = true; cand.vz = 400; say(cand, 'Nope!'); SND.hop(); }
+      }
       b.x += b.vx * dt; b.y += b.vy * dt;
       b.rot += (Math.hypot(b.vx, b.vy) / b.r) * dt * 0.35 * (b.hook >= 0 ? 1 : -1);
+      if (b.drop) b.z = Math.abs(Math.sin(phaseT * 8)) * 14 * Math.max(0, 1 - phaseT / 1.6);
       if (!b.gutter && Math.abs(b.x) > LANE_HALF + (b.moku ? 4 : 0)) {
         b.gutter = true; b.vx = 0; b.x = (b.x > 0 ? 1 : -1) * (LANE_HALF + (GUTTER - LANE_HALF) / 2);
         if (!b.moku) SND.gutter();
@@ -672,7 +776,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       if (Math.abs(q.x) > WALL - PIN_R) { q.x = (WALL - PIN_R) * Math.sign(q.x); q.vx = -q.vx * 0.5; if (q.hit) clack(Math.abs(q.vx) / 1500); }
       if (q.y > PIT_Y) { q.gone = true; }
       if (q.y < HEAD_Y - 160 && q.vy < 0) { q.vy = -q.vy * 0.3; }
-      if (!q.hit && Math.hypot(q.x - q.x0, q.y - q.y0) > 8) { q.hit = true; q.tiltV = 4 * (q.x >= q.x0 ? 1 : -1); }
+      if (!q.hit && !q.dodge && Math.hypot(q.x - q.x0, q.y - q.y0) > 8) { q.hit = true; q.tiltV = 4 * (q.x >= q.x0 ? 1 : -1); }
     });
   }
   function collide(a, b, isBall) {
@@ -680,6 +784,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     var dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, rr = ra + rb;
     if (d2 >= rr * rr || d2 === 0) return;
     if (!isBall && (a.z > 30 || b.z > 30)) return;
+    if (isBall && b.z > 18) return;   // ジャンプでよけたピンの下を玉が通る
     var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
     var ma = isBall ? a.m : PIN_M, mb = PIN_M;
     var rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
@@ -695,12 +800,18 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     if (rel > 25) {
       [a, b].forEach(function (q, k) {
         if (k === 0 && isBall) return;
-        if (!q.hit) { q.hit = true; q.tiltV = rand(5, 10) * (q.vx >= 0 ? 1 : -1); }
+        if (!q.hit) { q.hit = true; q.tiltV = rand(5, 10) * (q.vx >= 0 ? 1 : -1); if (Math.random() < 0.55) say(q); }
         if (q.z === 0 && rel > 160) q.vz = Math.min(320, rel * 0.35) * rand(0.5, 1);
       });
       clack(rel / 1400);
       if (rel > 200) burst((a.x + b.x) / 2, (a.y + b.y) / 2, isBall ? 6 : 3);
     }
+  }
+  // C1: ピンの Moku のひとこと(1投で3つまで)
+  function say(q, text) {
+    if (!text && bubbles.length >= 3) return;
+    if (bubbles.some(function (bb) { return bb.q === q; })) return;
+    bubbles.push({ q: q, text: text || PIN_SAYS[Math.floor(Math.random() * PIN_SAYS.length)], t: 0, life: 1.4, side: Math.random() < 0.5 ? -1 : 1 });
   }
   function burst(x, y, n) {
     for (var i = 0; i < n; i++) particles.push({ x: x, y: y, z: rand(10, 40), vx: rand(-150, 150), vy: rand(-80, 180), vz: rand(100, 300), life: rand(0.6, 1.1), t: 0,
@@ -723,9 +834,9 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     rollId++;
     pins.forEach(function (q) { if (!q.down && (q.hit || q.gone)) { q.down = true; q.fellIn = rollId; knocked++; } });
     // 倒れなかったピンは元の場所に戻す(ふつうのボウリングと同じ。少しずれただけのピン)
-    pins.forEach(function (q) { if (!q.down) { q.x = q.x0; q.y = q.y0; q.vx = q.vy = 0; q.tilt = 0; q.tiltV = 0; } });
+    pins.forEach(function (q) { if (!q.down) { q.x = q.x0; q.y = q.y0; q.vx = q.vy = 0; q.tilt = 0; q.tiltV = 0; q.z = 0; q.vz = 0; q.dodge = false; } });
     fr.push(knocked);
-    var wasMoku = ball && ball.moku, wasFail = ball && ball.fail, wasGutter = ball && ball.gutter;
+    var wasMoku = ball && ball.moku, wasFail = ball && ball.fail, wasGutter = ball && ball.gutter, wasGoof = ball && (ball.splat || ball.drop);
     var left = standingPins().length;
     var strike = left === 0 && throwInfo && throwInfo.before === 10;
     var spare = left === 0 && !strike;
@@ -740,6 +851,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       if (you) G.earned += earn(5);
     } else if (wasFail) {
       if (you) prog.mokuFails++;
+    } else if (knocked === 0 && wasGoof) {
+      // ドジのバナーはもう出した
     } else if (knocked === 0) {
       showBanner(wasGutter ? 'Gutter…' : 'Miss!', wasGutter ? 'Moku went for a swim. 🛁' : 'So close!', '#868E96');
     } else if (knocked >= 7) {
@@ -1074,6 +1187,22 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       else if (it.k === 'bowler') drawBowler(t);
       else drawParticle(it.o);
     });
+    // C1: ピンのひとこと
+    bubbles.forEach(function (bb) {
+      var q = bb.q, pp = proj(q.x, q.y, q.z + PIN_H * 1.05);
+      if (q.y - cam.y < 30) return;
+      var a = clamp(Math.min(bb.t / 0.12, (bb.life - bb.t) / 0.3), 0, 1), fs = clamp(15 * pp.s * 3, 11, 20);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.font = '700 ' + fs + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(bb.text).width + fs * 0.9, th = fs * 1.5;
+      var bx = pp.x + bb.side * tw * 0.35, by = pp.y - th * 0.6 - bb.t * 10;
+      ctx.fillStyle = '#FFF7E8'; ctx.strokeStyle = '#5A3A22'; ctx.lineWidth = 2;
+      roundRect(bx - tw / 2, by - th / 2, tw, th, th / 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - bb.side * tw * 0.2 - 4, by + th / 2 - 1); ctx.lineTo(pp.x, pp.y + 4); ctx.lineTo(bx - bb.side * tw * 0.2 + 4, by + th / 2 - 1);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#5A3A22'; ctx.fillText(bb.text, bx, by + 1);
+      ctx.restore();
+    });
     // ねらいの点線(キーボードで向きを変えた時・カーブがある時)
     if (phase === 'aim' && (aimAng || keyHook)) {
       ctx.setLineDash([6, 8]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.8)';
@@ -1093,16 +1222,34 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     ctx.fillStyle = 'rgba(70,40,20,0.25)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * p.s, rx * p.s * 0.32, 0, 0, Math.PI * 2); ctx.fill();
   }
+  // C1: 何本か倒れたあと、残ったピンは汗をかいてプルプル
+  function nervous(q) {
+    return !q.down && !q.hit && !q.gone && pins.some(function (o) { return o.down; }) && (phase === 'aim' || phase === 'cpu' || phase === 'show');
+  }
   function drawPin(q) {
     var sp = pinSprite();
     shadow(q.x, q.y, 8);
     // 本物のピンと同じ縦長(高さ 38cm・いちばん太い所 12cm)。倒れる時は足もとを中心に回る
     var p = proj(q.x, q.y, q.z), h = PIN_H * p.s, w = h * sp.width / sp.height;
+    var shake = nervous(q) ? Math.sin(lastT / 1000 * 40 + q.n * 1.7) * 0.035 : 0;
+    if (q.dodge && q.z > 0) shake = Math.sin(lastT / 1000 * 18) * 0.15;
     ctx.save();
     ctx.translate(p.x, p.y);
+    if (shake) ctx.rotate(shake);
     ctx.rotate(q.tilt * 0.95 + (q.hit ? q.rot : 0));
     ctx.drawImage(sp, -w / 2, -h, w, h);
     ctx.restore();
+    if (nervous(q)) {
+      // 汗のしずく(ときどき)
+      var ph = ((lastT / 1000) * 0.9 + q.n * 0.37) % 1;
+      if (ph < 0.6) {
+        var dx = p.x + w * 0.42, dy = p.y - h * 0.86 + ph * h * 0.25, r = Math.max(1.5, w * 0.1);
+        ctx.save(); ctx.globalAlpha = 1 - ph / 0.6;
+        ctx.fillStyle = '#8FD3FF'; ctx.strokeStyle = '#2E6A99'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(dx, dy - r * 1.8); ctx.quadraticCurveTo(dx + r, dy - r * 0.2, dx, dy + r); ctx.quadraticCurveTo(dx - r, dy - r * 0.2, dx, dy - r * 1.8);
+        ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
   }
   function drawBall(b, t) {
     var tint = b.tint;
@@ -1110,7 +1257,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       // Moku Roll: 投げた Moku 自身がころころ
       var sp = sprite(tint, 160); if (!sp) return;
       shadow(b.x, b.y, 16);
-      var hop = Math.abs(Math.sin(t * 14)) * 4;
+      var hop = b.stopped ? 0 : Math.abs(Math.sin(t * 14)) * 4;
       var p = proj(b.x, b.y, hop), w = 40 * p.s;
       ctx.save(); ctx.translate(p.x, p.y - w * 0.45);
       var spin = b.dizzy ? b.rot * 1.6 + Math.sin(t * 9) * 0.6 : b.rot;
@@ -1118,6 +1265,14 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       if (b.dizzy) {
         ctx.font = Math.max(12, 20 * p.s) + 'px sans-serif'; ctx.textAlign = 'center';
         for (var i = 0; i < 3; i++) { var an = t * 5 + i * 2.1; ctx.fillText('⭐', p.x + Math.cos(an) * w * 0.55, p.y - w * 1.05 + Math.sin(an) * w * 0.15); }
+      } else if (b.stopped && b.failKind === 'nap') {
+        ctx.font = '700 ' + Math.max(12, 18 * p.s) + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#5A3A22'; ctx.lineWidth = 3;
+        for (var zi = 0; zi < 3; zi++) {
+          var zt = (t * 0.8 + zi / 3) % 1, zx = p.x + w * 0.3 + zt * w * 0.4, zy = p.y - w * 0.9 - zt * w * 0.8;
+          ctx.globalAlpha = 1 - zt; ctx.strokeText('z', zx, zy); ctx.fillText('z', zx, zy);
+        }
+        ctx.globalAlpha = 1;
       } else if (b.y < 900) {
         ctx.font = '700 ' + Math.max(11, 16 * p.s) + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
         ctx.strokeStyle = '#5A3A22'; ctx.lineWidth = 3; ctx.strokeText('Wheee!', p.x, p.y - w * 1.05); ctx.fillText('Wheee!', p.x, p.y - w * 1.05);
@@ -1126,7 +1281,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     }
     var bs = ballSprite(tint); if (!bs) return;
     if (!b.gutter) shadow(b.x, b.y, 10);
-    var pb = proj(b.x, b.y, b.gutter ? -6 : 0), wb = b.r * 2 * pb.s;
+    var pb = proj(b.x, b.y, b.gutter ? -6 : (b.z || 0)), wb = b.r * 2 * pb.s;
     ctx.save(); ctx.translate(pb.x, pb.y - wb / 2); ctx.rotate(b.rot);
     ctx.drawImage(bs, -wb / 2, -wb / 2, wb, wb); ctx.restore();
   }
@@ -1164,22 +1319,36 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     requestAnimationFrame(frame);
     var t = now / 1000, dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
     if (!document.body.classList.contains('on-play')) return;
-    if (document.querySelector('#quitSheet.show')) { drawScene(t); return; }
+    if (document.querySelector('#quitSheet.show')) { drawScene(t); drawSplat(); return; }
     phaseT += dt;
     if (phase === 'cpu') {
       var p = curP();
       if (p._plan) {
         bowlerX += (p._plan.start - bowlerX) * Math.min(1, dt * 3);
-        if (phaseT > 1.3) { var pl = p._plan; p._plan = null; bowlerX = pl.start; launch(pl.speed, pl.ang, pl.hook); }
+        if (phaseT > 1.3) {
+          var pl = p._plan; p._plan = null; bowlerX = pl.start;
+          if (pl.goof === 'splat') startSplat();
+          else {
+            launch(pl.speed, pl.ang, pl.hook, pl.goof);
+            if (pl.goof === 'drop') showBanner('Oops!', p.name + ' dropped the ball… 🫣', '#E8A23A');
+            if (pl.goof === 'wild') showBanner('Huh? 👀', p.name + ' looked the other way!', '#9A6FD0');
+          }
+        }
       }
     }
     if (phase === 'roll') {
       var n = 4; for (var i = 0; i < n; i++) step(dt / n);
       if (settled()) { settleT += dt; if (settleT > 0.7) finishBall(); } else settleT = 0;
       if (phaseT > 9) finishBall();
+    } else if (phase === 'splat') {
+      splat.t += dt;
+      if (splat.t > 0.32 && !splat.hit) { splat.hit = true; SND.splat(); showBanner('SPLAT!', splat.name + ' threw it the wrong way! 🙈', '#E8590C'); }
+      if (splat.t > 1.9 && !splat.slid) { splat.slid = true; SND.slide(); }
+      if (splat.t > 2.7) { splat = null; finishBall(); }
     } else if (phase === 'show') {
       if (phaseT > 1.6) advance();
     }
+    bubbles = bubbles.filter(function (bb) { bb.t += dt; return bb.t < bb.life; });
     // パーティクル
     particles = particles.filter(function (pt) {
       pt.t += dt; pt.vz -= 600 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z = Math.max(0, pt.z + pt.vz * dt); pt.rot += dt * 4;
@@ -1193,6 +1362,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     cam.y += (target - cam.y) * Math.min(1, dt * (phase === 'roll' ? 6 : 3));
     cam.x += (tx - cam.x) * Math.min(1, dt * 3);
     drawScene(t);
+    drawSplat();
   }
   requestAnimationFrame(frame);
 
