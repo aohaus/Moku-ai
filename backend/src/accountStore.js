@@ -21,6 +21,7 @@ const { doc } = require("./db");
 //   pk "PLAYER#<uid>",    sk "ROOM#<code>"   a room that player is in or was invited to
 //   pk "ROOM#<code>",     sk "P#<uid>"   a Moyomoyo player's board in that room (moyoParty.js)
 //   pk "CONFIG",          sk "SETTINGS"  admin settings that differ from their defaults (settings.js)
+//   pk "CONFIG",          sk "LOGTTL"    how far the access log's expiry follows logs.keepDays
 // (plus the log and error items further down). Match items carry `ttl`.
 
 const TABLE = process.env.ACCOUNTS_TABLE_NAME;
@@ -298,7 +299,65 @@ async function listLogs(day) {
       Limit: LOG_LIMIT_PER_DAY,
     })
   );
-  return (res.Items || []).map(({ pk, sk, ttl, ...entry }) => entry);
+  const nowSec = Math.floor(Date.now() / 1000);
+  // An entry whose expiry has passed may linger until DynamoDB removes it.
+  return (res.Items || []).filter((i) => !(i.ttl <= nowSec)).map(({ pk, sk, ttl, ...entry }) => entry);
+}
+
+// Sets every entry of that day to expire `ttlSec` after it was written.
+// Returns how many entries it changed.
+async function restampLogs(day, ttlSec) {
+  let changed = 0;
+  let start;
+  do {
+    const res = await doc.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: "pk = :pk",
+        ExpressionAttributeValues: { ":pk": `LOG#${day}` },
+        ProjectionExpression: "pk, sk, #at, #ttl",
+        ExpressionAttributeNames: { "#at": "at", "#ttl": "ttl" },
+        ExclusiveStartKey: start,
+      })
+    );
+    const todo = (res.Items || [])
+      .map((i) => ({ key: { pk: i.pk, sk: i.sk }, ttl: Math.floor(Date.parse(i.at) / 1000) + ttlSec, old: i.ttl }))
+      .filter((i) => Number.isFinite(i.ttl) && i.ttl !== i.old);
+    for (let k = 0; k < todo.length; k += 25) {
+      await Promise.all(
+        todo.slice(k, k + 25).map((i) =>
+          doc.send(
+            new UpdateCommand({
+              TableName: TABLE,
+              Key: i.key,
+              UpdateExpression: "SET #ttl = :t",
+              ConditionExpression: "attribute_exists(pk)",
+              ExpressionAttributeNames: { "#ttl": "ttl" },
+              ExpressionAttributeValues: { ":t": i.ttl },
+            })
+          ).then(() => changed++, (e) => {
+            if (e.name !== "ConditionalCheckFailedException") throw e;   // already gone
+          })
+        )
+      );
+    }
+    start = res.LastEvaluatedKey;
+  } while (start);
+  return changed;
+}
+
+// Progress of restampLogs across days: { days, next } (accountApi.js).
+const LOG_TTL_KEY = { pk: "CONFIG", sk: "LOGTTL" };
+
+async function getLogTtlState() {
+  const res = await doc.send(new GetCommand({ TableName: TABLE, Key: LOG_TTL_KEY }));
+  if (!res.Item) return null;
+  const { pk, sk, ...state } = res.Item;
+  return state;
+}
+
+async function putLogTtlState(state) {
+  await doc.send(new PutCommand({ TableName: TABLE, Item: { ...LOG_TTL_KEY, ...state } }));
 }
 
 // ---------- error reports ----------
@@ -650,7 +709,7 @@ async function listRoomStates(roomId) {
 
 module.exports = {
   getUser, createUser, updateUser, getSave, putSave, listUsers, listSaves, deleteUser, renameUser,
-  addLog, listLogs, recordError, listErrors, updateError, deleteError,
+  addLog, listLogs, restampLogs, getLogTtlState, putLogTtlState, recordError, listErrors, updateError, deleteError,
   getSettings, putSettings,
   createMatch, getMatch, saveMatch, listPlayerMatches,
   createChallenge, getChallenge, saveChallenge, listPlayerChallenges,

@@ -34,6 +34,12 @@ const KIN_MAX = 3;                     // GET /players/kin: how many "Birds Like
 // by default; each entry gets its expiry when it is written), at most 30 days
 // per request.
 const DAY_SEC = 24 * 60 * 60;
+// Entries written before logs.keepDays existed were kept 90 days. The log
+// started on LOGS_SINCE, so no day before it needs its expiry changed.
+const LEGACY_LOG_DAYS = 90;
+const LOGS_SINCE = "2026-10-25";
+// restampLogs does at most this much per request (the Lambda has 5 s).
+const RESTAMP_BUDGET_MS = 2000;
 const MAX_LOG_DAYS = 30;
 const MAX_LOGGED_KEYS = 30;
 // Error reports (shared/moku-errors.js): kept until 60 days after the last one.
@@ -482,8 +488,37 @@ function createAccountApi(store, config) {
     return json(200, { deleted: loginId });
   }
 
+  // Brings the expiry of entries already written in line with logs.keepDays
+  // (written time + that many days), so the setting covers the whole log, not
+  // only what is written after a change. Oldest day first (closest to being
+  // deleted), as many days as fit in RESTAMP_BUDGET_MS; the rest continues on
+  // the next call. Runs when the admin opens the log or changes settings.
+  // Best effort: never fails the request.
+  async function restampLogs() {
+    try {
+      const keepDays = settings.resolve(await store.getSettings())["logs.keepDays"];
+      let state = await store.getLogTtlState();
+      if (!state) state = { days: LEGACY_LOG_DAYS, next: null };
+      if (state.days !== keepDays) state = { days: keepDays, next: LOGS_SINCE };
+      const today = new Date(now()).toISOString().slice(0, 10);
+      // Done: only today again (another Lambda may have written a few entries
+      // with the old value from its settings cache, up to a minute after a change).
+      if (!state.next) return void (await store.restampLogs(today, keepDays * DAY_SEC));
+      const started = Date.now();
+      let day = state.next;
+      while (day && Date.now() - started < RESTAMP_BUDGET_MS) {
+        await store.restampLogs(day, keepDays * DAY_SEC);
+        day = day < today ? new Date(Date.parse(day) + DAY_SEC * 1000).toISOString().slice(0, 10) : null;
+      }
+      await store.putLogTtlState({ days: keepDays, next: day, updatedAt: new Date(now()).toISOString() });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   // GET /admin/logs?days=7&loginId=aoi — newest first.
   async function adminListLogs(query) {
+    await restampLogs();
     const days = Math.min(Math.max(parseInt(query.days, 10) || 7, 1), MAX_LOG_DAYS);
     const only = query.loginId ? normalizeLoginId(query.loginId) : null;
     const today = now();
@@ -521,6 +556,7 @@ function createAccountApi(store, config) {
     const saved = { values: res.overrides, updatedAt: new Date(now()).toISOString(), updatedBy: admin.loginId };
     await store.putSettings(saved);
     await record("admin_settings", admin, { by: admin.loginId, changes: res.changes }, device);
+    if (res.changes.some((c) => c.key === "logs.keepDays")) await restampLogs();
     return json(200, settings.view(saved));
   }
 

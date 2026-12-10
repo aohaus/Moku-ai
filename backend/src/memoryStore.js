@@ -20,6 +20,7 @@ function createMemoryStore() {
   const playerRooms = new Map(); // uid -> Map(roomId -> row)
   const roomStates = new Map();  // roomId -> Map(uid -> Moyomoyo player row)
   let settings = null;           // admin settings (settings.js)
+  let logTtl = null;             // restampLogs progress (accountApi.js)
 
   function putRoomRows(rows) {
     for (const { uid, ...row } of rows) {
@@ -69,11 +70,30 @@ function createMemoryStore() {
       if ((current ? current.rev : 0) !== baseRev) throw codedError("conflict");
       saves.set(loginId, { ...record });
     },
-    async addLog(entry) {
-      logs.push({ ...entry });
+    async addLog(entry, ttlSec) {
+      logs.push({ ...entry, ttl: Math.floor(Date.parse(entry.at) / 1000) + (ttlSec || 0) });
     },
     async listLogs(day) {
-      return logs.filter((l) => l.at.startsWith(day)).reverse().map((l) => ({ ...l }));
+      return logs.filter((l) => l.at.startsWith(day)).reverse().map(({ ttl, ...l }) => l);
+    },
+    async restampLogs(day, ttlSec) {
+      let changed = 0;
+      for (const l of logs) {
+        if (!l.at.startsWith(day)) continue;
+        const t = Math.floor(Date.parse(l.at) / 1000) + ttlSec;
+        if (l.ttl !== t) { l.ttl = t; changed++; }
+      }
+      return changed;
+    },
+    async getLogTtlState() {
+      return logTtl ? { ...logTtl } : null;
+    },
+    async putLogTtlState(state) {
+      logTtl = { ...state };
+    },
+    // Tests only: the expiry (epoch seconds) of each entry.
+    logTtls() {
+      return logs.map((l) => ({ at: l.at, type: l.type, ttl: l.ttl }));
     },
     async recordError(sig, report, loginId) {
       const e = errors.get(sig) || { count: 0, status: "new", firstAt: report.at, users: [] };

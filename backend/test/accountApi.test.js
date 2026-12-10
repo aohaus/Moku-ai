@@ -474,3 +474,27 @@ test("access log entries expire after the logs.keepDays setting", async () => {
     assert.equal(res.status, 400);
   }
 });
+
+test("opening the access log brings entries already written to logs.keepDays", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const DAY = 24 * 60 * 60;
+  // Entries from before the setting existed: kept 90 days.
+  const addLog = store.addLog.bind(store);
+  store.addLog = (entry) => addLog(entry, 90 * DAY);
+  advance(2 * DAY * 1000);   // the clock starts the day before the log began (LOGS_SINCE)
+  await register("Aoi_01");
+  advance(3 * DAY * 1000);
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "2580" });
+  store.addLog = addLog;
+  const admin = await makeAdmin();
+  const days = (rows) => rows.map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
+  assert.deepEqual(days(store.logTtls()), [90, 90, 720]);
+
+  assert.equal((await call("GET", "/admin/logs", null, admin)).status, 200);
+  assert.deepEqual(days(store.logTtls()), [720, 720, 720]);
+  assert.deepEqual([(await store.getLogTtlState()).days, (await store.getLogTtlState()).next], [720, null]);
+
+  // Changing the setting applies to the whole log at once.
+  assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 365 } }, admin)).status, 200);
+  assert.deepEqual(days(store.logTtls()), [365, 365, 365, 365]);
+});
