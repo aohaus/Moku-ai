@@ -40,7 +40,7 @@ function setup({ maxUsers = 100 } = {}) {
     );
     return (await call("POST", "/auth/login", { loginId, pin })).body.token;
   };
-  return { call, register, makeAdmin, advance: (ms) => (clock += ms) };
+  return { call, register, makeAdmin, store, advance: (ms) => (clock += ms) };
 }
 
 test("register → login → me", async () => {
@@ -450,4 +450,27 @@ test("admin settings: defaults, changes with limits, back to default, logged", a
     { key: "rooms.inviteExpiryMinutes", from: 30, to: 60 },
     { key: "rooms.inviteExpiryMinutes", from: 60, to: 30 },
   ]);
+});
+
+test("access log entries expire after the logs.keepDays setting", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const ttls = [];
+  const addLog = store.addLog.bind(store);
+  store.addLog = (entry, ttlSec) => { ttls.push({ type: entry.type, ttlSec }); return addLog(entry, ttlSec); };
+  await register("Aoi_01");
+  const admin = await makeAdmin();
+  assert.ok(ttls.length > 0);
+  for (const t of ttls) assert.equal(t.ttlSec, 720 * 24 * 60 * 60);
+  const r = await call("PUT", "/admin/settings", { values: { "logs.keepDays": 30 } }, admin);
+  assert.equal(r.status, 200);
+  advance(61 * 1000); // settings are cached for up to a minute
+  ttls.length = 0;
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "2580" });
+  const login = ttls.find((t) => t.type === "login");
+  assert.ok(login);
+  assert.equal(login.ttlSec, 30 * 24 * 60 * 60);
+  for (const bad of [6, 1826]) {
+    const res = await call("PUT", "/admin/settings", { values: { "logs.keepDays": bad } }, admin);
+    assert.equal(res.status, 400);
+  }
 });
