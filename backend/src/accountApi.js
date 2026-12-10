@@ -38,7 +38,8 @@ const DAY_SEC = 24 * 60 * 60;
 // started on LOGS_SINCE, so no day before it needs its expiry changed.
 const LEGACY_LOG_DAYS = 90;
 const LOGS_SINCE = "2026-10-25";
-// restampLogs does at most this much per request (the Lambda has 5 s).
+// restampLogs stops after about this much per request (the Lambda has 5 s);
+// it checks between batches of 25 entries and keeps a cursor inside the day.
 const RESTAMP_BUDGET_MS = 2000;
 const MAX_LOG_DAYS = 30;
 const MAX_LOGGED_KEYS = 30;
@@ -249,7 +250,7 @@ function issueToken(user, secret, now) {
 }
 
 function createAccountApi(store, config) {
-  const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now() } = config;
+  const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now(), restampBudgetMs = RESTAMP_BUDGET_MS } = config;
   if (!authSecret || authSecret.length < 32) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
@@ -274,9 +275,11 @@ function createAccountApi(store, config) {
   // Never pass PINs in `detail`.
   async function record(type, who, detail, device) {
     try {
+      // Read fresh, not through the one-minute cache: an entry written just
+      // after the admin changes the setting must get the new value.
       let keepDays = settings.defaults()["logs.keepDays"];
       try {
-        keepDays = (await gameSettings.get())["logs.keepDays"];
+        keepDays = settings.resolve(await store.getSettings())["logs.keepDays"];
       } catch (e) {
         console.error(e);   // settings unreadable: keep the log for the default time
       }
@@ -500,17 +503,18 @@ function createAccountApi(store, config) {
       let state = await store.getLogTtlState();
       if (!state) state = { days: LEGACY_LOG_DAYS, next: null };
       if (state.days !== keepDays) state = { days: keepDays, next: LOGS_SINCE };
+      if (!state.next) return;
       const today = new Date(now()).toISOString().slice(0, 10);
-      // Done: only today again (another Lambda may have written a few entries
-      // with the old value from its settings cache, up to a minute after a change).
-      if (!state.next) return void (await store.restampLogs(today, keepDays * DAY_SEC));
-      const started = Date.now();
+      const deadline = Date.now() + restampBudgetMs;
       let day = state.next;
-      while (day && Date.now() - started < RESTAMP_BUDGET_MS) {
-        await store.restampLogs(day, keepDays * DAY_SEC);
+      let cursor = state.cursor || null;
+      while (day) {
+        ({ cursor } = await store.restampLogs(day, keepDays * DAY_SEC, { start: cursor, deadline }));
+        if (cursor) break;   // out of time in the middle of this day
         day = day < today ? new Date(Date.parse(day) + DAY_SEC * 1000).toISOString().slice(0, 10) : null;
+        if (Date.now() >= deadline) break;
       }
-      await store.putLogTtlState({ days: keepDays, next: day, updatedAt: new Date(now()).toISOString() });
+      await store.putLogTtlState({ days: keepDays, next: day, cursor, updatedAt: new Date(now()).toISOString() });
     } catch (e) {
       console.error(e);
     }

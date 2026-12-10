@@ -76,14 +76,13 @@ function createMemoryStore() {
     async listLogs(day) {
       return logs.filter((l) => l.at.startsWith(day)).reverse().map(({ ttl, ...l }) => l);
     },
-    async restampLogs(day, ttlSec) {
-      let changed = 0;
-      for (const l of logs) {
-        if (!l.at.startsWith(day)) continue;
-        const t = Math.floor(Date.parse(l.at) / 1000) + ttlSec;
-        if (l.ttl !== t) { l.ttl = t; changed++; }
+    async restampLogs(day, ttlSec, { start = null, deadline = Infinity } = {}) {
+      const items = logs.filter((l) => l.at.startsWith(day));
+      for (let k = start ? start.index : 0; k < items.length; k += 25) {
+        for (const l of items.slice(k, k + 25)) l.ttl = Math.floor(Date.parse(l.at) / 1000) + ttlSec;
+        if (k + 25 < items.length && Date.now() >= deadline) return { cursor: { index: k + 25 } };
       }
-      return changed;
+      return { cursor: null };
     },
     async getLogTtlState() {
       return logTtl ? { ...logTtl } : null;

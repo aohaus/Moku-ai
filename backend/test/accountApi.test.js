@@ -7,7 +7,7 @@ const token = require("../src/token");
 
 const SECRET = "test-secret-test-secret-test-secret-00";
 
-function setup({ maxUsers = 100 } = {}) {
+function setup({ maxUsers = 100, restampBudgetMs } = {}) {
   let clock = Date.parse("2026-10-24T00:00:00Z");
   const store = createMemoryStore();
   const api = createAccountApi(store, {
@@ -15,6 +15,7 @@ function setup({ maxUsers = 100 } = {}) {
     inviteCode: "owl-invite",
     maxUsers,
     now: () => clock,
+    restampBudgetMs,
   });
   const call = async (method, path, body, tok) => {
     const [rawPath, qs] = path.split("?");
@@ -497,4 +498,42 @@ test("opening the access log brings entries already written to logs.keepDays", a
   // Changing the setting applies to the whole log at once.
   assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 365 } }, admin)).status, 200);
   assert.deepEqual(days(store.logTtls()), [365, 365, 365, 365]);
+});
+
+test("a busy log day is brought up to date across several openings of the log", async () => {
+  const { call, makeAdmin, store, advance } = setup({ restampBudgetMs: 0 });
+  const DAY = 24 * 60 * 60;
+  advance(2 * DAY * 1000);
+  for (let i = 0; i < 30; i++) {
+    await store.addLog({ at: new Date(Date.parse("2026-10-26T00:00:00Z") + i * 1000).toISOString(), type: "play" }, 90 * DAY);
+  }
+  const admin = await makeAdmin();
+  const days = () => store.logTtls().filter((l) => l.type === "play").map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
+
+  await call("GET", "/admin/logs", null, admin);   // 10-25 (no entries), then out of time
+  assert.deepEqual(days(), Array(30).fill(90));
+  assert.deepEqual([(await store.getLogTtlState()).next, (await store.getLogTtlState()).cursor], ["2026-10-26", null]);
+  await call("GET", "/admin/logs", null, admin);   // out of time after the first 25 entries of 10-26
+  assert.deepEqual(days(), [...Array(25).fill(720), ...Array(5).fill(90)]);
+  const mid = await store.getLogTtlState();
+  assert.equal(mid.next, "2026-10-26");
+  assert.ok(mid.cursor);
+
+  await call("GET", "/admin/logs", null, admin);   // the rest of that day
+  assert.deepEqual(days(), Array(30).fill(720));
+  for (let i = 0; i < 5 && (await store.getLogTtlState()).next; i++) await call("GET", "/admin/logs", null, admin);
+  assert.equal((await store.getLogTtlState()).next, null);
+});
+
+test("an entry written right after logs.keepDays changes gets the new value", async () => {
+  const { call, register, makeAdmin, store } = setup();
+  const DAY = 24 * 60 * 60;
+  await register("Aoi_01");
+  const admin = await makeAdmin();
+  await call("GET", "/admin/logs", null, admin);   // warms the settings cache
+  assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 7 } }, admin)).status, 200);
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "0000" });   // no waiting for the cache
+  const last = store.logTtls().at(-1);
+  assert.equal(last.type, "login_failed");
+  assert.equal(last.ttl - Math.floor(Date.parse(last.at) / 1000), 7 * DAY);
 });

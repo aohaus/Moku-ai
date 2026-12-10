@@ -304,11 +304,12 @@ async function listLogs(day) {
   return (res.Items || []).filter((i) => !(i.ttl <= nowSec)).map(({ pk, sk, ttl, ...entry }) => entry);
 }
 
-// Sets every entry of that day to expire `ttlSec` after it was written.
-// Returns how many entries it changed.
-async function restampLogs(day, ttlSec) {
-  let changed = 0;
-  let start;
+// Sets the entries of that day to expire `ttlSec` after they were written,
+// 25 at a time, starting after `start` (a key from an earlier call). Stops
+// between batches once `deadline` (ms) has passed and returns { cursor } to
+// continue from; { cursor: null } when the day is done.
+async function restampLogs(day, ttlSec, { start = null, deadline = Infinity } = {}) {
+  let from = start || undefined;
   do {
     const res = await doc.send(
       new QueryCommand({
@@ -317,33 +318,37 @@ async function restampLogs(day, ttlSec) {
         ExpressionAttributeValues: { ":pk": `LOG#${day}` },
         ProjectionExpression: "pk, sk, #at, #ttl",
         ExpressionAttributeNames: { "#at": "at", "#ttl": "ttl" },
-        ExclusiveStartKey: start,
+        ExclusiveStartKey: from,
       })
     );
-    const todo = (res.Items || [])
-      .map((i) => ({ key: { pk: i.pk, sk: i.sk }, ttl: Math.floor(Date.parse(i.at) / 1000) + ttlSec, old: i.ttl }))
-      .filter((i) => Number.isFinite(i.ttl) && i.ttl !== i.old);
-    for (let k = 0; k < todo.length; k += 25) {
+    const items = res.Items || [];
+    for (let k = 0; k < items.length; k += 25) {
+      const batch = items.slice(k, k + 25);
       await Promise.all(
-        todo.slice(k, k + 25).map((i) =>
-          doc.send(
+        batch.map((i) => {
+          const ttl = Math.floor(Date.parse(i.at) / 1000) + ttlSec;
+          if (!Number.isFinite(ttl) || ttl === i.ttl) return null;
+          return doc.send(
             new UpdateCommand({
               TableName: TABLE,
-              Key: i.key,
+              Key: { pk: i.pk, sk: i.sk },
               UpdateExpression: "SET #ttl = :t",
               ConditionExpression: "attribute_exists(pk)",
               ExpressionAttributeNames: { "#ttl": "ttl" },
-              ExpressionAttributeValues: { ":t": i.ttl },
+              ExpressionAttributeValues: { ":t": ttl },
             })
-          ).then(() => changed++, (e) => {
+          ).catch((e) => {
             if (e.name !== "ConditionalCheckFailedException") throw e;   // already gone
-          })
-        )
+          });
+        })
       );
+      const last = batch[batch.length - 1];
+      const more = k + 25 < items.length || res.LastEvaluatedKey;
+      if (more && Date.now() >= deadline) return { cursor: { pk: last.pk, sk: last.sk } };
     }
-    start = res.LastEvaluatedKey;
-  } while (start);
-  return changed;
+    from = res.LastEvaluatedKey;
+  } while (from);
+  return { cursor: null };
 }
 
 // Progress of restampLogs across days: { days, next } (accountApi.js).
