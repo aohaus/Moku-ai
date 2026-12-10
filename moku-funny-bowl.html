@@ -23,6 +23,7 @@
    - 「画面に向かって投げる」が一度も出なかった → ドジとは別の確率(splat)にし、CPU がいるゲームでは必ず1回は出る。
    - ストライク(続けると DOUBLE / TURKEY)と勝ちのお祝いを派手に(紙吹雪・花火・画面のフラッシュとゆれ・ファンファーレ)。
    - 背景を森の中のボウリング場に(木・葉っぱ・キノコ・シダ・ちょうちん・ホタル・奥の森)。
+  v0.5.0(2026-12-10、保護者): 👥 Party を一旦なくした(タイトルのボタンと画面)。
   v0.4.1(2026-12-10、保護者): 1投目がガターで2投目に10本倒した時もストライクになっていた → スペアに(freshRack())。
   v0.4.0(2026-12-09、保護者「一匹ずつ戦っていきたい。最初は Game 1 から Game 5 まで5匹」):
    - 🏆 Moku Tour: Game 1〜5 で1羽ずつ1対1。勝つと次の Game が開く(TOUR)。だんだん強くなり、Game 5 は王冠の King Plum。
@@ -34,7 +35,7 @@
    - but may fail strike 1/10 … その Moku Roll の 1/10 は失敗する(v0.2.0〜 目が回ってガター / お昼寝 / 1本だけツン)。
    - Top scorer in five frames wins … 5 フレームの合計でいちばん多い人の勝ち。
   ルールはふつうのボウリング(保護者:「normal ones」)。5 フレーム目は最後のフレームなので、ストライクかスペアなら3投目がある(最大 150 点)。
-  モード: 🎳 vs Moku Friends(YOU と CPU の Moku 1〜3 羽)/ 👥 Party(1台を回して 2〜4 人)。
+  モード: 🏆 Moku Tour / 🎳 vs Moku Friends(YOU と CPU の Moku 1〜3 羽)。👥 Party は v0.5.0 で一旦なくした。
   操作: 下の方で上へスワイプして投げる。スワイプの向き = ねらい、速さ = 強さ、最後に曲げるとカーブ。玉を左右にドラッグ / ◀ ▶ で立つ位置。
   キーボード: ←→ 立つ位置、Q / E ねらい、Z / X カーブ、Space で投げる。
   物理はレーンを真上から見た 2D(cm 単位、ファウルラインが y = 0、1番ピンが y = 1829)で計算して、透視図で描く(three.js は使わない)。
@@ -225,7 +226,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.4.1 · Updated Dec 10, 2026</div>
+<div id="buildInfo">v0.5.0 · Updated Dec 10, 2026</div>
 
 <div id="titleScreen">
   <div class="floor"></div>
@@ -241,7 +242,6 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
       <div id="titleMenu">
         <button class="titleMenuItem primary" id="btnTour"><span class="ic">🏆</span><span>Moku Tour<small id="tourSub">Beat 5 rivals, one by one</small></span></button>
         <button class="titleMenuItem" id="btnVs"><span class="ic">🎳</span><span>vs Moku Friends<small>5 frames · top score wins</small></span></button>
-        <button class="titleMenuItem" id="btnParty"><span class="ic">👥</span><span>Party<small>2–4 players on one device</small></span></button>
         <button class="titleMenuItem" id="btnHow"><span class="ic">📖</span><span>How to Play<small>Swipe up to roll!</small></span></button>
       </div>
       <div id="titleStats"></div>
@@ -276,14 +276,6 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
   <div class="tourList" id="tourList"></div>
   <div class="tourTrophy" id="tourTrophy"></div>
   <div class="btnRow"><button class="btn" data-close>Back</button></div>
-</div></div>
-
-<div class="sheetWrap" id="partySheet"><div class="sheet">
-  <h2>👥 Party</h2>
-  <p>Pass the device. How many players?</p>
-  <div class="chips" id="partyCount"></div>
-  <div id="partyNames"></div>
-  <div class="btnRow"><button class="btn" data-close>Back</button><button class="btn go" id="partyGo">Let's Bowl!</button></div>
 </div></div>
 
 <div class="sheetWrap" id="howSheet"><div class="sheet">
@@ -1866,31 +1858,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     startGame('vs', players);
   });
 
-  var partyN = settings.partyN || 2;
-  var partyNames = settings.partyNames || [];
-  function renderParty() {
-    $('partyCount').innerHTML = [2, 3, 4].map(function (n) { return '<button class="chip' + (n === partyN ? ' on' : '') + '" data-n="' + n + '" style="width:64px">' + n + '<small>players</small></button>'; }).join('');
-    Array.prototype.forEach.call($('partyCount').querySelectorAll('.chip'), function (b) {
-      b.addEventListener('click', function () { collectNames(); partyN = +b.getAttribute('data-n'); SND.tap(); renderParty(); });
-    });
-    var h = '';
-    for (var i = 0; i < partyN; i++) {
-      h += '<div class="nameRow">' + iconHTML(PARTY_TINTS[i], 19) + '<input maxlength="10" data-i="' + i + '" value="' + esc(partyNames[i] || ('Player ' + (i + 1))) + '"></div>';
-    }
-    $('partyNames').innerHTML = h;
-    refreshChipIcons();
-  }
-  function collectNames() {
-    Array.prototype.forEach.call($('partyNames').querySelectorAll('input'), function (inp) { partyNames[+inp.getAttribute('data-i')] = inp.value.trim().slice(0, 10); });
-  }
-  $('btnParty').addEventListener('click', function () { audio(); SND.tap(); renderParty(); openSheet('partySheet'); });
-  $('partyGo').addEventListener('click', function () {
-    collectNames(); settings.partyN = partyN; settings.partyNames = partyNames.slice(0, 4); saveSettings(); closeSheets();
-    var players = [];
-    for (var i = 0; i < partyN; i++) players.push({ name: partyNames[i] || ('Player ' + (i + 1)), tint: PARTY_TINTS[i] });
-    lastSetup = { mode: 'party', players: players };
-    startGame('party', players);
-  });
+  // 👥 Party(1台を回して 2〜4 人)は v0.5.0 で保護者の依頼により一旦なくした。戻す時は v0.4.1 の git の履歴から(画面・renderParty()・partyGo)。
   // ---------- 🏆 Moku Tour ----------
   function renderTour() {
     var ts = tourState(), h = '';
