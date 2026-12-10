@@ -94,6 +94,9 @@ function createMemoryStore() {
     logTtls() {
       return logs.map((l) => ({ at: l.at, type: l.type, ttl: l.ttl }));
     },
+    async listAllLogs(day) {
+      return logs.filter((l) => l.at.startsWith(day)).map((l) => ({ ...l }));
+    },
     async recordError(sig, report, loginId) {
       const e = errors.get(sig) || { count: 0, status: "new", firstAt: report.at, users: [] };
       const { at, device, userAgent, version, ...rest } = report;

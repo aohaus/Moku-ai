@@ -453,6 +453,52 @@ test("admin settings: defaults, changes with limits, back to default, logged", a
   ]);
 });
 
+test("GET /wrap: my season (plays per game, days, time of day) and the family's", async () => {
+  const { call, register, makeAdmin, advance } = setup();
+  const aoi = (await register("aoi")).body.token;
+  const ren = (await register("ren")).body.token;
+  const admin = await makeAdmin();
+  let revs = { aoi: 0, ren: 0, admin: 0 };
+  const save = async (who, tok, data, card) => {
+    const r = await call("PUT", "/save", { data, baseRev: revs[who], ...(card ? { card } : {}) }, tok);
+    assert.equal(r.status, 200);
+    revs[who] = r.body.rev;
+  };
+  // 2026-10-24 00:00Z = 08:00 Malaysia (morning)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "1", "moku:stats:total": "1" });
+  advance(6 * 3600 * 1000); // 14:00 → afternoon
+  await save("aoi", aoi, { "moku:moku-chess:progress": "2", "moyomoyo-best": "9" });
+  await save("ren", ren, { "moku:played:mfb": "x" });
+  advance(24 * 3600 * 1000);
+  await save("aoi", aoi, { "moku:moku-chess:progress": "2", "moyomoyo-best": "9", "moku:moint:wallet": "5" }); // wallet only is not a game
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4", "moyomoyo-best": "9", "moku:moint:wallet": "6" });
+  await save("admin", admin, { "moku:moku-bridge:progress": "1" }); // the parent is not in the family numbers
+
+  const w = await call("GET", "/wrap", null, aoi);
+  assert.equal(w.status, 200);
+  assert.equal(w.body.plays, 3);
+  assert.equal(w.body.tried, 2);
+  assert.deepEqual(w.body.games, [{ id: "moku-chess", n: 3 }, { id: "moyomoyo", n: 1 }]);
+  assert.equal(w.body.days, 2);
+  assert.equal(w.body.favTime, "afternoon");
+  assert.ok(Math.abs(w.body.times.morning - 1 / 3) < 1e-9);
+  assert.equal(w.body.family.birds, 2);
+  assert.equal(w.body.family.plays, 4);
+  assert.equal(w.body.family.top[0].id, "moku-chess");
+  assert.ok(!w.body.family.top.some((g) => g.id === "moku-bridge"));
+  assert.equal(w.body.medals.gold, 0);
+  assert.equal((await call("GET", "/wrap")).status, 401);
+
+  // Achievements medals from the public cards (ties share a rank, admins left out)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4" }, { outfit: { head: "wizard-hat" }, records: { "moku-chess": 9, "moku-drop": 300 } });
+  await save("ren", ren, { "moku:played:mfb": "y" }, { records: { "moku-chess": 9, "moku-drop": 500 } });
+  await save("admin", admin, { "moku:moku-bridge:progress": "2" }, { records: { "moku-drop": 999 } });
+  const m = (await call("GET", "/wrap", null, aoi)).body;
+  assert.deepEqual([m.medals.gold, m.medals.silver, m.medals.bronze], [1, 1, 0]);
+  assert.deepEqual(m.medals.games, [{ id: "moku-chess", rank: 1, value: 9 }, { id: "moku-drop", rank: 2, value: 300 }]);
+  assert.equal(m.outfit.head, "wizard-hat");
+});
+
 test("access log entries expire after the logs.keepDays setting", async () => {
   const { call, register, makeAdmin, store, advance } = setup();
   const ttls = [];

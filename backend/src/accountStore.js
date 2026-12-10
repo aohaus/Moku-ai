@@ -365,6 +365,25 @@ async function putLogTtlState(state) {
   await doc.send(new PutCommand({ TableName: TABLE, Item: { ...LOG_TTL_KEY, ...state } }));
 }
 
+// Every entry of one day, oldest pages too (GET /wrap). At most `cap` entries.
+async function listAllLogs(day, cap = 5000) {
+  const out = [];
+  let start;
+  do {
+    const res = await doc.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: "pk = :pk",
+        ExpressionAttributeValues: { ":pk": `LOG#${day}` },
+        ExclusiveStartKey: start,
+      })
+    );
+    for (const { pk, sk, ttl, ...entry } of res.Items || []) out.push(entry);
+    start = res.LastEvaluatedKey;
+  } while (start && out.length < cap);
+  return out;
+}
+
 // ---------- error reports ----------
 // pk "ERR", sk = signature (same page + message + file + line → one item).
 
@@ -714,7 +733,7 @@ async function listRoomStates(roomId) {
 
 module.exports = {
   getUser, createUser, updateUser, getSave, putSave, listUsers, listSaves, deleteUser, renameUser,
-  addLog, listLogs, restampLogs, getLogTtlState, putLogTtlState, recordError, listErrors, updateError, deleteError,
+  addLog, listLogs, listAllLogs, restampLogs, getLogTtlState, putLogTtlState, recordError, listErrors, updateError, deleteError,
   getSettings, putSettings,
   createMatch, getMatch, saveMatch, listPlayerMatches,
   createChallenge, getChallenge, saveChallenge, listPlayerChallenges,
