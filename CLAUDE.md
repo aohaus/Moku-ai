@@ -121,6 +121,7 @@ cd backend && npm test   # アカウントAPIのテスト(AWS不要)
 
 - **音**: iOS Safari などは最初のタップまで `AudioContext` が `suspended` のまま。`ctx.resume()` をタッチ/クリックに紐付ける。効果音・BGMは音源ファイルを使わず Web Audio API で合成している。
 - **画面**: iPhone のノッチ/ホームバー(`env(safe-area-inset-*)`)、iPad の 4:3、縦長スマホで HUD や操作ボタンが重ならない・見切れないか確認する(特に `moku-kart.html` / `moku-bento.html` の固定操作パネル)。
+- **古い iPhone**: 家族の1台は iPhone 7(iOS 15 まで)。iOS 16 以降にしかない機能(Canvas の `roundRect()` など)はそのままだと止まる。`roundRect()` は全ページが最初に読む `shared/moku-errors.js` が、ない時だけ同じ描き方で足す(2026-12-10〜)。ほかの新しい機能を使う時も、iOS 15 の Safari にあるか確かめ、なければ同じ所に足す。
 - **localStorage**: プライベートブラウズ等で例外が出てもゲームが止まらないよう try-catch で包む。
 - **Three.js**(`moku-future-run.html` / `flying-moku.html` / `moku-rane.html` / `moku-dropper.html` / `angry-moku-battle-royal.html`): リトライやシーン再初期化で geometry / material / texture を `dispose()` しているか気をつける。
 
