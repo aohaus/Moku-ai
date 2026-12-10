@@ -109,3 +109,18 @@ test("pages: no game has a sound on/off switch (except Moku Watch 6 Lazy)", () =
   }
   assert.deepEqual(wrong, []);
 });
+
+// Moku Wrap (event-moku-wrap.html, backend/src/wrap.js) keeps its own lists of
+// the games. A new game in the hub CATALOG must be in both, or its plays are lost.
+test("pages: every hub game is known to Moku Wrap (page NAMES and wrap.js)", () => {
+  const hub = fs.readFileSync(path.join(ROOT, "hub.html"), "utf8");
+  const page = fs.readFileSync(path.join(ROOT, "event-moku-wrap.html"), "utf8");
+  const { gameOfKey } = require("../src/wrap");
+  const missing = [];
+  for (const m of hub.matchAll(/^\s{4}(\w+):\s*\{ name: [^\n]*?gameId: '([a-z0-9-]+)'/gm)) {
+    if (!page.includes(`'${m[2]}': [`)) missing.push(`event-moku-wrap.html NAMES: ${m[2]}`);
+    if (gameOfKey(`moku:${m[2]}:progress`) !== m[2]) missing.push(`wrap.js: ${m[2]}`);
+    if (gameOfKey(`moku:played:${m[1]}`) !== m[2]) missing.push(`wrap.js CARD_GAMES: ${m[1]}`);
+  }
+  assert.deepEqual(missing, []);
+});
