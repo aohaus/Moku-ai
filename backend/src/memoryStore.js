@@ -20,6 +20,7 @@ function createMemoryStore() {
   const playerRooms = new Map(); // uid -> Map(roomId -> row)
   const roomStates = new Map();  // roomId -> Map(uid -> Moyomoyo player row)
   let settings = null;           // admin settings (settings.js)
+  let logTtl = null;             // restampLogs progress (accountApi.js)
 
   function putRoomRows(rows) {
     for (const { uid, ...row } of rows) {
@@ -69,11 +70,29 @@ function createMemoryStore() {
       if ((current ? current.rev : 0) !== baseRev) throw codedError("conflict");
       saves.set(loginId, { ...record });
     },
-    async addLog(entry) {
-      logs.push({ ...entry });
+    async addLog(entry, ttlSec) {
+      logs.push({ ...entry, ttl: Math.floor(Date.parse(entry.at) / 1000) + (ttlSec || 0) });
     },
     async listLogs(day) {
-      return logs.filter((l) => l.at.startsWith(day)).reverse().map((l) => ({ ...l }));
+      return logs.filter((l) => l.at.startsWith(day)).reverse().map(({ ttl, ...l }) => l);
+    },
+    async restampLogs(day, ttlSec, { start = null, deadline = Infinity } = {}) {
+      const items = logs.filter((l) => l.at.startsWith(day));
+      for (let k = start ? start.index : 0; k < items.length; k += 25) {
+        for (const l of items.slice(k, k + 25)) l.ttl = Math.floor(Date.parse(l.at) / 1000) + ttlSec;
+        if (k + 25 < items.length && Date.now() >= deadline) return { cursor: { index: k + 25 } };
+      }
+      return { cursor: null };
+    },
+    async getLogTtlState() {
+      return logTtl ? { ...logTtl } : null;
+    },
+    async putLogTtlState(state) {
+      logTtl = { ...state };
+    },
+    // Tests only: the expiry (epoch seconds) of each entry.
+    logTtls() {
+      return logs.map((l) => ({ at: l.at, type: l.type, ttl: l.ttl }));
     },
     async listAllLogs(day) {
       return logs.filter((l) => l.at.startsWith(day)).map((l) => ({ ...l }));

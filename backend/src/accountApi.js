@@ -35,6 +35,13 @@ const KIN_MAX = 3;                     // GET /players/kin: how many "Birds Like
 // by default; each entry gets its expiry when it is written), at most 30 days
 // per request.
 const DAY_SEC = 24 * 60 * 60;
+// Entries written before logs.keepDays existed were kept 90 days. The log
+// started on LOGS_SINCE, so no day before it needs its expiry changed.
+const LEGACY_LOG_DAYS = 90;
+const LOGS_SINCE = "2026-10-25";
+// restampLogs stops after about this much per request (the Lambda has 5 s);
+// it checks between batches of 25 entries and keeps a cursor inside the day.
+const RESTAMP_BUDGET_MS = 2000;
 const MAX_LOG_DAYS = 30;
 const MAX_LOGGED_KEYS = 30;
 // GET /wrap (Moku Wrap): the whole log is read once and kept this long per Lambda.
@@ -246,7 +253,7 @@ function issueToken(user, secret, now) {
 }
 
 function createAccountApi(store, config) {
-  const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now() } = config;
+  const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now(), restampBudgetMs = RESTAMP_BUDGET_MS } = config;
   if (!authSecret || authSecret.length < 32) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
@@ -271,9 +278,11 @@ function createAccountApi(store, config) {
   // Never pass PINs in `detail`.
   async function record(type, who, detail, device) {
     try {
+      // Read fresh, not through the one-minute cache: an entry written just
+      // after the admin changes the setting must get the new value.
       let keepDays = settings.defaults()["logs.keepDays"];
       try {
-        keepDays = (await gameSettings.get())["logs.keepDays"];
+        keepDays = settings.resolve(await store.getSettings())["logs.keepDays"];
       } catch (e) {
         console.error(e);   // settings unreadable: keep the log for the default time
       }
@@ -485,8 +494,38 @@ function createAccountApi(store, config) {
     return json(200, { deleted: loginId });
   }
 
+  // Brings the expiry of entries already written in line with logs.keepDays
+  // (written time + that many days), so the setting covers the whole log, not
+  // only what is written after a change. Oldest day first (closest to being
+  // deleted), as many days as fit in RESTAMP_BUDGET_MS; the rest continues on
+  // the next call. Runs when the admin opens the log or changes settings.
+  // Best effort: never fails the request.
+  async function restampLogs() {
+    try {
+      const keepDays = settings.resolve(await store.getSettings())["logs.keepDays"];
+      let state = await store.getLogTtlState();
+      if (!state) state = { days: LEGACY_LOG_DAYS, next: null };
+      if (state.days !== keepDays) state = { days: keepDays, next: LOGS_SINCE };
+      if (!state.next) return;
+      const today = new Date(now()).toISOString().slice(0, 10);
+      const deadline = Date.now() + restampBudgetMs;
+      let day = state.next;
+      let cursor = state.cursor || null;
+      while (day) {
+        ({ cursor } = await store.restampLogs(day, keepDays * DAY_SEC, { start: cursor, deadline }));
+        if (cursor) break;   // out of time in the middle of this day
+        day = day < today ? new Date(Date.parse(day) + DAY_SEC * 1000).toISOString().slice(0, 10) : null;
+        if (Date.now() >= deadline) break;
+      }
+      await store.putLogTtlState({ days: keepDays, next: day, cursor, updatedAt: new Date(now()).toISOString() });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   // GET /admin/logs?days=7&loginId=aoi — newest first.
   async function adminListLogs(query) {
+    await restampLogs();
     const days = Math.min(Math.max(parseInt(query.days, 10) || 7, 1), MAX_LOG_DAYS);
     const only = query.loginId ? normalizeLoginId(query.loginId) : null;
     const today = now();
@@ -544,6 +583,7 @@ function createAccountApi(store, config) {
     const saved = { values: res.overrides, updatedAt: new Date(now()).toISOString(), updatedBy: admin.loginId };
     await store.putSettings(saved);
     await record("admin_settings", admin, { by: admin.loginId, changes: res.changes }, device);
+    if (res.changes.some((c) => c.key === "logs.keepDays")) await restampLogs();
     return json(200, settings.view(saved));
   }
 
