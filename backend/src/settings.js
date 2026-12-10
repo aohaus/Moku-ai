@@ -56,6 +56,18 @@ const SCHEMA = [
     min: 1,
     max: 168,
   },
+  // Records the server keeps
+  {
+    key: "logs.keepDays",
+    group: "記録の保管",
+    label: "アクセスログを残す日数",
+    help: "管理画面の「📜 アクセスログ」の記録(ログイン・プレイ・設定変更)を、書いてからこの日数のあとに自動で消します。前に書いた記録にも効きます(変えた時と、アクセスログを開いた時に、古い記録から順にそろえます)。",
+    type: "int",
+    unit: "日",
+    default: 720,
+    min: 7,
+    max: 1825,
+  },
   // Moku Alley: the two CPU friends (alley.js)
   {
     key: "alley.enabled",

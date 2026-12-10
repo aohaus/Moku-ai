@@ -7,7 +7,7 @@ const token = require("../src/token");
 
 const SECRET = "test-secret-test-secret-test-secret-00";
 
-function setup({ maxUsers = 100 } = {}) {
+function setup({ maxUsers = 100, restampBudgetMs } = {}) {
   let clock = Date.parse("2026-10-24T00:00:00Z");
   const store = createMemoryStore();
   const api = createAccountApi(store, {
@@ -15,6 +15,7 @@ function setup({ maxUsers = 100 } = {}) {
     inviteCode: "owl-invite",
     maxUsers,
     now: () => clock,
+    restampBudgetMs,
   });
   const call = async (method, path, body, tok) => {
     const [rawPath, qs] = path.split("?");
@@ -40,7 +41,7 @@ function setup({ maxUsers = 100 } = {}) {
     );
     return (await call("POST", "/auth/login", { loginId, pin })).body.token;
   };
-  return { call, register, makeAdmin, advance: (ms) => (clock += ms) };
+  return { call, register, makeAdmin, store, advance: (ms) => (clock += ms) };
 }
 
 test("register → login → me", async () => {
@@ -450,4 +451,135 @@ test("admin settings: defaults, changes with limits, back to default, logged", a
     { key: "rooms.inviteExpiryMinutes", from: 30, to: 60 },
     { key: "rooms.inviteExpiryMinutes", from: 60, to: 30 },
   ]);
+});
+
+test("GET /wrap: my season (plays per game, days, time of day) and the family's", async () => {
+  const { call, register, makeAdmin, advance } = setup();
+  const aoi = (await register("aoi")).body.token;
+  const ren = (await register("ren")).body.token;
+  const admin = await makeAdmin();
+  let revs = { aoi: 0, ren: 0, admin: 0 };
+  const save = async (who, tok, data, card) => {
+    const r = await call("PUT", "/save", { data, baseRev: revs[who], ...(card ? { card } : {}) }, tok);
+    assert.equal(r.status, 200);
+    revs[who] = r.body.rev;
+  };
+  // 2026-10-24 00:00Z = 08:00 Malaysia (morning)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "1", "moku:stats:total": "1" });
+  advance(6 * 3600 * 1000); // 14:00 → afternoon
+  await save("aoi", aoi, { "moku:moku-chess:progress": "2", "moyomoyo-best": "9" });
+  await save("ren", ren, { "moku:played:mfb": "x" });
+  advance(24 * 3600 * 1000);
+  await save("aoi", aoi, { "moku:moku-chess:progress": "2", "moyomoyo-best": "9", "moku:moint:wallet": "5" }); // wallet only is not a game
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4", "moyomoyo-best": "9", "moku:moint:wallet": "6" });
+  await save("admin", admin, { "moku:moku-bridge:progress": "1" }); // the parent is not in the family numbers
+
+  const w = await call("GET", "/wrap", null, aoi);
+  assert.equal(w.status, 200);
+  assert.equal(w.body.plays, 3);
+  assert.equal(w.body.tried, 2);
+  assert.deepEqual(w.body.games, [{ id: "moku-chess", n: 3 }, { id: "moyomoyo", n: 1 }]);
+  assert.equal(w.body.days, 2);
+  assert.equal(w.body.favTime, "afternoon");
+  assert.ok(Math.abs(w.body.times.morning - 1 / 3) < 1e-9);
+  assert.equal(w.body.family.birds, 2);
+  assert.equal(w.body.family.plays, 4);
+  assert.equal(w.body.family.top[0].id, "moku-chess");
+  assert.ok(!w.body.family.top.some((g) => g.id === "moku-bridge"));
+  assert.equal(w.body.medals.gold, 0);
+  assert.equal((await call("GET", "/wrap")).status, 401);
+
+  // Achievements medals from the public cards (ties share a rank, admins left out)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4" }, { outfit: { head: "wizard-hat" }, records: { "moku-chess": 9, "moku-drop": 300 } });
+  await save("ren", ren, { "moku:played:mfb": "y" }, { records: { "moku-chess": 9, "moku-drop": 500 } });
+  await save("admin", admin, { "moku:moku-bridge:progress": "2" }, { records: { "moku-drop": 999 } });
+  const m = (await call("GET", "/wrap", null, aoi)).body;
+  assert.deepEqual([m.medals.gold, m.medals.silver, m.medals.bronze], [1, 1, 0]);
+  assert.deepEqual(m.medals.games, [{ id: "moku-chess", rank: 1, value: 9 }, { id: "moku-drop", rank: 2, value: 300 }]);
+  assert.equal(m.outfit.head, "wizard-hat");
+});
+
+test("access log entries expire after the logs.keepDays setting", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const ttls = [];
+  const addLog = store.addLog.bind(store);
+  store.addLog = (entry, ttlSec) => { ttls.push({ type: entry.type, ttlSec }); return addLog(entry, ttlSec); };
+  await register("Aoi_01");
+  const admin = await makeAdmin();
+  assert.ok(ttls.length > 0);
+  for (const t of ttls) assert.equal(t.ttlSec, 720 * 24 * 60 * 60);
+  const r = await call("PUT", "/admin/settings", { values: { "logs.keepDays": 30 } }, admin);
+  assert.equal(r.status, 200);
+  advance(61 * 1000); // settings are cached for up to a minute
+  ttls.length = 0;
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "2580" });
+  const login = ttls.find((t) => t.type === "login");
+  assert.ok(login);
+  assert.equal(login.ttlSec, 30 * 24 * 60 * 60);
+  for (const bad of [6, 1826]) {
+    const res = await call("PUT", "/admin/settings", { values: { "logs.keepDays": bad } }, admin);
+    assert.equal(res.status, 400);
+  }
+});
+
+test("opening the access log brings entries already written to logs.keepDays", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const DAY = 24 * 60 * 60;
+  // Entries from before the setting existed: kept 90 days.
+  const addLog = store.addLog.bind(store);
+  store.addLog = (entry) => addLog(entry, 90 * DAY);
+  advance(2 * DAY * 1000);   // the clock starts the day before the log began (LOGS_SINCE)
+  await register("Aoi_01");
+  advance(3 * DAY * 1000);
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "2580" });
+  store.addLog = addLog;
+  const admin = await makeAdmin();
+  const days = (rows) => rows.map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
+  assert.deepEqual(days(store.logTtls()), [90, 90, 720]);
+
+  assert.equal((await call("GET", "/admin/logs", null, admin)).status, 200);
+  assert.deepEqual(days(store.logTtls()), [720, 720, 720]);
+  assert.deepEqual([(await store.getLogTtlState()).days, (await store.getLogTtlState()).next], [720, null]);
+
+  // Changing the setting applies to the whole log at once.
+  assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 365 } }, admin)).status, 200);
+  assert.deepEqual(days(store.logTtls()), [365, 365, 365, 365]);
+});
+
+test("a busy log day is brought up to date across several openings of the log", async () => {
+  const { call, makeAdmin, store, advance } = setup({ restampBudgetMs: 0 });
+  const DAY = 24 * 60 * 60;
+  advance(2 * DAY * 1000);
+  for (let i = 0; i < 30; i++) {
+    await store.addLog({ at: new Date(Date.parse("2026-10-26T00:00:00Z") + i * 1000).toISOString(), type: "play" }, 90 * DAY);
+  }
+  const admin = await makeAdmin();
+  const days = () => store.logTtls().filter((l) => l.type === "play").map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
+
+  await call("GET", "/admin/logs", null, admin);   // 10-25 (no entries), then out of time
+  assert.deepEqual(days(), Array(30).fill(90));
+  assert.deepEqual([(await store.getLogTtlState()).next, (await store.getLogTtlState()).cursor], ["2026-10-26", null]);
+  await call("GET", "/admin/logs", null, admin);   // out of time after the first 25 entries of 10-26
+  assert.deepEqual(days(), [...Array(25).fill(720), ...Array(5).fill(90)]);
+  const mid = await store.getLogTtlState();
+  assert.equal(mid.next, "2026-10-26");
+  assert.ok(mid.cursor);
+
+  await call("GET", "/admin/logs", null, admin);   // the rest of that day
+  assert.deepEqual(days(), Array(30).fill(720));
+  for (let i = 0; i < 5 && (await store.getLogTtlState()).next; i++) await call("GET", "/admin/logs", null, admin);
+  assert.equal((await store.getLogTtlState()).next, null);
+});
+
+test("an entry written right after logs.keepDays changes gets the new value", async () => {
+  const { call, register, makeAdmin, store } = setup();
+  const DAY = 24 * 60 * 60;
+  await register("Aoi_01");
+  const admin = await makeAdmin();
+  await call("GET", "/admin/logs", null, admin);   // warms the settings cache
+  assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 7 } }, admin)).status, 200);
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "0000" });   // no waiting for the cache
+  const last = store.logTtls().at(-1);
+  assert.equal(last.type, "login_failed");
+  assert.equal(last.ttl - Math.floor(Date.parse(last.at) / 1000), 7 * DAY);
 });

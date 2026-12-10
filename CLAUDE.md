@@ -43,7 +43,8 @@
 | Moku Mall | `moku-mall.html` | モール経営+泥棒退治(店を開いて稼ぎ、ATM をねらう泥棒をつかまえる。4つのモール) |
 | Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。第1段階「さわれるモール」、ハブ未公開) |
 | Mokuball | `mokuball.html` | サッカー/ピンボール風(ハブ未公開) |
-| Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters を勝ち進む。戦術の振り返りと Tactics Book。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
+| Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters から始まり、2026-12-07 に BWF の大会がある地域の 20 大会を足して全部で 24 の World Tour。戦術の振り返りと Tactics Book。2026-12-07 からシングルスの部(Moku はベンチのコーチ、進み具合はダブルスと別。v0.14.0 で試合の前のスカウティングと作戦えらび・8 点のインターバルのひとこと。v0.16.0 で Review と Tactics Book にシングルスのレッスン3つ(Open court / Buy time / Keep it in)。2026-12-08 から部はハブの詳細シートの Doubles / Singles の2つのボタンで選ぶ)。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
+| Moku Funny Bowl | `moku-funny-bowl.html` | ボウリング(玉もピンもプレイヤーもみんな Moku。5 フレームで最高点の人の勝ち。ときどき Moku が自分で転がる。2026-12-09〜、ハブの Action & Sports) |
 | Where's Moku? | `wheres-moku.html` | 東南アジアの地図クイズ(Moku からの絵はがきの手がかりで国を当てる+2つの国を比べる Twin or Not?+秘密の国を説明する Be the Guide。ハブの新しい棚「Live in ASIA」の第1弾) |
 | Moku Money Market | `moku-money-market.html` | 東南アジア 8 か国の屋台で、その国のお金で買い物(合計・払う・おつり)+自分のお金でだいたいいくら? の Price Check。Live in ASIA の第2弾 |
 | Fact or Fib? Asia | `moku-fact-or-fib.html` | 東南アジア 11 か国の「うそみたいな本当の話」と「本当っぽいうそ」を見分ける(1人の Quiz+1台を回す Party+Fact Book)。Live in ASIA の第3弾 |
@@ -52,7 +53,7 @@
 | Moku Kata-Kata | `moku-kata.html` | 絵を見てマレーシアのマレー語の4択から選ぶ単語クイズ(200 語・12 のテーマ+Word Book)。Live in ASIA の第6弾 |
 | Sir CEO Moku | `ceo-moku.html` | 社長の Moku と会話する部屋(CEO's Pick のボーナス・Pop Quiz・ゲームのアイデア相談・おしゃべり。ハブの左の端からひょっこり出てくる) |
 
-**Special Events**(2026-11-13〜): Moku とは関係ないが家族のイベントに合わせて作る特別アプリ。ハブの「⭐ Special Events」(`hub.html` の `EVENTS`)から開く。Moku のゲームではないので上の表・`CATALOG`・Achievements・Moint には入れない。保護者が頼んだ時は、見た目(暗い配色など)とことば(日英の切り替え)を §4 の例外にしてよい。足し方は SPEC.md §15。第1弾は `event-japan-brazil.html`(2026-11-14 の日本 vs ブラジルの選手ガイド+横持ちのミニサッカー)。第2弾は `event-japan-paraguay.html`(2026-11-17 の日本 vs パラグアイ。ブラジル戦と同じ作り)。第3弾は `event-moku-ristmas.html`(2026-12-06〜、Moku-ristmas のアドベントカレンダー。Moku Closet のクリスマスのアイテムを1日1つ。**開け忘れた日の分は取れない・その年だけ**のアイテムで、お店や Blind Box には出さない。保護者と決定)第4弾は `event-moku-new-year.html`(2027-01-01〜03 の三が日。Moku Closet のお正月のアイテムを1日1つ+1/1 はお年玉 2,027 Moint。決まりは Moku-ristmas と同じ。2026-12-06、保護者の依頼)。
+**Special Events**(2026-11-13〜): Moku とは関係ないが家族のイベントに合わせて作る特別アプリ。ハブの「⭐ Special Events」(`hub.html` の `EVENTS`)から開く。Moku のゲームではないので上の表・`CATALOG`・Achievements・Moint には入れない。保護者が頼んだ時は、見た目(暗い配色など)とことば(日英の切り替え)を §4 の例外にしてよい。足し方は SPEC.md §15。第1弾は `event-japan-brazil.html`(2026-11-14 の日本 vs ブラジルの選手ガイド+横持ちのミニサッカー)。第2弾は `event-japan-paraguay.html`(2026-11-17 の日本 vs パラグアイ。ブラジル戦と同じ作り)。第3弾は `event-moku-ristmas.html`(2026-12-06〜、Moku-ristmas のアドベントカレンダー。Moku Closet のクリスマスのアイテムを1日1つ。**開け忘れた日の分は取れない・その年だけ**のアイテムで、お店や Blind Box には出さない。保護者と決定)。第4弾は `event-moku-wrap.html`(2026-12-12〜2027-01-11、**Moku Wrap 2026**。アクセスログ(`GET /wrap`)と Ontology から自分のシーズンをストーリー形式でふり返る。記録は 2026-10-24 からなので「Your first season with Moku」と見せる。時間帯は割合だけで、夜おそくの数字は出さない。**クラウドのデータだけを使う**(端末とクラウドを選ばせない)。Achievements のメダルの数と、最後に Sir CEO Moku から「来年も一緒にゲームをつくって遊ぼう」の手紙。保護者と決定)。第5弾は `event-moku-new-year.html`(2027-01-01〜03 の三が日。Moku Closet のお正月のアイテムを1日1つ+1/1 はお年玉 2,027 Moint。決まりは Moku-ristmas と同じ。2026-12-06、保護者の依頼)。
 
 ハブは `index.html`(入口のスプラッシュ)と `hub.html`(ゲーム一覧)。最新の一覧は `hub.html` の `CATALOG` が正。
 
@@ -76,6 +77,11 @@
   - 2026-11-19 に保護者が残りの順番を決めた: ③ **Fact or Fib? Asia**(`moku-fact-or-fib.html`)→ ④ Moku Night Jungle(夜のジャングル探検)→ ⑤ Moku Festival Lights(お祭りのもよう作り)。Fact or Fib のうそ(Fib)は「まちがいがはっきりしている話」だけにし、必ず「本当は…」を付ける(言い方しだいで本当にもなる話は入れない)。同じ日に 5 本がそろった。Festival Lights の宗教行事(Deepavali・Christmas)は「何のお祭りか」を一言だけ、中立に書く。
   - 第6弾 **Moku Kata-Kata**(2026-11-26、保護者の案): 家族が住むマレーシアで、9歳くらいの子が知っておくとよい言葉を、絵を見てマレー語の4択から選ぶ。最初は200語。ことばはマレーシアの言い方(インドネシア語ではない)。絵は今は絵文字で、あとから描いた絵に置きかえてよい。
 - **Moku Alley**(2026-11-29〜、SPEC.md §14): ゲームではなくシリーズ共通の仕組み。マルチプレイのゲームが増えたが、いつも相手がいるわけではないので、家族とは別に友達のような CPU を2匹足した。保護者が決めたこと: キャラクターは家族のぬいぐるみが元の **Moku Min**(白いウーパー × Moku)と **Devi Moku**(紫のコアラ × Moku)/夜から朝以外は結構よくいるが、いつもいるわけではない(それがミソ)/強さは平均的/「CPU」の印は付けない/Achievements のランキングには出さない/まず Moku Chess と Moku Bridge から(Riddle Race・Moyomoyo はあとで、Moku Wolf は入れない)。2026-12-05 に保護者の依頼で Riddle Race にも招待できるようにした(第2段階)。
+- **Moku Funny Bowl**(2026-12-09〜、`moku-funny-bowl.html`): 子どもたちのホワイトボードのアイデアから。**ここは子どもの設計なので変えない**: ①玉・プレイヤー・ピンはみんな Moku(ピンは本物と同じ縦長のピンの形をした Moku。2026-12-09、保護者) ②投げるたびに 1/10 で Moku 自身が玉のように転がる(Moku Roll。ふつうはストライク。2026-12-09 に遊んだ子どもたちが「少なすぎる」と言い、自分たちで 1/5 に変えた)③ただしその 1/10 は失敗(目が回ってガター。v0.2.0 で子どもたちが選んで、お昼寝・1本だけツンも足した)④5 フレームで最高点の人の勝ち。ルールはふつうのボウリング(保護者「normal ones」。5 フレーム目は最後のフレームなので3投目あり、最大 150 点)。参考にもらった市販のボウリングゲームの画面(後ろからの視点・点数表・残りピンの図)は「ふつうのボウリングゲームの見え方」の参考で、見た目はまねずシリーズの絵本の画風で描いた。
+  - v0.2.0(2026-12-09): 遊んだ子どもたちの声「CPU が強すぎる」「Moku Roll が少なすぎる」から、改善案を出して**子どもたちが選んだ**: A1 CPU を弱く・3羽に差 / A2 CPU のドジ(玉を落とす・よそ見・**画面に向かって投げて Moku が画面いっぱいに張りつく**は子どもの案)/ B1 Moku Roll 1/5 / B4 失敗をもっと面白く / C1 ピンの Moku の反応(Ouch!・汗でプルプル・ジャンプでよける)。
+  - **Backlog**(2026-12-09 に出して、今回は選ばれなかった案。作る時は子どもたちにもう一度選んでもらう): A3 負けている人に追い風(次の1投だけピンが倒れやすい)/ B2 Moku メーター(投げるたびにたまり、満タンで必ず Moku Roll)/ B3 1ゲームに1回だけ自分で呼べる Moku Roll / C2 ゴールデン Moku ピン(倒すとボーナス)/ C3 ストライクのお祝いダンス / C4 ふしぎな玉(巨大・はねる・3つに分かれる)/ **D Lane Oil** の残り(保護者の案): D1 Slick・House・Dry の3種類のレーン、D3 こぼれたオイルの水たまりでツルッ、D4 CPU ごとにオイルの読みがちがう(D2 は v0.3.0 で作った)。
+  - v0.3.0(2026-12-09、保護者の依頼): ①**D2 Lane Oil**(保護者が選んだ。「ゲームが進むと変わるのは実際もそう」「のりのようすが薄くでもわかるとよい」): オイルのある所をうすく青白く光らせ、オイルの上はまっすぐ・乾いた所で曲がる。投げるたびに玉の通った所のオイルが減って奥へ運ばれる。②「画面に向かって投げる」が一度も出なかった → ドジとは別の確率にし、CPU がいるゲームでは**必ず1回**出す。③ストライク(DOUBLE / TURKEY)と勝ちのお祝いを派手に(Backlog の C3 とは別。踊りはまだ)。④背景を森の中のボウリング場に(「森の中風でごちゃついているのが Moku 風」)。
+  - v0.4.0(2026-12-09、保護者の依頼「一匹ずつ戦っていきたい。最初は Game1 から Game5 まで5匹」): **🏆 Moku Tour**。1対1で Game 1〜5 の5羽と順に戦い、勝つと次の相手が開く(Berry → Mint → Sky → Sunny → King Plum 👑)。Sky と King Plum は今回の新しい相手で、名前・色・強さの段差・ごほうびは仮に決めた(子どもたちが変えてよい)。Tour で勝った新しい相手は vs Moku Friends にも呼べる。相手を増やす時は `TOUR` に1行と `RIVALS` に1羽を足す。
 - **Moku Bento / Shiri of Moku**: レース・パズル・格闘のような定番ジャンルだけでなく、「日常の可愛いもの」「子どもが大笑いするもの」を入れたいという子どもたちのアイディアから誕生。高度なグラフィックより、動きの愛嬌(イージングアニメーション)を大事にする。
 - **ゲーム内は英語**: 英語学習・グローバル展開・友達への自慢を意識した方針(§4)。
 
@@ -115,6 +121,7 @@ cd backend && npm test   # アカウントAPIのテスト(AWS不要)
 
 - **音**: iOS Safari などは最初のタップまで `AudioContext` が `suspended` のまま。`ctx.resume()` をタッチ/クリックに紐付ける。効果音・BGMは音源ファイルを使わず Web Audio API で合成している。
 - **画面**: iPhone のノッチ/ホームバー(`env(safe-area-inset-*)`)、iPad の 4:3、縦長スマホで HUD や操作ボタンが重ならない・見切れないか確認する(特に `moku-kart.html` / `moku-bento.html` の固定操作パネル)。
+- **古い iPhone**: 家族の1台は iPhone 7(iOS 15 まで)。iOS 16 以降にしかない機能(Canvas の `roundRect()` など)はそのままだと止まる。`roundRect()` は全ページが最初に読む `shared/moku-errors.js` が、ない時だけ同じ描き方で足す(2026-12-10〜)。ほかの新しい機能を使う時も、iOS 15 の Safari にあるか確かめ、なければ同じ所に足す。
 - **localStorage**: プライベートブラウズ等で例外が出てもゲームが止まらないよう try-catch で包む。
 - **Three.js**(`moku-future-run.html` / `flying-moku.html` / `moku-rane.html` / `moku-dropper.html` / `angry-moku-battle-royal.html`): リトライやシーン再初期化で geometry / material / texture を `dispose()` しているか気をつける。
 

@@ -5,6 +5,7 @@ const MokuOntology = require("./vendor/moku-ontology");
 const { hashPin, verifyPin, burnPinCheck, isWeakPin } = require("./pin");
 const settings = require("./settings");
 const Alley = require("./alley");
+const Wrap = require("./wrap");
 
 // Accounts + cloud save for Moku Series (see API_SPEC.md "Accounts").
 // The routing/validation here is storage-agnostic: `store` is either
@@ -30,10 +31,21 @@ const MAX_CARD_RECORD = 1e9;
 const SEEN_WRITE_EVERY_MS = 60 * 1000;
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 const KIN_MAX = 3;                     // GET /players/kin: how many "Birds Like You"
-// Access log (admin page): kept 90 days, at most 30 days per request.
-const LOG_TTL_SEC = 90 * 24 * 60 * 60;
+// Access log (admin page): kept for the admin setting logs.keepDays (720 days
+// by default; each entry gets its expiry when it is written), at most 30 days
+// per request.
+const DAY_SEC = 24 * 60 * 60;
+// Entries written before logs.keepDays existed were kept 90 days. The log
+// started on LOGS_SINCE, so no day before it needs its expiry changed.
+const LEGACY_LOG_DAYS = 90;
+const LOGS_SINCE = "2026-10-25";
+// restampLogs stops after about this much per request (the Lambda has 5 s);
+// it checks between batches of 25 entries and keeps a cursor inside the day.
+const RESTAMP_BUDGET_MS = 2000;
 const MAX_LOG_DAYS = 30;
 const MAX_LOGGED_KEYS = 30;
+// GET /wrap (Moku Wrap): the whole log is read once and kept this long per Lambda.
+const WRAP_CACHE_MS = 15 * 60 * 1000;
 // Error reports (shared/moku-errors.js): kept until 60 days after the last one.
 const ERROR_TTL_SEC = 60 * 24 * 60 * 60;
 const ERROR_STATUSES = ["new", "fix", "watch", "ignore"];
@@ -241,7 +253,7 @@ function issueToken(user, secret, now) {
 }
 
 function createAccountApi(store, config) {
-  const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now() } = config;
+  const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now(), restampBudgetMs = RESTAMP_BUDGET_MS } = config;
   if (!authSecret || authSecret.length < 32) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
@@ -266,6 +278,14 @@ function createAccountApi(store, config) {
   // Never pass PINs in `detail`.
   async function record(type, who, detail, device) {
     try {
+      // Read fresh, not through the one-minute cache: an entry written just
+      // after the admin changes the setting must get the new value.
+      let keepDays = settings.defaults()["logs.keepDays"];
+      try {
+        keepDays = settings.resolve(await store.getSettings())["logs.keepDays"];
+      } catch (e) {
+        console.error(e);   // settings unreadable: keep the log for the default time
+      }
       await store.addLog(
         {
           at: new Date(now()).toISOString(),
@@ -275,7 +295,7 @@ function createAccountApi(store, config) {
           device: device || "",
           ...(detail ? { detail } : {}),
         },
-        LOG_TTL_SEC
+        keepDays * DAY_SEC
       );
     } catch (e) {
       console.error(e);
@@ -474,8 +494,38 @@ function createAccountApi(store, config) {
     return json(200, { deleted: loginId });
   }
 
+  // Brings the expiry of entries already written in line with logs.keepDays
+  // (written time + that many days), so the setting covers the whole log, not
+  // only what is written after a change. Oldest day first (closest to being
+  // deleted), as many days as fit in RESTAMP_BUDGET_MS; the rest continues on
+  // the next call. Runs when the admin opens the log or changes settings.
+  // Best effort: never fails the request.
+  async function restampLogs() {
+    try {
+      const keepDays = settings.resolve(await store.getSettings())["logs.keepDays"];
+      let state = await store.getLogTtlState();
+      if (!state) state = { days: LEGACY_LOG_DAYS, next: null };
+      if (state.days !== keepDays) state = { days: keepDays, next: LOGS_SINCE };
+      if (!state.next) return;
+      const today = new Date(now()).toISOString().slice(0, 10);
+      const deadline = Date.now() + restampBudgetMs;
+      let day = state.next;
+      let cursor = state.cursor || null;
+      while (day) {
+        ({ cursor } = await store.restampLogs(day, keepDays * DAY_SEC, { start: cursor, deadline }));
+        if (cursor) break;   // out of time in the middle of this day
+        day = day < today ? new Date(Date.parse(day) + DAY_SEC * 1000).toISOString().slice(0, 10) : null;
+        if (Date.now() >= deadline) break;
+      }
+      await store.putLogTtlState({ days: keepDays, next: day, cursor, updatedAt: new Date(now()).toISOString() });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   // GET /admin/logs?days=7&loginId=aoi — newest first.
   async function adminListLogs(query) {
+    await restampLogs();
     const days = Math.min(Math.max(parseInt(query.days, 10) || 7, 1), MAX_LOG_DAYS);
     const only = query.loginId ? normalizeLoginId(query.loginId) : null;
     const today = now();
@@ -486,6 +536,26 @@ function createAccountApi(store, config) {
     if (only) logs = logs.filter((l) => l.loginId === only || l.detail?.from === only);
     logs.sort((a, b) => b.at.localeCompare(a.at));
     return json(200, { logs, days });
+  }
+
+  // GET /wrap — Moku Wrap 2026 (wrap.js). Reads every day of the log since
+  // the accounts started, once per WRAP_CACHE_MS, and answers for this player.
+  let wrapCache = null;
+  async function getWrap(user) {
+    const t = now();
+    const users = await store.listUsers();
+    if (!wrapCache || t - wrapCache.at > WRAP_CACHE_MS) {
+      const lists = await Promise.all(Wrap.logDays(t).map((d) => store.listAllLogs(d)));
+      const admins = new Set(users.filter(isAdmin).map((u) => u.loginId));
+      wrapCache = { at: t, agg: Wrap.aggregate(lists.flat(), admins) };
+    }
+    // medals and my outfit come from the public cards (fresh each time)
+    const self = users.find((u) => u.uid === user.uid) || user;
+    return json(200, {
+      ...Wrap.view(wrapCache.agg, user, t),
+      medals: Wrap.medals(users.filter((u) => !isAdmin(u)), user),
+      outfit: (self.card && self.card.outfit) || null,
+    });
   }
 
   // POST /errors — no login needed (guests' errors count too). A logged-in
@@ -513,6 +583,7 @@ function createAccountApi(store, config) {
     const saved = { values: res.overrides, updatedAt: new Date(now()).toISOString(), updatedBy: admin.loginId };
     await store.putSettings(saved);
     await record("admin_settings", admin, { by: admin.loginId, changes: res.changes }, device);
+    if (res.changes.some((c) => c.key === "logs.keepDays")) await restampLogs();
     return json(200, settings.view(saved));
   }
 
@@ -659,7 +730,7 @@ function createAccountApi(store, config) {
         return route === "POST /auth/login" ? await login(body, device) : await register(body, device);
       }
 
-      const authed = ["GET /auth/me", "POST /auth/pin", "GET /save", "PUT /save", "GET /players", "GET /players/kin"];
+      const authed = ["GET /auth/me", "POST /auth/pin", "GET /save", "PUT /save", "GET /players", "GET /players/kin", "GET /wrap"];
       const adminUser = /^\/admin\/users\/([^/]+)$/.exec(path);
       const adminError = /^\/admin\/errors\/([0-9a-f]{16})$/.exec(path);
       const adminRoute =
@@ -699,6 +770,7 @@ function createAccountApi(store, config) {
       if (route === "GET /save") return await getSave(user);
       if (route === "GET /players") return await listPlayers(user);
       if (route === "GET /players/kin") return await listKin(user);
+      if (route === "GET /wrap") return await getWrap(user);
 
       const body = parseBody(event);
       if (!body) return err(400, "invalid_json", "invalid JSON body");

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261206b"></script>
-<script src="shared/moku-gate.js?v=20261206b"></script>
+<script src="shared/moku-errors.js?v=20261210b"></script>
+<script src="shared/moku-gate.js?v=20261210b"></script>
 <script>
 // 公開(2026-11-27 16:00 マレーシア時間)までは「Coming soon」だけを出す。hub.html の RELEASE_BADMINTON とそろえる。
 // プレビュー(*.pages.dev)・localhost・ファイルを直接開いた時は、すぐ遊べる。
@@ -74,6 +74,55 @@
     Try it(その場面をもう一度打つ練習)は保留(2026-11-27、保護者)。
   - v0.8.5: NET を HAIRPIN(ネットのすぐ向こうにふわっと。内部の種類は 'net' のまま)と PUSH(ネット前から速く低く相手の横へ
     押し込む。高さ 0.9m 以上の球だけ)に分けた(保護者の依頼)。ボタンは 5 つ。キーは L / O。
+  - v0.11.0(2026-12-07、保護者の依頼):
+    ①操作のボタンを Badminton App 側の版(SmashTour v0.16)に合わせた。右下に十字(上 SMASH・左 DROP・下 NET・右 CLEAR。
+      キーボードは今までどおり I・J・K・L)、ボタンは一回り大きく外枠の線なし。サーブは右の端に縦に(上 LONG・下 SHORT)、
+      コートにかからない高さに、ほかのボタンと同じ透け具合で。NET の短押しはいつも PUSH(高さ 0.85m 以上の球。前は 1.1m 以上)で、
+      白帯すれすれを越えて相手コートの手前半分に鋭く刺さる(Late の時は前のまま)。
+    ②東南アジアの 4 大会のあとに、BWF の大会がある地域の 20 大会を足して全部で 24(STAGES)。地域ごとのレッグ(LEGS):
+      🌴 Southeast Asia(1〜4)→ 🏯 East Asia(Taipei・Macau・Hong Kong・Korea・Japan)→ 🌊 Across the Pacific(Australia・Canada・US)
+      → 🏰 Europe(Spain・France・Swiss・German・Denmark・Arctic・All England)→ 🏆 Road to the Finals(India・Lucknow・China Masters・
+      China Open・World Tour Finals)。地図はレッグごと(左上に名前、◀ ▶ でほかの地域)。次のレッグへは地図のはしから飛んでくる。
+      強さと速さは大会の番号ではなく STAGES の lv(0〜5)で決める(速さは lv 4 で頭打ち、相手が攻める割合は 80% まで)。
+      勝った記録(beaten)のキーは STAGES[].key(最初の4つは前の版と同じ相手ペアのキーなので、前のセーブがそのまま読める)。
+      窓の外の目じるしも 20 の街ぶん描いた(cityLandmarks())。
+  - v0.12.0(2026-12-07、保護者の依頼): ①大会ごとに形のちがうトロフィー(CUP_LOOK: 形・金属・取っ手・てっぺん・台の段。リボンは
+    その国の旗の色。決勝は金の王冠)。右のカードは「その国の No.1 を決める大会」に: 旗の色の三角の飾り・★ Who is No.1 in …? ★・
+    ガラスケースの中のトロフィー(勝ったら光る CHAMPIONS、まだなら THE PRIZE、行けない所は 🔒)。②🏆 Trophy Room: 森の木の部屋の
+    棚に、地域ごとにトロフィーを並べる(取っていない所は影と ?)。地図の上の「🏆 n / 24 ›」かガラスケースを押すと開く。
+  - v0.12.1(2026-12-07、保護者「音量を上げても音が出ないことがある」): 古い iPhone(iOS 16 まで)は消音スイッチで Web Audio が
+    鳴らないので、無音の <audio> をくり返し鳴らして再生あつかいにする。裏から戻った・電話のあとに running のまま無音になる
+    不具合のため、戻って最初のタップで AudioContext を作り直す(audio() の上のコメント)。
+  - v0.13.0(2026-12-07、保護者と決定): シングルスの部(第1段階)。ホームの右のカードの上に「👥 Doubles / 🧍 Singles」の切りかえ。
+    同じ 24 大会に、それぞれシングルスの部(相手は各大会のペアの1人目。相手ごとのクセは SOLO)。YOU が1人でコート全体を守り、
+    打ったら真ん中にもどる。コートは内側の横の線まで(外の細い帯は少し暗い = アウト)、ロングサーブはいちばん奥の線まで、
+    サーブは自分の点が偶数なら右・奇数なら左。Moku はコートの奥の横のベンチ(COACH)で、点を取るとバンザイ、取られると頭をかかえる。
+    進み具合は progress.singles(unlocked / beaten / played / wins)でダブルスとは別。最長ラリーなどの記録は両方で共通。
+    勝つとシングルスのカップ(形・金属がダブルスとちがい、胴に青いラケットのメダル)。Trophy Room は棚ごとに2段(上 ダブルス・下 シングルス、n / 48)。
+    次: ② Moku コーチ(相手の作戦カード・作戦を選ぶ・8点のインターバルのひとこと)③ シングルスの Review と Tactics Book。
+  - v0.14.0(2026-12-07): シングルスの第2段階「コーチ Moku」。試合の前にスカウティングのカード(相手の絵・クセ・✅ 得意・💡 苦手。SCOUT)で、
+    Moku が出す3つの作戦(💥 Attack! = SMASH / 🕸️ Win at the net = HAIRPIN・PUSH / ↔️ Run them around = CLEAR・DROP。PLANS)から子どもが1つ選ぶ。
+    作戦のショットを数え(ms.plan)、選んだ作戦が相手の苦手をつく作戦なら、そのショットのあとの相手の返球が 30% で一段苦しくなる(PLAN_PRESSURE)。
+    どちらかが 8 点になったらインターバル: Moku のひとことは1つだけ(作戦のショットが少ない → 作戦の説明 / 3点以上負けている → 苦手のヒントか相手ごとの tip /
+    まちがいの多いレッスン / リードしていればほめる)。そこで作戦を変えてもよい。結果画面に選んだ作戦と、苦手をつけたか(つけなかったら次の作戦のヒント)。
+    progress.singles.plans = 作戦ごとに選んだ回数。次: ③ シングルスの Review と Tactics Book。
+  - v0.14.1(2026-12-08): 背の低い画面(iPhone の横持ち+Safari のタブバー、高さ 330px くらい)で、右のカードの「Doubles / Singles」の切りかえが
+    縦に押しつぶされて黒い線にしか見えず、シングルスに入れなかった(実機の声)。切りかえは縮まないようにし(flex:none)、高さ 350px 以下はケースを小さくした。
+  - v0.15.0(2026-12-08、保護者の依頼「右上でこっそり出すよりは、ハブのゲームの画面で入る先を分けたい」): ハブの詳細シートに
+    「👥 Doubles」「🧍 Singles」の2つの Play ボタン(moku-badminton.html?mode=doubles / singles)。ゲームの中の切りかえはやめて、
+    右のカードの上は今の部の名前だけ(🧍 Singles · Moku is your coach)。?mode= がない時は前に遊んだ部。
+  - v0.15.1(2026-12-08、保護者の依頼): ベンチの Moku とコーチの画面の Moku を正面向きに(drawMokuFront。顔・眉・くちばし・葉っぱの蝶ネクタイ)。
+  - v0.15.2(2026-12-08、保護者の依頼「Moku コーチはこれを小さく」): コーチの Moku(ベンチとコーチの画面)を、ヒーローの絵に Closet の 青い帽子・Cool Shades・金メダル を重ねた絵に(COACH_LOOK / coachArt。shared/moku-moint.js を data-mode="none" で読む)。よろこぶと跳ねる・取られるとうなだれる。
+  - v0.16.2(2026-12-09、子どもの声「操作ボタンが透けすぎて見えない」): 打てない時のショットのボタンとサーブのボタンの透け具合を少しだけ弱めた
+    (opacity .32 → .48、押した時のサーブは .6 → .75)。打てる時(ready)は今までどおり不透明。
+  - v0.16.1(2026-12-08、保護者の依頼): PC では矢印キーを十字のボタンと同じ向きに(↑ SMASH(長押しで JUMP)・← DROP・↓ NET(長押しで HAIRPIN)・→ CLEAR。
+    サーブは ↑ LONG・↓ SHORT)。ボタンの右上の小さいキーの印も矢印に。前の I・J・K・L も今までどおり使える。
+  - v0.16.0(2026-12-08): シングルスの第3段階「シングルスの Review と Tactics Book」。シングルスのレッスン3つ(SOLO_KEYS / SOLO_LESSONS / soloSits):
+    🏃 Open court(相手がネット前から打った → 奥へ・奥から打った → 前へ)・⏳ Buy time(遅れた・奥の角に振られて低い球 → 高く深い CLEAR)・
+    📏 Keep it in(シングルスの線はせまい。外・ネットになったショット)。シングルスの試合では、まちがいのカードにシングルスのレッスンを先に出す。
+    Review の1枚目は「Coach Moku · Tactics n%」で、レッスンのカードは「🧍 Singles」のページが先頭(ダブルスと Records ではシングルスで遊んだら最後のページ)。
+    Tactics Book は 11 → 14(🧍 Singles の区切りのあとに3つ。お手本の図は YOU と相手の2人だけ)。成績は今までと同じ lessonStats / lessonRecent / book。
+    スコア表を Badminton App(SmashTour)と同じ、左上の大会中継のような形に(チームの色の帯・白い2段・金色の点数・サーブ側にシャトル)。
   - v0.10.0: ホーム画面を「Moku World Tour」に(保護者の案)。東南アジアの絵本の地図に4つの大会の道すじ(勝った所までは金の実線)、
     勝った所に 🏆、次の所が光り、いまいる所に「🏸 YOU & MOKU」。大会を押すと右に国旗・大会・相手の絵・状態と Play。
     Home のボタンは地図のカードの右上(固定の位置ではなくカードの中)。
@@ -153,18 +202,74 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 #tourSvg .token { animation:tokenBob 1.2s ease-in-out infinite; }
 @keyframes tokenBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
 .tourSide { display:flex; flex-direction:column; justify-content:space-between; padding:12px 14px; min-height:0; overflow-y:auto; }
-.stopFlag { font-size:34px; line-height:1; }
-.stopCup { font-size:19px; font-weight:800; margin-top:2px; } .stopCity { font-size:12px; font-weight:800; opacity:.65; }
-.stopVs { display:flex; justify-content:center; align-items:flex-end; gap:2px; margin:6px 0 0; }
-.stopVs canvas { position:static; inset:auto; width:76px; height:auto; }
+/* v0.12.0: 右のカード = 国の No.1 を決める大会。旗の色の飾り・ガラスケースのトロフィー・相手 */
+.bunting { margin:-6px -8px 2px; height:22px; } .bunting svg { display:block; width:100%; height:100%; }
+.stopFlag { font-size:1.15em; line-height:1; }
+.stopCup { font-size:20px; font-weight:800; margin-top:2px; line-height:1.15; } .stopCity { font-size:12px; font-weight:800; opacity:.65; }
+.stopNo1 { display:inline-block; margin:3px 0 2px; font-size:11.5px; font-weight:800; letter-spacing:.03em; color:#fff; background:#C2552E;
+  padding:2px 12px; border-radius:4px; border:2px solid var(--ink); box-shadow:0 2px 0 rgba(74,46,26,.35); }
+.stopMain { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:6px; }
+.stopCase { border:none; background:none; padding:0; cursor:pointer; flex:0 0 auto; }
+.stopCase svg { display:block; width:150px; height:auto; filter:drop-shadow(0 4px 0 rgba(74,46,26,.25)); }
+.stopCase:active { transform:scale(.97); }
+.stopRivals { display:flex; flex-direction:column; align-items:center; min-width:0; }
+.spark { animation:twinkle 1.8s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+.spark.s2 { animation-delay:.45s; } .spark.s3 { animation-delay:.9s; } .spark.s4 { animation-delay:1.35s; }
+@keyframes twinkle { 0%,100% { opacity:0; transform:scale(.3); } 50% { opacity:1; transform:scale(1); } }
+.rays { animation:rayGlow 2.4s ease-in-out infinite; } @keyframes rayGlow { 0%,100% { opacity:.18; } 50% { opacity:.45; } }
+.trBtn { font:inherit; font-weight:800; color:var(--ink); background:#FFF3C4; border:2px solid #E0A21B; border-radius:999px; padding:0 9px; cursor:pointer; }
+.trBtn:active { transform:translateY(1px); }
+/* Trophy Room: 森の木の部屋(板張りの壁・上に葉っぱ)、地域ごとの木の棚 */
+#trophies .card.troom { width:min(980px, 96vw); padding:0 0 12px; overflow-y:auto; position:relative;
+  background:repeating-linear-gradient(90deg, #B98656 0 52px, #A9764A 52px 54px, #B07C4E 54px 108px, #9E6B40 108px 110px); }
+.troom::before { content:''; display:block; height:30px; position:sticky; top:0; z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0 0h120v10C110 22 100 8 90 18S70 6 60 16 40 6 30 18 10 8 0 16Z' fill='%234E9A4A'/%3E%3Cpath d='M0 0h120v5C108 14 98 4 86 12S66 2 54 10 34 2 22 12 6 4 0 10Z' fill='%2378BC5A'/%3E%3Ccircle cx='24' cy='20' r='2.4' fill='%23E0473B'/%3E%3Ccircle cx='88' cy='22' r='2.4' fill='%23FFCC4D'/%3E%3C/svg%3E") repeat-x top / 120px 30px; }
+.trHead { position:relative; display:flex; align-items:baseline; justify-content:center; gap:10px; margin:-4px 0 4px; }
+.trHead b { font-size:22px; color:#FFF6E6; text-shadow:0 2px 0 var(--ink), 0 0 6px rgba(74,46,26,.6); }
+.trHead span { font-size:13px; font-weight:800; background:#FFF3C4; border:2px solid var(--ink); border-radius:999px; padding:0 10px; }
+.shelf { margin:6px 18px 10px; }
+.shelfLab { display:inline-block; font-size:12px; font-weight:800; background:var(--paper); border:2px solid var(--ink); border-radius:6px; padding:1px 10px; transform:rotate(-1.5deg); }
+.shelfLab small { opacity:.6; margin-left:4px; }
+.shelfCups { display:flex; justify-content:space-around; align-items:flex-end; gap:4px; padding:4px 6px 0; min-height:76px; }
+.trCup { position:relative; border:none; background:none; padding:0 2px; cursor:pointer; border-radius:10px; }
+.trCup svg { display:block; width:clamp(48px, 7.4vw, 84px); height:auto; }
+#trX { position:absolute; right:14px; top:-6px; width:34px; height:34px; border-radius:50%; border:2.5px solid var(--ink); background:var(--paper); color:var(--ink); font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 2px 0 rgba(74,46,26,.4); }
+.trCup.won svg { filter:drop-shadow(0 0 6px rgba(255,236,150,.85)); animation:cupBob 3s ease-in-out infinite; }
+.trCup.on { background:rgba(255,246,230,.35); box-shadow:0 0 0 2px #FFF3C4; }
+.trCup i { position:absolute; right:-2px; top:2px; font-style:normal; font-size:10.5px; font-weight:800; background:#FFF3C4; border:1.5px solid var(--ink); border-radius:999px; padding:0 4px; }
+@keyframes cupBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-2px); } }
+.board { height:12px; margin:0 -4px; border:2.5px solid var(--ink); border-radius:3px; background:linear-gradient(#9A653B, #6E4426); box-shadow:0 5px 0 rgba(58,34,18,.45); }
+#trInfo { margin:2px 18px 0; background:var(--paper); border:2.5px solid var(--ink); border-radius:12px; padding:6px 12px; display:flex; flex-direction:column; gap:1px; }
+#trInfo b { font-size:15px; } #trInfo span { font-size:12.5px; font-weight:800; opacity:.75; }
+.troom .titleMenu { margin-top:8px; }
+@media (prefers-reduced-motion:reduce) { .spark, .rays, .trCup.won svg { animation:none; } }
+/* v0.13.0: Doubles / Singles の切りかえ(紙のタブ)と、Trophy Room の2段(上 = ダブルス、下 = シングルス) */
+.modeSw { flex:none; display:flex; gap:0; margin:0 auto 6px; border:2.5px solid var(--ink); border-radius:999px; overflow:hidden; background:#F3E7D2; width:max-content; max-width:100%; }
+.modeSw span { font-size:13.5px; font-weight:800; background:var(--hi); color:#fff; padding:3px 12px; text-shadow:0 1px 0 rgba(30,74,117,.6); }
+.modeSw small { font-size:11.5px; font-weight:800; padding:3px 12px 3px 9px; border-left:2px solid var(--ink); opacity:.75; align-self:center; }
+.stopStyle { display:inline-block; margin-top:2px; font-size:11.5px; font-weight:800; background:#FFF6E6; border:1.5px solid var(--ink); border-radius:999px; padding:0 8px; }
+.shelfRow { display:flex; align-items:flex-end; gap:4px; }
+.shelfRow .shelfCups { flex:1; }
+.rowTag { flex:none; width:30px; text-align:center; font-size:10px; font-weight:800; color:#FFF3C4; line-height:1.1; padding-bottom:6px; text-shadow:0 1px 0 rgba(0,0,0,.4); }
+.rowTag em { display:block; font-style:normal; font-size:17px; }
+.shelfRow + .shelfRow { margin-top:-2px; }
+.board.thin { height:8px; margin-bottom:4px; }
+.stopVs { display:flex; justify-content:center; align-items:flex-end; gap:2px; margin:4px 0 0; }
+.stopVs canvas { position:static; inset:auto; width:70px; height:auto; }
 .stopVs b { font-size:13px; font-weight:800; padding-bottom:28px; opacity:.6; }
 .stopNames { font-size:13.5px; font-weight:800; }
 .stopState { display:inline-block; margin-top:6px; font-size:12px; font-weight:800; padding:2px 10px; border-radius:999px; border:2px solid var(--ink); background:#fff; }
 .stopState.won { background:#FFF3C4; border-color:#E0A21B; } .stopState.next { background:#E4F2FC; border-color:var(--hi); } .stopState.lock { opacity:.7; border-style:dashed; }
 #playBtn[disabled] { opacity:.45; filter:grayscale(1); }
+/* v0.14.1: とても背の低い画面(iPhone の横持ちで Safari のタブバーが出ている時など)は、ケースを小さくして Records / Book まで入れる */
+@media (max-height:350px) { .stopCase svg { width:92px !important; } .stopVs canvas { width:40px !important; } }
 @media (max-height:400px) {
   .tour { gap:8px; } .tourMap { padding:6px 10px 4px; } .tourHead .logo { font-size:19px; } .tourHead .sub { font-size:10.5px; }
-  .tourSide { padding:6px 10px; } .stopFlag { font-size:24px; } .stopCup { font-size:15px; } .stopVs canvas { width:52px; } .stopVs b { padding-bottom:18px; }
+  .modeSw { margin-bottom:3px; } .modeSw span { font-size:12px; padding:2px 10px; } .modeSw small { font-size:10.5px; padding:2px 10px 2px 8px; } .stopStyle { font-size:10px; }
+  .tourSide { padding:6px 10px; } .stopCup { font-size:15px; } .stopVs canvas { width:46px; } .stopVs b { padding-bottom:16px; }
+  .bunting { height:14px; margin-top:-4px; } .stopNo1 { font-size:9.5px; padding:1px 8px; margin:1px 0; } .stopCity { font-size:10.5px; }
+  .stopMain { margin-top:2px; gap:4px; } .stopCase svg { width:118px; } #trX { width:28px; height:28px; font-size:13px; top:-4px; }
+  .shelf { margin:2px 12px 6px; } .shelfCups { min-height:60px; } .trHead b { font-size:18px; } #trInfo { margin:2px 12px 0; padding:3px 10px; }
   .stopNames { font-size:12px; } .stopState { margin-top:3px; font-size:10.5px; }
   .tourSide .titleMenu { margin-top:4px; gap:4px; } .tourSide .titleMenuItem { min-width:0 !important; padding:4px 10px; } .tourSide .titleMenu.row .titleMenuItem { font-size:13px; padding:3px 8px; }
   .tourSide .titleMenu.row { flex-wrap:nowrap; }
@@ -182,6 +287,34 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 .rival.on { background:var(--hi); color:#fff; } .rival.on .n { color:var(--ink); } .rival.on .st { opacity:.9; }
 .rival.locked { border-style:dashed; opacity:.55; cursor:default; }
 #resultSub b { color:var(--lo); }
+/* コーチ Moku(v0.14.0) */
+.coach { width:min(640px, 96vw); padding:12px 18px 12px; }
+.chHead { display:flex; align-items:baseline; justify-content:center; gap:10px; flex-wrap:wrap; }
+.chHead b { font-size:21px; } .chHead span { font-size:13px; font-weight:800; opacity:.75; }
+.chTop { display:flex; align-items:center; gap:8px; margin:6px 0 4px; text-align:left; }
+.chTop canvas { position:static; inset:auto; flex:none; width:58px; height:74px; }
+.chSay { position:relative; flex:1; min-width:0; background:#fff; border:2.5px solid var(--ink); border-radius:14px; padding:6px 10px; font-size:14px; font-weight:800; line-height:1.3; }
+.chSay::before { content:''; position:absolute; left:-9px; top:50%; margin-top:-7px; border:7px solid transparent; border-right-color:var(--ink); border-left:0; }
+.chRival { flex:none; display:flex; align-items:center; gap:6px; max-width:46%; background:#FFF6E6; border:2px solid var(--ink); border-radius:12px; padding:4px 8px 4px 4px; }
+.chRival:empty, .chRival.off { display:none; }
+#chInfo { font-size:12px; font-weight:700; line-height:1.35; } #chInfo b { display:block; font-size:14px; }
+#chInfo .good { color:#2E7A3A; } #chInfo .weak { color:#B2451F; }
+.chAsk { font-size:13px; font-weight:800; opacity:.8; margin:4px 0 2px; }
+.chPlans { display:flex; gap:8px; justify-content:center; }
+.chPlans button { flex:1; min-width:0; border:2.5px solid var(--ink); background:#fff; color:var(--ink); border-radius:14px; padding:6px 6px 7px; font-family:inherit; cursor:pointer;
+  box-shadow:0 3px 0 var(--ink); }
+.chPlans button i { display:block; font-style:normal; font-size:24px; line-height:1.1; }
+.chPlans button b { display:block; font-size:14px; } .chPlans button small { display:block; font-size:11px; font-weight:700; opacity:.75; line-height:1.25; margin-top:2px; }
+.chPlans button.on { background:var(--hi); color:#fff; transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+.chPlans button.on small { opacity:.95; }
+.chPlans .now { display:inline-block; font-size:10px; font-weight:800; background:var(--ink); color:#fff; border-radius:999px; padding:0 6px; margin-top:3px; }
+#chGo:disabled { opacity:.45; }
+@media (max-height: 430px) {
+  .coach { padding:7px 14px 8px; } .chHead b { font-size:17px; } .chTop { margin:3px 0 2px; } .chTop canvas { width:44px; height:56px; }
+  .chSay { font-size:12.5px; padding:4px 8px; } #chInfo { font-size:11px; } #chInfo b { font-size:12.5px; }
+  .chPlans button { padding:4px 5px 5px; } .chPlans button i { font-size:19px; } .chPlans button b { font-size:12.5px; } .chPlans button small { font-size:10px; }
+  .chAsk { margin:2px 0 1px; font-size:12px; }
+}
 #resultTitle { font-size:28px; font-weight:800; }
 #resultScore { font-size:40px; font-weight:800; margin:2px 0; letter-spacing:.04em; }
 .titleMenu.row { flex-direction:row; justify-content:center; flex-wrap:wrap; }
@@ -219,6 +352,7 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 .lpages { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-top:10px; }
 .lpages::-webkit-scrollbar { display:none; }
 .lgrid { flex:0 0 100%; scroll-snap-align:start; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; padding:0 2px; } /* 5 つで1ページ */
+.lgrid.three { grid-template-columns:repeat(3, minmax(0, 1fr)); padding:0 20%; } /* シングルスの 3 つ(1枚の大きさは 5 つの時と同じ) */
 .ltabs { display:flex; gap:6px; justify-content:center; }
 .ltab { border:2px solid var(--ink); background:#fff; color:var(--ink); border-radius:999px; padding:3px 14px; font-weight:800; font-size:13px; }
 .ltab small { font-size:10.5px; opacity:.6; } .ltab.on { background:var(--hi); color:#fff; } .ltab.on small { opacity:.85; }
@@ -248,6 +382,7 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 #bkTabs { display:flex; gap:6px; justify-content:center; margin:6px 0 2px; flex-wrap:wrap; }
 #bkTabs button { border:2px solid var(--ink); background:#fff; border-radius:12px; padding:3px 9px; font-weight:800; font-size:13px; color:var(--ink); min-width:52px; }
 #bkTabs button small { display:block; font-size:9px; letter-spacing:-.5px; color:#E0A21B; height:11px; }
+#bkTabs .bkSep { align-self:center; font-weight:800; font-size:11px; color:var(--ink); opacity:.7; padding:0 2px 0 6px; border-left:2px dashed rgba(74,46,26,.35); }
 #bkTabs button.on { background:var(--hi); color:#fff; } #bkTabs button.locked { border-style:dashed; opacity:.5; }
 #bkCanvas { position:static; inset:auto; width:46%; max-width:340px; height:auto; border-radius:10px; flex:none; }
 #bkCanvas.locked { filter:grayscale(1) opacity(.35); }
@@ -285,43 +420,52 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 /* ── HUD ── */
 #hud { position:fixed; top:calc(8px + var(--sat)); left:0; right:0; z-index:300; pointer-events:none; display:none; }
 body.playing #hud { display:block; }
-#board { margin:0 auto; width:max-content; display:flex; align-items:center; gap:10px; background:var(--paper);
-  border:3px solid var(--ink); border-radius:999px; padding:3px 14px; font-weight:800; font-size:13px;
-  box-shadow:0 3px 0 rgba(74,46,26,.35); }
-#board .num { font-size:22px; min-width:28px; text-align:center; display:inline-block; }
-#board .num.bump { animation:numBump .7s cubic-bezier(.2,1.6,.4,1); }
-@keyframes numBump { 0% { transform:scale(1); color:var(--ink); } 25% { transform:scale(1.7) translateY(-3px); color:#E0A21B; } 100% { transform:scale(1); color:var(--ink); } }
-#board .team { opacity:.8; letter-spacing:.02em; }
-#board .srv { width:14px; text-align:center; font-size:12px; }
-#rally { text-align:center; margin-top:4px; font-size:12px; font-weight:800; color:#fff; text-shadow:0 1px 2px rgba(74,46,26,.8);
-  height:16px; }
+/* v0.15.1(2026-12-08、保護者の依頼): Badminton App(SmashTour)と同じ、大会中継のような左上のスコア表
+   (チームの色の細い帯+白い2段+金色の点数の箱。サーブ側にシャトルの印。リードしている方の箱が少し濃い) */
+#board { position:absolute; left:calc(60px + var(--sal)); top:2px; display:grid; grid-template-columns:auto auto 18px 30px; row-gap:2px;
+  font-weight:800; font-size:12px; color:#1B2330; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+#board .flag { width:6px; height:22px; border-radius:2px 0 0 2px; background:#888; }
+#board .team { background:#fff; height:22px; line-height:22px; padding:0 8px 0 7px; letter-spacing:.04em; white-space:nowrap; text-transform:uppercase; }
+#board .srv { background:#fff; height:22px; display:flex; align-items:center; justify-content:center; }
+#board .srv svg { width:15px; height:15px; visibility:hidden; }
+#board .srv.on svg { visibility:visible; }
+#board .num { background:#C9A24A; color:#fff; height:22px; line-height:22px; text-align:center; font-size:15px; font-variant-numeric:tabular-nums;
+  border-radius:0 2px 2px 0; text-shadow:0 1px 1px rgba(0,0,0,.25); }
+#board .num.lead { background:#B8892E; }
+#board .num.bump { animation:numBump .7s ease-out; }
+@keyframes numBump { 0% { background:#FFF3C4; color:#B8892E; } 100% { } }
+#rally { position:absolute; left:calc(60px + var(--sal)); top:52px; font-size:11px; font-weight:800; color:#fff;
+  background:rgba(20,26,36,.75); padding:0 8px; border-radius:2px; height:16px; line-height:16px; }
+#rally:empty { display:none; }
 #pauseBtn { position:fixed; top:calc(10px + var(--sat)); left:calc(12px + var(--sal)); z-index:310; display:none;
   width:40px; height:40px; border-radius:12px; border:3px solid var(--ink); background:var(--paper); font-size:15px; font-weight:800; color:var(--ink); }
 body.playing #pauseBtn { display:block; }
 
-/* ── ショットのボタン(右の列) ── */
-#shots, #serves { position:fixed; right:calc(10px + var(--sar)); top:50%; transform:translateY(-50%); z-index:320;
-  display:none; flex-direction:column; gap:16px; } /* ボタンは前より約3割大きく、間も広く(2026-11-27) */
-body.playing #shots { display:flex; }
+/* ── ショットのボタン(右下の十字) ── */
+/* v0.11.0(2026-12-07、Badminton App 側の SmashTour v0.16 に合わせた。保護者の依頼): 縦一列をやめて、右下に十字(I・J・K・L と同じ形)。
+   上 SMASH・左 DROP・下 NET・右 CLEAR。ボタンは一回り大きく、外枠の線はなし。場所は layoutPad() が決める */
+#shots, #serves { display:none; }
+body.playing #shots { display:block; }
 body.playing.serving #shots { display:none; }
-body.playing.serving.you-serve #serves { display:flex; }
-.shot { position:relative; width:88px; height:80px; border-radius:16px; border:3px solid var(--ink); background:rgba(255,246,230,.92);
+body.playing.serving.you-serve #serves { display:block; }
+#shots .shot, #serves .shot { position:fixed; z-index:320; }
+.shot { position:relative; width:104px; height:94px; border-radius:16px; border:none; background:rgba(255,246,230,.92);
   color:var(--ink); font-size:11px; font-weight:800; letter-spacing:.03em; display:flex; flex-direction:column; align-items:center;
-  justify-content:center; gap:1px; box-shadow:0 3px 0 rgba(74,46,26,.45); transition:transform .08s, background .12s, opacity .12s;
+  justify-content:center; gap:1px; box-shadow:0 2px 6px rgba(0,0,0,.3); transition:transform .08s, background .12s, opacity .12s;
   touch-action:manipulation; }
-.shot svg { width:52px; height:34px; }
+.shot svg { width:58px; height:38px; }
 .shot .key { position:absolute; top:2px; right:5px; font-size:9px; opacity:.45; display:none; }
 @media (hover:hover) and (pointer:fine) { .shot .key { display:block; } }
-.shot.dim { opacity:.32; }
+.shot.dim { opacity:.48; } /* v0.16.2: .32 → .48(子どもの声「透けすぎて見えない」) */
 .shot.soon { border-color:#E0A21B; animation:soon .5s ease-in-out infinite alternate; }
-@keyframes soon { from { box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 0 0 rgba(255,205,70,.0); } to { box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 0 5px rgba(255,205,70,.55); } }
+@keyframes soon { from { box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 0 rgba(255,205,70,.0); } to { box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 0 5px rgba(255,205,70,.55); } }
 .shot.ready { background:linear-gradient(#FFE58A,#FFC23D); transform:scale(1.07); animation:none;
-  box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 14px 4px rgba(255,215,90,.9); }
+  box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 14px 4px rgba(255,215,90,.9); }
 .shot.charging { background:linear-gradient(#FFB070,#FF7A3D); color:#fff; transform:scale(1.1); }
-.shot.charging.full { box-shadow:0 3px 0 rgba(74,46,26,.45), 0 0 16px 6px rgba(255,140,60,.9); }
+.shot.charging.full { box-shadow:0 2px 6px rgba(0,0,0,.3), 0 0 16px 6px rgba(255,140,60,.9); }
 .shot .hold { font-size:8.5px; font-weight:800; opacity:.6; letter-spacing:0; }
 .shot:active, .shot.hit { transform:scale(.94) translateY(2px); }
-.serve { width:124px; height:90px; font-size:15px; }
+.serve { width:136px; height:100px; font-size:16px; }
 #hint { position:fixed; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); z-index:310;
   background:rgba(255,246,230,.92); border:2px solid var(--ink); border-radius:999px; padding:4px 14px; font-size:12.5px; font-weight:800;
   display:none; white-space:nowrap; }
@@ -334,12 +478,17 @@ body.playing.serving.you-serve #serves { display:flex; }
 @keyframes pop { from { transform:scale(.5); opacity:0; } to { transform:scale(1); opacity:1; } }
 
 @media (min-height:600px) {
-  .shot { width:106px; height:96px; font-size:14px; } .shot svg { width:60px; height:38px; }
-  .serve { width:140px; height:104px; font-size:16px; } #shots, #serves { gap:20px; }
-  #board { font-size:15px; } #board .num { font-size:26px; }
+  .shot { width:124px; height:112px; font-size:15px; } .shot svg { width:68px; height:44px; }
+  .serve { width:152px; height:114px; font-size:17px; }
+  #board { font-size:14px; grid-template-columns:auto auto 22px 36px; } #board .flag, #board .team, #board .srv, #board .num { height:27px; line-height:27px; }
+  #board .num { font-size:18px; } #rally { top:62px; }
+  .stopCase svg { width:min(210px, 22vw); } .stopVs canvas { width:82px; }
 }
-@media (max-height:440px) { #shots { gap:12px; } #shots .shot { width:84px; height:70px; font-size:12px; } #shots .shot svg { height:28px; } }
-@media (max-height:360px) { #shots .shot { width:76px; height:19vh; font-size:11px; } #shots .shot svg { height:7vh; } #shots { gap:4vh; } }
+@media (max-height:440px) { #shots .shot { width:98px; height:84px; font-size:13px; } #shots .shot svg { height:32px; } }
+@media (max-height:440px) { #serves .serve { width:120px; height:88px; font-size:15px; } }
+#serves .serve { opacity:.48; } /* サーブのボタンもほかのボタンと同じ透け具合 */
+#serves .serve:active, #serves .serve.hit { opacity:.75; }
+@media (max-height:360px) { #shots .shot { width:86px; height:22vh; font-size:12px; } #shots .shot svg { height:8vh; } }
 
 /* 横向き専用(SPEC.md §4): 縦持ちのスマホ・タブレットでは回転をお願いする */
 #rotate-hint { display:none; position:fixed; inset:0; z-index:2000; background:#F3D9A8; color:var(--ink);
@@ -351,34 +500,35 @@ body.playing.serving.you-serve #serves { display:flex; }
   #title-frame, #hub-link, #buildInfo { display:none !important; }
 }
 </style>
-<script src="shared/moku-account.js?v=20261206b" data-mode="background"></script>
+<script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
+<script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.10.11 · Updated Nov 29, 2026</div>
+<div id="buildInfo">v0.16.2 · Updated Dec 9, 2026</div>
 
 <canvas id="cv"></canvas>
 
 <div id="hud"><div id="board">
-  <span class="srv" id="srv0"></span><span class="team" id="team0">YOU &amp; MOKU</span><span class="num" id="sc0">0</span>
-  <span>–</span><span class="num" id="sc1">0</span><span class="team" id="team1">KON &amp; PONTA</span><span class="srv" id="srv1"></span>
+  <span class="flag" id="flag0"></span><span class="team" id="team0">YOU &amp; MOKU</span><span class="srv" id="srv0"><svg viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><path d="M5 2 L19 2 L15 14 L9 14 Z" fill="none" stroke="#1B2330" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 2 V14" stroke="#1B2330" stroke-width="1.6"/><path d="M8.5 15 h7 v1.5 a3.5 3.5 0 0 1 -7 0 Z" fill="#1B2330"/></g></svg></span><span class="num" id="sc0">0</span>
+  <span class="flag" id="flag1"></span><span class="team" id="team1">KON &amp; PONTA</span><span class="srv" id="srv1"><svg viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><path d="M5 2 L19 2 L15 14 L9 14 Z" fill="none" stroke="#1B2330" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 2 V14" stroke="#1B2330" stroke-width="1.6"/><path d="M8.5 15 h7 v1.5 a3.5 3.5 0 0 1 -7 0 Z" fill="#1B2330"/></g></svg></span><span class="num" id="sc1">0</span>
 </div><div id="rally"></div></div>
 <button id="pauseBtn" aria-label="Pause">❚❚</button>
 
 <div id="shots">
-  <button class="shot" data-shot="smash"><span class="key">I</span>
+  <button class="shot" data-shot="smash"><span class="key">↑</span>
     <svg viewBox="0 0 40 26"><path d="M4 4 L34 21" stroke="#E2573C" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M27 21 L35 22 L31 14" stroke="#E2573C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>SMASH<span class="hold">hold = JUMP</span></button>
-  <button class="shot" data-shot="clear"><span class="key">K</span>
+  <button class="shot" data-shot="clear"><span class="key">→</span>
     <svg viewBox="0 0 40 26"><path d="M4 22 Q18 -8 36 20" stroke="#3E8FCC" stroke-width="4" stroke-linecap="round" fill="none"/></svg>CLEAR</button>
-  <button class="shot" data-shot="drop"><span class="key">J</span>
+  <button class="shot" data-shot="drop"><span class="key">←</span>
     <svg viewBox="0 0 40 26"><path d="M4 8 Q16 2 22 22" stroke="#4E9A4A" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M20 3 L20 23" stroke="#4A2E1A" stroke-width="1.5" stroke-dasharray="2 2"/></svg>DROP</button>
-  <button class="shot" data-shot="net"><span class="key">L</span>
+  <button class="shot" data-shot="net"><span class="key">↓</span>
     <svg viewBox="0 0 40 26"><path d="M12 21 Q20 4 26 21" stroke="#D99A1E" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M20 10 L20 25" stroke="#4A2E1A" stroke-width="2"/></svg>NET<span class="hold">hold = HAIRPIN</span></button>
 </div>
 <div id="serves">
-  <button class="shot serve" data-serve="short"><span class="key">J</span>
+  <button class="shot serve" data-serve="short"><span class="key">↓</span>
     <svg viewBox="0 0 40 26"><path d="M4 20 Q14 8 22 21" stroke="#4E9A4A" stroke-width="4" stroke-linecap="round" fill="none"/></svg>SHORT</button>
-  <button class="shot serve" data-serve="long"><span class="key">K</span>
+  <button class="shot serve" data-serve="long"><span class="key">↑</span>
     <svg viewBox="0 0 40 26"><path d="M4 22 Q18 -8 36 20" stroke="#3E8FCC" stroke-width="4" stroke-linecap="round" fill="none"/></svg>LONG</button>
 </div>
 <div id="hint"></div>
@@ -387,11 +537,12 @@ body.playing.serving.you-serve #serves { display:flex; }
 <div class="overlay show" id="title"><div class="tour">
   <!-- ホーム画面 = Moku World Tour(2026-11-27): 東南アジアの絵本の地図に大会をめぐる道すじ。勝った所にトロフィー、次の所に YOU & MOKU -->
   <div class="card tourMap">
-    <div class="tourHead"><div><div class="logo">Moku <span>Badminton</span></div><div class="sub">🌏 Moku World Tour · <b id="tourCount">0 / 4</b> 🏆</div></div>
+    <div class="tourHead"><div><div class="logo">Moku <span>Badminton</span></div><div class="sub">🌏 Moku World Tour · <button class="trBtn" id="trophyBtn" aria-label="Trophy Room">🏆 <b id="tourCount">0 / 24</b> ›</button></div></div>
       <a id="hub-link" href="hub.html">🏠 Home</a></div>
     <svg id="tourSvg" viewBox="0 0 980 630" preserveAspectRatio="xMidYMid meet" aria-label="Tour map"></svg>
   </div>
   <div class="card tourSide">
+    <div class="modeSw" id="modeSw"></div>
     <div id="stopCard"></div>
     <div><div class="titleMenu"><button class="titleMenuItem" id="playBtn">▶ Play</button></div>
     <div class="titleMenu row"><button class="titleMenuItem plain small" id="recordsBtn">📊 Records</button><button class="titleMenuItem plain small" id="bookBtn">📖 Book</button></div></div>
@@ -404,6 +555,13 @@ body.playing.serving.you-serve #serves { display:flex; }
   <div id="recordsLessons" class="lbars"></div>
   <div id="recordsBadges"></div>
   <div class="titleMenu"><button class="titleMenuItem plain" id="recordsClose">Close</button></div>
+</div></div>
+
+<div class="overlay dim" id="trophies"><div class="card troom">
+  <div class="trHead"><b>🏆 Trophy Room</b><span id="trCount"></span><button id="trX" aria-label="Close">✕</button></div>
+  <div id="trShelves"></div>
+  <div id="trInfo"></div>
+  <div class="titleMenu"><button class="titleMenuItem plain" id="trClose">Close</button></div>
 </div></div>
 
 <div class="overlay dim" id="review"><div class="card rv">
@@ -426,6 +584,16 @@ body.playing.serving.you-serve #serves { display:flex; }
   <div class="logo">Paused</div>
   <div class="titleMenu"><button class="titleMenuItem" id="resumeBtn">▶ Resume</button>
   <button class="titleMenuItem plain" id="quitBtn">Quit to Menu</button></div>
+</div></div>
+
+<!-- シングルス v0.14.0: コーチ Moku のスカウティング(試合の前)とインターバル(8 点) -->
+<div class="overlay dim" id="coach"><div class="card coach">
+  <div class="chHead"><b id="chTitle"></b><span id="chSub"></span></div>
+  <div class="chTop"><canvas id="chMoku" width="150" height="190"></canvas><div class="chSay" id="chSay"></div>
+    <div class="chRival" id="chRival"><canvas id="chFace" width="150" height="190"></canvas><div id="chInfo"></div></div></div>
+  <div class="chAsk" id="chAsk"></div>
+  <div class="chPlans" id="chPlans"></div>
+  <div class="titleMenu row"><button class="titleMenuItem" id="chGo"></button><button class="titleMenuItem plain small" id="chMenu">Menu</button></div>
 </div></div>
 
 <div class="overlay dim" id="result"><div class="card">
@@ -471,25 +639,107 @@ body.playing.serving.you-serve #serves { display:flex; }
   // fast = ⚡ の印(いちばん速い最後の大会)
   var STAGES = [
     // speed / react / q / fault / smashMul / leave は Match 1 の値だけを使う(setRivals())。2〜4 の値は前の版のなごり
-    { cup: 'Moku Malaysia Masters', city: 'kl', pair: ['kon', 'ponta'],  speed: 3.4, react: 0.34, q: [0.18, 0.52, 0.30], fault: 0.16, smashMul: 0.78, leave: 0.15 },
-    { cup: 'Moku Singapore Masters', city: 'sg', pair: ['chef', 'ninja'], speed: 3.9, react: 0.28, q: [0.26, 0.54, 0.20], fault: 0.14, smashMul: 0.86, leave: 0.4 },
-    { cup: 'Moku Thailand Masters', city: 'bkk', pair: ['moyo', 'nox'],   speed: 4.4, react: 0.22, q: [0.36, 0.52, 0.12], fault: 0.11, smashMul: 0.95, leave: 0.6 },
-    { cup: 'Moku Indonesia Masters', city: 'jkt', pair: ['goro', 'koro'],  speed: 5.0, react: 0.15, q: [0.50, 0.44, 0.06], fault: 0.09, smashMul: 1.05, leave: 0.85, boss: true, fast: true }
+    // lv = 強さの段階(setRivals() と gameSpeed())。key = progress.beaten のキー(最初の4つは前の版と同じ相手ペアのキー)
+    { cup: 'Moku Malaysia Masters', city: 'kl', pair: ['kon', 'ponta'], lv: 0, speed: 3.4, react: 0.34, q: [0.18, 0.52, 0.30], fault: 0.16, smashMul: 0.78, leave: 0.15 },
+    { cup: 'Moku Singapore Masters', city: 'sg', pair: ['chef', 'ninja'], lv: 1, speed: 3.9, react: 0.28, q: [0.26, 0.54, 0.20], fault: 0.14, smashMul: 0.86, leave: 0.4 },
+    { cup: 'Moku Thailand Masters', city: 'bkk', pair: ['moyo', 'nox'], lv: 2, speed: 4.4, react: 0.22, q: [0.36, 0.52, 0.12], fault: 0.11, smashMul: 0.95, leave: 0.6 },
+    { cup: 'Moku Indonesia Masters', city: 'jkt', pair: ['goro', 'koro'], lv: 3, speed: 5.0, react: 0.15, q: [0.50, 0.44, 0.06], fault: 0.09, smashMul: 1.05, leave: 0.85, boss: true, fast: true },
+    // v0.11.0(2026-12-07、保護者の依頼): 東南アジアのあとに、BWF の大会がある地域の大会を 20 足した(全部で 24)。
+    // 大会の名前は本物の BWF World Tour の大会と街から(会場の街は年によって変わることがある)。地域ごとに「レッグ」(LEGS)にまとめ、
+    // 各レッグの最後(boss)は ⚡。強さ(lv)はレッグの始めで少し下がり、レッグの中で上がる。相手のペアは 8 人の組み合わせを変えて、
+    // 最後の World Tour Finals だけ Indonesia Masters と同じ Goro & Koro(チャンピオンがもう一度)
+    { cup: 'Moku Taipei Open', city: 'tpe', pair: ['kon', 'chef'], lv: 2 },
+    { cup: 'Moku Macau Open', city: 'mfm', pair: ['ponta', 'moyo'], lv: 2.5 },
+    { cup: 'Moku Hong Kong Open', city: 'hkg', pair: ['ninja', 'kon'], lv: 3 },
+    { cup: 'Moku Korea Open', city: 'sel', pair: ['nox', 'ponta'], lv: 3.5 },
+    { cup: 'Moku Japan Open', city: 'tyo', pair: ['goro', 'ninja'], lv: 4, boss: true, fast: true },
+    { cup: 'Moku Australian Open', city: 'syd', pair: ['chef', 'moyo'], lv: 3 },
+    { cup: 'Moku Canada Open', city: 'yyc', pair: ['koro', 'kon'], lv: 3.5 },
+    { cup: 'Moku US Open', city: 'cbf', pair: ['nox', 'goro'], lv: 4, boss: true, fast: true },
+    { cup: 'Moku Spain Masters', city: 'mad', pair: ['ponta', 'chef'], lv: 3 },
+    { cup: 'Moku French Open', city: 'par', pair: ['ninja', 'nox'], lv: 3.5 },
+    { cup: 'Moku Swiss Open', city: 'bsl', pair: ['moyo', 'koro'], lv: 3.5 },
+    { cup: 'Moku German Open', city: 'mhm', pair: ['kon', 'nox'], lv: 4 },
+    { cup: 'Moku Denmark Open', city: 'ode', pair: ['chef', 'goro'], lv: 4 },
+    { cup: 'Moku Arctic Open', city: 'van', pair: ['ninja', 'koro'], lv: 4.5 },
+    { cup: 'Moku All England Open', city: 'bhx', pair: ['goro', 'moyo'], lv: 4.5, boss: true, fast: true },
+    { cup: 'Moku India Open', city: 'del', pair: ['ponta', 'ninja'], lv: 4 },
+    { cup: 'Moku Lucknow Masters', city: 'lko', pair: ['moyo', 'kon'], lv: 4.5 },
+    { cup: 'Moku China Masters', city: 'szx', pair: ['koro', 'chef'], lv: 4.5 },
+    { cup: 'Moku China Open', city: 'czx', pair: ['nox', 'koro'], lv: 5 },
+    { cup: 'Moku World Tour Finals', city: 'hgh', pair: ['goro', 'koro'], lv: 5, boss: true, fast: true }
   ];
+  STAGES.forEach(function (d, i) { d.key = i < 4 ? d.pair.join('-') : d.city; });
   function pairName(i) { return RIVALS[STAGES[i].pair[0]].name + ' & ' + RIVALS[STAGES[i].pair[1]].name; }
+  // ── シングルス(v0.13.0、2026-12-07、保護者と決定): 同じ 24 大会にシングルスの部。YOU が1人で、Moku はコートの横のベンチでコーチ ──
+  // 相手は各大会のペアの1人目(決勝はたいてい Goro)。相手ごとのクセ(SOLO)はダブルスの得意とは別に決めた
+  // pref = ショットの好み・spd = 足の速さの差・fault = ミスの多さ(× 倍)・sm = Smash の強さ
+  var SOLO = {
+    ponta: { tag: '🔁 Rally lover', pref: { smash: 0.5, drop: 0.5, clear: 2.0, net: 0.6 }, spd: 0.3, fault: 0.7, sm: 1 },
+    kon:   { tag: '🪶 Loves drops', pref: { smash: 0.5, drop: 2.3, clear: 0.8, net: 1.2 }, spd: 0, fault: 1, sm: 1 },
+    nox:   { tag: '💥 Big smasher', pref: { smash: 2.5, drop: 0.7, clear: 0.8, net: 0.6 }, spd: 0.2, fault: 1, sm: 1.12 },
+    ninja: { tag: '🥷 Net tricks', pref: { smash: 0.6, drop: 1.2, clear: 0.6, net: 2.5 }, spd: 0.2, fault: 1, sm: 1 },
+    chef:  { tag: '🌱 Just started', pref: { smash: 0.7, drop: 1, clear: 1.3, net: 0.7 }, spd: -0.3, fault: 1.6, sm: 0.95 },
+    moyo:  { tag: '🌱 Just started', pref: { smash: 0.6, drop: 0.9, clear: 1.5, net: 1 }, spd: -0.3, fault: 1.6, sm: 0.95 },
+    koro:  { tag: '🛡️ Super defence', pref: { smash: 0.7, drop: 1, clear: 1.5, net: 1 }, spd: 0.6, fault: 0.6, sm: 1 },
+    goro:  { tag: '👑 All-round boss', pref: { smash: 1.4, drop: 1.1, clear: 1, net: 1 }, spd: 0.5, fault: 0.7, sm: 1.1 }
+  };
+  // ── コーチ Moku(v0.14.0、2026-12-07): 試合の前のスカウティング・作戦を子どもが選ぶ・8 点のインターバルにひとこと ──
+  // good = 得意・weak = 苦手(カードに出す)・plan = 苦手をつく作戦・tip = 押されている時のひとこと
+  var SCOUT = {
+    ponta: { good: 'Long, high clears', weak: 'Slow at the net', plan: 'net', tip: 'Ponta waits at the back. Make him run to the net!' },
+    kon:   { good: 'Soft drops to the front', weak: 'Can\'t stop a smash', plan: 'attack', tip: 'Kon\'s drops are slow. Step in and smash the high ones!' },
+    nox:   { good: 'Huge smashes', weak: 'Gets tired running back and forth', plan: 'corners', tip: 'Don\'t give Nox high balls in the middle. Send him to the corners!' },
+    ninja: { good: 'Tricky net shots', weak: 'Slow to the back corners', plan: 'corners', tip: 'Ninja loves the net. Clear to the back and make him run!' },
+    chef:  { good: 'Never gives up', weak: 'Misses fast smashes', plan: 'attack', tip: 'Chef Rat is still learning. Smash when it is high!' },
+    moyo:  { good: 'Big happy clears', weak: 'Not good at the net', plan: 'net', tip: 'Moyo hits high and far. Answer with soft net shots!' },
+    koro:  { good: 'Gets every smash back', weak: 'Hates running front and back', plan: 'corners', tip: 'Koro blocks every smash. Clear, then drop — front and back!' },
+    goro:  { good: 'Smash, drop, clear — everything', weak: 'A little slow at the net', plan: 'net', tip: 'Goro is strong at the back. Keep it low at the net!' }
+  };
+  // 作戦。types = その作戦のショット(数えて、インターバルと結果に出す)。苦手をつく作戦の時、そのショットのあとは相手の返球が少し苦しくなる
+  var PLANS = {
+    attack:  { icon: '💥', name: 'Attack!', how: 'Smash every high ball.', types: ['smash'] },
+    net:     { icon: '🕸️', name: 'Win at the net', how: 'Play low HAIRPINS and PUSHES.', types: ['net', 'push'] },
+    corners: { icon: '↔️', name: 'Run them around', how: 'CLEAR to the back, DROP to the front.', types: ['clear', 'drop'] }
+  };
+  var PLAN_KEYS = ['attack', 'net', 'corners'], PLAN_PRESSURE = 0.3;
+  var matchPlan = null, planPressure = false, intervalDone = false, intervalWait = false, coachOpen = false;
+  function planFits() { return !!matchPlan && sgl() && SCOUT[soloKey(settings.stage)].plan === matchPlan; }
+  function soloKey(i) { return STAGES[i].pair[0]; }
+  function sgl() { return settings.mode === 'singles'; }
+  function oppName(i) { return sgl() ? RIVALS[soloKey(i)].name : pairName(i); }
   // ゲームの速さ(2026-11-27 に変更、保護者の依頼): 最初から前の Slow(0.72)より約3割速く、大会が進むごとに約1割ずつ速く。
   // Match 1 0.94 → 2 1.03 → 3 1.13 → 4 1.25(シャトルも選手も同じ倍率なので、届く・届かないの計算は変わらない)
-  var SPEED_BASE = 0.72 * 1.3, SPEED_STEP = 1.1;
-  function gameSpeed() { return SPEED_BASE * Math.pow(SPEED_STEP, settings.stage); }
-  var settings = { stage: 0 };
-  try { var st = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); if (st) { if (STAGES[st.stage]) settings.stage = st.stage; } } catch (e) {}
+  // v0.11.0: 大会が 24 になったので、大会の番号ではなく強さの段階(lv)で決め、lv 4(約 1.37)で頭打ち
+  var SPEED_BASE = 0.72 * 1.3, SPEED_STEP = 1.1, SPEED_LV_MAX = 4;
+  function gameSpeed() { return SPEED_BASE * Math.pow(SPEED_STEP, Math.min(STAGES[settings.stage].lv, SPEED_LV_MAX)); }
+  // mode = doubles / singles。stages = それぞれの部で最後に選んだ大会(切りかえた時に戻す)
+  var settings = { stage: 0, mode: 'doubles', stages: {} };
+  try { var st = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); if (st) { if (STAGES[st.stage]) settings.stage = st.stage; if (st.mode === 'singles') settings.mode = 'singles'; if (st.stages && typeof st.stages === 'object') settings.stages = st.stages; } } catch (e) {}
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
+  // v0.15.0(2026-12-08、保護者の依頼): どちらの部かはハブのゲームの画面の「Doubles / Singles」のボタンで選ぶ(?mode=)。
+  // ゲームの中の切りかえはやめ、右のカードの上には今の部の名前だけを出す。?mode= がない時(Continue など)は前の部のまま
+  (function () {
+    var m = (location.search.match(/[?&]mode=(doubles|singles)\b/) || [])[1];
+    if (!m) return;
+    if (m !== settings.mode) {
+      settings.stages[settings.mode] = settings.stage; settings.mode = m;
+      var s2 = settings.stages[m]; settings.stage = typeof s2 === 'number' && STAGES[s2] ? s2 : 0;
+      saveSettings();
+    }
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  })();
 
-  // unlocked = 開いている相手の数(1〜4)、beaten = 相手ごとの勝った回数
+  // unlocked = 開いている大会の数(1〜24)、beaten = 大会ごとの勝った回数(キーは STAGES[].key)
   var progress = { version: 1, gameId: 'moku-badminton', played: 0, wins: 0, losses: 0, pointsWon: 0, bestRally: 0, unlocked: 1, beaten: {},
     // スタッツ(2026-11-27、保護者と子どもが選んだ: 最長ラリー・スマッシュの速さ・PERFECT の連続・YOU と Moku の決めた点・Shutout・Comeback)
     topSmash: 0, bestPerfectStreak: 0, youWinners: 0, mokuWinners: 0, badges: {}, updatedAt: null };
   try { var pr = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (pr && pr.version === 1) for (var k in pr) progress[k] = pr[k]; } catch (e) {}
+  // シングルスの部の進み具合はダブルスと別(unlocked / beaten の形は同じ。played / wins はシングルスだけの数)。記録(最長ラリーなど)は両方で共通
+  if (!progress.singles || typeof progress.singles !== 'object') progress.singles = {};
+  ['unlocked', 'played', 'wins'].forEach(function (k) { if (typeof progress.singles[k] !== 'number') progress.singles[k] = k === 'unlocked' ? 1 : 0; });
+  if (!progress.singles.beaten || typeof progress.singles.beaten !== 'object') progress.singles.beaten = {};
+  function T() { return sgl() ? progress.singles : progress; } // 今の部の unlocked / beaten
   function saveProgress() { progress.updatedAt = new Date().toISOString(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) {} }
 
   var EVAL = false; // 戦術の振り返りでショットをためす間は、ばらつきをなくす
@@ -503,18 +753,48 @@ body.playing.serving.you-serve #serves { display:flex; }
   // iPhone / iPad で音が出なくなる時の対策(2026-11-28): ①マナーモード(消音スイッチ)でも鳴らす(Moku Rhythm Cafe と同じ)
   // ②ほかのアプリや電話のあとの 'interrupted' からも戻す ③閉じられていたら作り直す ④最初のタップで無音を1つ鳴らして音を開く
   var audioOpened = false;
-  function audio() {
+  // v0.12.1(2026-12-07、「音量を上げても音が出ないことがある」): ⑤古い iPhone(iOS 16 まで。navigator.audioSession がない)は
+  // Web Audio が消音スイッチに従うので、無音の <audio> を小さくくり返し鳴らして「再生」あつかいにする(よく使われる方法)。
+  // ⑥裏に回ったり電話・ほかのアプリの音のあとに、AudioContext が running のまま音が出なくなる iPhone の不具合があるので、
+  // 戻ってきて最初にタップした時に作り直す(音は鳴らすたびに作るので、作り直しても困らない)。
+  var silentEl = null, freshCtx = false;
+  function silentUrl() { // 0.5 秒の無音の WAV
+    var n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function w(o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function playSilent() {
+    if (navigator.audioSession || document.hidden) return; // 新しい iPhone と PC は audioSession(なければ要らない)
+    if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+    try {
+      if (!silentEl) { silentEl = document.createElement('audio'); silentEl.src = silentUrl(); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny'); silentEl.preload = 'auto'; silentEl.style.display = 'none'; document.body.appendChild(silentEl); }
+      if (silentEl.paused) { var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    } catch (e) {}
+  }
+  function audio(gesture) {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (gesture) {
+      playSilent();
+      if (freshCtx && actx) { freshCtx = false; try { actx.close(); } catch (e) {} actx = null; noiseBuf = null; }
+    }
     if (!actx || actx.state === 'closed') { try { actx = new (window.AudioContext || window.webkitAudioContext)(); audioOpened = false; } catch (e) { return null; } }
-    if (actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
-    if (!audioOpened) {
+    if (actx.state !== 'running') { try { var rp = actx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+    if (!audioOpened || gesture) {
       try { var b0 = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b0; s0.connect(actx.destination); s0.start(0); audioOpened = true; } catch (e) {}
     }
     return actx;
   }
-  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { audio(); }, true); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } });
-  window.addEventListener('pageshow', function () { if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } });
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, function () { audio(true); }, true); });
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); if (silentEl) try { silentEl.pause(); } catch (e) {} return; }
+    if (actx && hiddenAt && Date.now() - hiddenAt > 1500) freshCtx = true; // 次のタップで作り直す
+    if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) freshCtx = true; if (actx && actx.state !== 'running') { try { actx.resume(); } catch (er) {} } });
+  window.addEventListener('pagehide', function () { if (silentEl) try { silentEl.pause(); } catch (e) {} });
   function tone(f0, f1, dur, vol, type, delay) {
     var a = audio(); if (!a) return; var t = a.currentTime + (delay || 0);
     var o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine';
@@ -619,7 +899,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     return n ? n.toUpperCase() : 'YOU';
   }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
-  function teamName() { return meName() + ' & MOKU'; }
+  function teamName() { return sgl() ? meName() : meName() + ' & MOKU'; }
   chars.forEach(function (ch) { ch.x = ch.side * 3; ch.z = 0; ch.tx = ch.x; ch.tz = 0; ch.wait = 0; ch.swing = 0; ch.swingOver = true;
     ch.legT = 0; ch.moving = 0; ch.jump = 0; ch.say = ''; ch.sayT = 0; });
   var PUNISH_BASE = 0.3, PUNISH_STEP = 0.1;
@@ -637,20 +917,37 @@ body.playing.serving.you-serve #serves { display:flex; }
       // 相手の強さ(2026-11-27、保護者と決定): 大会ごとに大きく変えない。足の速さ・反応・スマッシュは Match 1 のまま。
       // 変えるのは2つだけ: ①相手のミス(Late・ミスショット・アウトの球に手を出す)が大会ごとに1割ずつ減る(× 0.9)
       // ②こちらの判断ミス(打ちごろの球を渡した時)を見のがさず攻める割合が1割ずつ増える(30% → 40% → 50% → 60%)
-      var lv = settings.stage, B = STAGES[0], m = Math.pow(0.9, lv);
+      // v0.11.0: 大会の番号ではなく強さの段階(d.lv、0〜5)。攻める割合は 80% まで
+      var lv = d.lv, B = STAGES[0], m = Math.pow(0.9, lv);
       var late = B.q[2] * m, perf = B.q[0], good = 1 - perf - late;
       ch.ai = { speed: B.speed + r.spd, react: B.react + (i ? 0.04 : 0), q: [perf, good, late], fault: B.fault * m,
-        smashMul: B.smashMul * r.sm, leave: 1 - (1 - 0.5) * m, punish: PUNISH_BASE + PUNISH_STEP * lv };
+        smashMul: B.smashMul * r.sm, leave: 1 - (1 - 0.5) * m, punish: Math.min(0.8, PUNISH_BASE + PUNISH_STEP * lv) };
     });
+    if (sgl()) { // シングルス: 1人目だけがコートに。クセ(SOLO)と、1人でコート全体を守るぶん少し速い足(SOLO_SPEED)
+      var sk = soloKey(settings.stage), so = SOLO[sk], ch2 = chars[2], R2 = RIVALS[sk], B2 = STAGES[0];
+      ch2.kind = sk; ch2.name = R2.name; ch2.racket = R2.racket; ch2.pref = so.pref;
+      ch2.ai.speed = B2.speed + SOLO_SPEED + so.spd; ch2.ai.react = B2.react; ch2.ai.fault *= so.fault; ch2.ai.smashMul = B2.smashMul * so.sm;
+    }
+    benchAll();
     YOU.ai = demo ? MOKU_AI : null;
-    document.getElementById('team1').textContent = pairName(settings.stage);
+    document.getElementById('team1').textContent = oppName(settings.stage);
     document.getElementById('team0').textContent = teamName();
-    if (bg && builtCity !== d.city) buildBg();
+    document.getElementById('flag0').style.background = YOU.look.shirt || '#4FA3E0'; // チームの色: YOU のシャツ / 相手のラケット
+    document.getElementById('flag1').style.background = RIVALS[sgl() ? soloKey(settings.stage) : d.pair[0]].racket;
+    if (bg && (builtCity !== d.city || builtMode !== settings.mode)) buildBg();
   }
   function speedOf(ch) { return ch.ai ? ch.ai.speed : ch.speed; }
   function reactOf(ch) { return ch.ai ? ch.ai.react : ch.react; }
-  function teamOf(t) { return t === 0 ? [chars[0], chars[1]] : [chars[2], chars[3]]; }
-  function partnerOf(ch) { var m = teamOf(ch.team); return m[0] === ch ? m[1] : m[0]; }
+  function teamOf(t) { return sgl() ? [chars[t * 2]] : t === 0 ? [chars[0], chars[1]] : [chars[2], chars[3]]; }
+  function partnerOf(ch) { var m = teamOf(ch.team); return m[0] === ch ? m[1] || ch : m[0]; }
+  // シングルスの時、コートに立つのは YOU と相手の1人だけ。Moku はコートの横のベンチ、相手の2人目は出ない
+  var SOLO_SPEED = 0.8, BENCH = { x: -3.3, z: -HW - 0.95 }; // ベンチはコートの奥の横(手前だとスマホで画面の下に切れる)
+  function onCourt(ch) { return !sgl() || ch === chars[0] || ch === chars[2]; }
+  function benchAll() {
+    MOKU.bench = sgl(); chars[3].off = sgl();
+    if (sgl()) { MOKU.x = MOKU.tx = BENCH.x; MOKU.z = MOKU.tz = BENCH.z; MOKU.moving = 0; MOKU.swing = 0; chars[3].x = chars[3].tx = 30; }
+  }
+  function sideW() { return sgl() ? SW : HW; } // 横の線(シングルスは内側の線)
 
   // ── 試合の状態 ──
   var phase = 'title', demo = true, paused = false, now = 0;
@@ -670,7 +967,8 @@ body.playing.serving.you-serve #serves { display:flex; }
     score = [0, 0]; servingTeam = 0; rightCourt = [chars[0], chars[2]]; rally = 0; matchBestRally = 0;
     prevServing = 0; ump.sayT = 0; boardTok++;
     decisions = [];
-    ms = { topSmash: 0, perfectRun: 0, bestPerfect: 0, you: 0, moku: 0, rivalErr: 0, maxBehind: 0 };
+    ms = { topSmash: 0, perfectRun: 0, bestPerfect: 0, you: 0, moku: 0, rivalErr: 0, maxBehind: 0, plan: 0 };
+    planPressure = false; intervalDone = false; intervalWait = false;
     server = chars[0];
     setRivals(); updateBoard();
   }
@@ -680,6 +978,16 @@ body.playing.serving.you-serve #serves { display:flex; }
     phase = 'serve'; shuttle.live = false; shuttle.trail = []; netHit = false; hits = 0; lastSide = 0; lastHitter = null;
     assigned = null; contact = null; predicted = null; rally = 0;
     var sT = servingTeam, rT = 1 - sT, even = score[sT] % 2 === 0;
+    if (sgl()) { // シングルス: サーブする人の点が偶数なら右、奇数なら左のコートから(受ける人も同じ側)
+      server = chars[sT * 2]; receiver = chars[rT * 2];
+      [server, receiver].forEach(function (ch) {
+        var zs = courtSign(ch.team, even), s = ch.side;
+        if (ch === server) { ch.tx = s * 2.7; ch.tz = zs * 0.55; }
+        else { recvStance = ch.team === 1 && Math.random() < 0.45 ? 'back' : 'front'; ch.tx = s * (recvStance === 'back' ? 4.1 : 3.0); ch.tz = zs * 0.9; }
+        ch.x = ch.tx; ch.z = ch.tz; ch.wait = 0; ch.swing = 0; ch.jump = 0;
+      });
+      benchAll();
+    } else {
     var sm = teamOf(sT); server = even ? rightCourt[sT] : (rightCourt[sT] === sm[0] ? sm[1] : sm[0]);
     var rm = teamOf(rT); receiver = even ? rightCourt[rT] : (rightCourt[rT] === rm[0] ? rm[1] : rm[0]);
     chars.forEach(function (ch) {
@@ -693,6 +1001,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       else { ch.tx = s * 4.3; ch.tz = zs * 1.4; }
       ch.x = ch.tx; ch.z = ch.tz; ch.wait = 0; ch.swing = 0; ch.jump = 0;
     });
+    }
     holdShuttle();
     serveTimer = server === YOU && !demo ? 0 : rnd(1.0, 1.5);
     document.body.classList.add('serving');
@@ -704,16 +1013,16 @@ body.playing.serving.you-serve #serves { display:flex; }
 
   // ── ねらう場所 ──
   function aimZ(ch, type) {
-    var opp = teamOf(1 - ch.team), cands = [-2.35, -1.25, 0, 1.25, 2.35], best = 0, bestV = -1;
+    var opp = teamOf(1 - ch.team), cands = sgl() ? [-2.0, -1.05, 0, 1.05, 2.0] : [-2.35, -1.25, 0, 1.25, 2.35], best = 0, bestV = -1;
     for (var i = 0; i < cands.length; i++) {
-      var z = cands[i], v = Math.min(Math.abs(z - opp[0].z), Math.abs(z - opp[1].z)) + (ch.ai && !demo ? rnd(0, 1.6) : rnd(0, 0.5));
+      var z = cands[i], v = Math.min.apply(null, opp.map(function (o) { return Math.abs(z - o.z); })) + (ch.ai && !demo ? rnd(0, 1.6) : rnd(0, 0.5));
       if (type === 'net' || type === 'drop') v -= Math.abs(z) * 0.25; // 前へ落とす球は真ん中寄り
       if (v > bestV) { bestV = v; best = z; }
     }
     return best;
   }
   function serviceZ(rT) { // サーブを受ける人のコートの真ん中
-    var even = score[servingTeam] % 2 === 0; return courtSign(rT, even) * 1.5;
+    var even = score[servingTeam] % 2 === 0; return courtSign(rT, even) * (sgl() ? 1.3 : 1.5);
   }
   // type: clear / drop / smash / net / short / long。q: perfect / good / late
   function makeShot(ch, type, q, fault) {
@@ -737,8 +1046,26 @@ body.playing.serving.you-serve #serves { display:flex; }
         if (ang < 60 * D2R) ang += 6 * D2R; else dx += 0.35;
         v = solveSpeed(from, r * dx, tz, ang);
       }
+    } else if (type === 'push' && q !== 'late') {
+      // v0.11.0(2026-12-07、SmashTour v0.16.0 に合わせた): ネットの白帯すれすれを越えて、速い球で、相手コートの真ん中より手前に
+      // 鋭く床に刺さる。速さ(Perfect 22 / Good 19)から始めて、その速さでネットを越えられる一番低い角度(=いちばん鋭い弾道)を
+      // 下向き 45° からさがす。落ちる所が深すぎる(Perfect 3.0m / Good 3.4m より奥)時は、少しずつ遅くする(遅いほど手前で落ちる)
+      var top = q === 'perfect' ? 22 : 19, deep = q === 'perfect' ? 3.0 : 3.4 + rnd(-0.15, 0.15), sharpOk = false;
+      tz = sign(tz || 1) * 1.6;
+      // ネットのすぐ前の白帯より低い球は速く打てないので、ゆっくり(6 まで)押し込む。それでも越えられない時はヘアピンの弾道
+      var cleared = null;
+      for (var sp3 = top; sp3 >= 6 && !sharpOk; sp3 -= 1.5) {
+        for (var pa = -45; pa <= 40; pa += 1.5) {
+          v = velFor(from, r * 3, tz, pa * D2R, sp3);
+          if (netHeight(from, v) >= NET_H + 0.06) { sharpOk = range(from, v) <= deep + Math.abs(from[0]) + 0.1; if (range(from, v) < HL + Math.abs(from[0]) - 0.3) cleared = v; break; }
+        }
+      }
+      if (!sharpOk) {
+        if (cleared) v = cleared;
+        else { ang = 50 * D2R; dx = 1.2; v = solveSpeed(from, r * dx, tz, ang); for (var ph = 0; ph < 14 && netHeight(from, v) < NET_H + 0.12; ph++) { if (ang < 60 * D2R) ang += 6 * D2R; else dx += 0.35; v = solveSpeed(from, r * dx, tz, ang); } }
+      }
     } else if (type === 'push') {
-      // プッシュ(2026-11-27 に変更): 奥ではなく、相手コートの真ん中より手前(ネットから 2〜3m)へ、速く下向きに刺す。
+      // プッシュ(2026-11-27 に変更。v0.11.0 からは Late の時だけこちら): 奥ではなく、相手コートの真ん中より手前(ネットから 2〜3m)へ、速く下向きに刺す。
       // ネットを越えられる一番低い角度で、決まった速さで打つ。Late は遅く、少し奥にふわっと浮く(返されやすい)
       var pspd = q === 'perfect' ? 19 : q === 'good' ? 16 : 10;
       dx = q === 'perfect' ? 2.2 : q === 'good' ? 2.6 + rnd(-0.2, 0.2) : 3.6;
@@ -753,11 +1080,11 @@ body.playing.serving.you-serve #serves { display:flex; }
       var spd = (q === 'perfect' ? 34 : q === 'good' ? 27 : 19) * (ch.ai ? ch.ai.smashMul : 1);
       dx = q === 'perfect' ? 3.1 : q === 'good' ? 3.8 : 4.9;
       if (jumpNow) { spd = q === 'perfect' ? 46 : q === 'good' ? 35 : 22; dx = q === 'perfect' ? 2.5 : q === 'good' ? 3.2 : 4.6; } // ジャンプスマッシュ
-      if (q === 'perfect') tz = sign(tz || 1) * 2.4;
+      if (q === 'perfect') tz = sign(tz || 1) * (sgl() ? 2.05 : 2.4);
       v = solveAngle(from, r * dx, tz, spd);
       for (var j = 0; j < 8 && netHeight(from, v) < NET_H + 0.08; j++) { dx += 0.45; v = solveAngle(from, r * dx, tz, spd); }
-    } else { // long serve
-      dx = LSL - 0.35; ang = 44 * D2R; v = lowerToFit(from, r * dx, tz, ang, solveSpeed(from, r * dx, tz, ang));
+    } else { // long serve(シングルスはいちばん奥の線まで)
+      dx = sgl() ? HL - 0.45 : LSL - 0.35; ang = 44 * D2R; v = lowerToFit(from, r * dx, tz, ang, solveSpeed(from, r * dx, tz, ang));
     }
     if (fault) { // ミス: ネットか、外へ
       if (Math.random() < 0.5) v = solveSpeed(from, r * 0.35, tz, -0.25);
@@ -774,13 +1101,16 @@ body.playing.serving.you-serve #serves { display:flex; }
   function canSmash(y) { return y >= 1.85; }
   function canNet(ch) { return Math.abs(ch.x) < 2.9; }
   function canNetAt(x) { return Math.abs(x) < 2.9; }
-  function canPush(ch, y) { return Math.abs(ch.x) < 3.2 && y >= 1.1; } // プッシュはネット前で、ある程度の高さの球だけ
+  function canPush(ch, y) { return Math.abs(ch.x) < 3.2 && y >= 0.85; } // プッシュはネット前で、ある程度の高さの球だけ(v0.11.0 で 1.1m → 0.85m。短押しがプッシュになりやすく)
   function doHit(ch, type, q, fault) {
     var y = shuttle.p[1];
     shuttle.v = makeShot(ch, type, q, fault);
     shuttle.live = true;
     var serve = type === 'short' || type === 'long';
-    rallyShots.push({ type: type, team: ch.team, who: ch.id, y: +y.toFixed(2), q: q, jump: !!jumpNow });
+    rallyShots.push({ type: type, team: ch.team, who: ch.id, y: +y.toFixed(2), q: q, jump: !!jumpNow, x: +Math.abs(ch.x).toFixed(2) });
+    var inPlan = !demo && ch === YOU && sgl() && matchPlan && PLANS[matchPlan].types.indexOf(type) >= 0;
+    if (inPlan) ms.plan++;
+    planPressure = inPlan && planFits() && !fault; // 苦手をついた: 次の相手の返球が少し苦しくなる
     lastSide = ch.side; lastHitter = ch; hits++; netHit = false;
     if (!serve) { rally++; if (rally > matchBestRally) matchBestRally = rally; }
     ch.swing = 0.28; ch.swingOver = y > 1.7; if (type === 'smash') ch.jump = 0.4;
@@ -808,6 +1138,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     var q = aiQuality(ch.ai);
     // サーブの返球: 立ち位置の逆をつかれたら(前にいて LONG / 後ろにいて SHORT)、苦しい返球になりやすい
     if (hits === 1 && ch === receiver && ((recvStance === 'front' && lastServe === 'long') || (recvStance === 'back' && lastServe === 'short'))) q = ['perfect', 'good', 'late'][pickW([0.05, 0.35, 0.6])];
+    if (planPressure && ch.team === 1 && q !== 'late' && Math.random() < PLAN_PRESSURE) q = q === 'perfect' ? 'good' : 'late';
     var f = q === 'late' ? Math.random() < Math.min(0.6, ch.ai.fault * 3) : q === 'good' ? Math.random() < ch.ai.fault * 0.4 : false;
     var type = aiShot(ch);
     if (ch.team === 1 && ch.ai.punish && playerGaveChance(ch) && Math.random() < ch.ai.punish) {
@@ -869,6 +1200,9 @@ body.playing.serving.you-serve #serves { display:flex; }
   };
   // レッスンごとの Tactics score / Mastery を出すレッスン(2026-11-27 に 10 に。6〜10 は子どもたちが候補 8 つから選んだ 5 つ)
   var FIVE = ['attack', 'back', 'net', 'space', 'serve', 'keepattack', 'frontback', 'block', 'frontlow', 'mix'];
+  // シングルスのレッスン(v0.16.0、2026-12-08。シングルスの試合でだけ出番がある。SOLO_KEYS / soloSits)
+  var SOLO_KEYS = ['opencourt', 'buytime', 'keepin'];
+  var ALL_LESSONS = FIVE.concat(SOLO_KEYS);
   // バーの一覧(弱いレッスン = いちばん低い % に「Your habit」)
   // レッスンのカード(5 つ。Lesson 6〜10 もこの LESSON_LIST に足せば同じように並ぶ)
   // ── 達成度(Mastery): そのレッスンをどれだけ理解して、実践できているか(2026-11-27、保護者と決定)──
@@ -884,9 +1218,9 @@ body.playing.serving.you-serve #serves { display:flex; }
     return { acc: acc, good: q.g, und: und, prac: prac, mastery: Math.round(100 * (0.5 * und + 0.5 * prac)) };
   }
   // before: 試合の前の達成度(Review では、この試合でどれだけ上がったかを出す)
-  function lessonTiles(before) {
+  function lessonTiles(before, soloFirst) {
     var weak = null; // Your habit! = 最近の正しく選べた割合がいちばん低いレッスン(80% 未満、4 回以上)
-    FIVE.forEach(function (k) { var pt = lessonParts(k), r = ((progress.lessonRecent || {})[k] || ''); if (pt && r.length >= 4 && pt.acc < MASTER_ACC && (!weak || pt.acc < weak.acc)) weak = { k: k, acc: pt.acc }; });
+    ALL_LESSONS.forEach(function (k) { var pt = lessonParts(k), r = ((progress.lessonRecent || {})[k] || ''); if (pt && r.length >= 4 && pt.acc < MASTER_ACC && (!weak || pt.acc < weak.acc)) weak = { k: k, acc: pt.acc }; });
     // 5 つずつ 2 ページ(Basics / Rally smarts)を横にスクロール。各カードに、何のレッスンかを短い1行で(2026-11-27)
     function tile(k) {
       var L = LESSONS[k], pt = lessonParts(k), m = pt ? pt.mastery : null;
@@ -898,12 +1232,14 @@ body.playing.serving.you-serve #serves { display:flex; }
         '<div class="lrow"><span class="bar"><i style="width:' + (m || 0) + '%"></i></span>' +
         '<span class="lp">' + (m == null ? '–' : m + '%') + (d ? '<small class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '') + d + '</small>' : '') + '</span></div></div>';
     }
-    var pages = [['Basics', FIVE.slice(0, 5)], ['Rally smarts', FIVE.slice(5)]];
-    return '<div class="ltabs">' + pages.map(function (pg, i) { return '<button class="ltab' + (i ? '' : ' on') + '" data-page="' + i + '">' + (i + 1) + '. ' + pg[0] + ' <small>' + (i * 5 + 1) + '–' + (i * 5 + pg[1].length) + '</small></button>'; }).join('') + '</div>' +
-      '<div class="lpages">' + pages.map(function (pg) { return '<div class="lgrid">' + pg[1].map(tile).join('') + '</div>'; }).join('') + '</div>' +
+    // シングルスのページ(3 つ): シングルスの試合の Review では先頭に、ほかはシングルスで遊んだことがあれば最後に
+    var pages = [['Basics', FIVE.slice(0, 5), 1], ['Rally smarts', FIVE.slice(5), 6]], soloPg = ['🧍 Singles', SOLO_KEYS, 11];
+    if (soloFirst) pages.unshift(soloPg); else if (SOLO_KEYS.some(function (k) { return lessonParts(k); }) || (progress.singles && progress.singles.played)) pages.push(soloPg);
+    return '<div class="ltabs">' + pages.map(function (pg, i) { return '<button class="ltab' + (i ? '' : ' on') + '" data-page="' + i + '">' + (pg[2] === 11 ? '' : (pg[2] > 1 ? 2 : 1) + '. ') + pg[0] + ' <small>' + pg[2] + '–' + (pg[2] + pg[1].length - 1) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="lpages">' + pages.map(function (pg) { return '<div class="lgrid' + (pg[1].length === 3 ? ' three' : '') + '">' + pg[1].map(tile).join('') + '</div>'; }).join('') + '</div>' +
       '<div class="ldetail hint">% = Mastery: how well you know and use each lesson. Tap one to learn more.</div>';
   }
-  function masterySnapshot() { var o = {}; FIVE.forEach(function (k) { var pt = lessonParts(k); o[k] = pt ? pt.mastery : null; }); return o; }
+  function masterySnapshot() { var o = {}; ALL_LESSONS.forEach(function (k) { var pt = lessonParts(k); o[k] = pt ? pt.mastery : null; }); return o; }
   // お手本のアニメーション(GIF のようにくり返す): 相手から球が来る → YOU が打つ → 緑の正しいショットで落ちる。赤の点線と ✗ はよくあるまちがい
   function drawLessonAnim(cv2, k, t) {
     var g = cv2.getContext('2d'), Wd = 320, Hd = 180, ex = BOOK[k].ex, T = t % 2.8;
@@ -920,7 +1256,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     g.strokeStyle = 'rgba(226,87,60,.55)'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(bad[0], bad[1]); g.quadraticCurveTo(bad[2], bad[3], bad[4], bad[5]); g.stroke(); g.setLineDash([]);
     g.strokeStyle = '#E2573C'; g.lineWidth = 3; g.beginPath(); g.moveTo(bad[4] - 6, bad[5] - 6); g.lineTo(bad[4] + 6, bad[5] + 6); g.moveTo(bad[4] + 6, bad[5] - 6); g.lineTo(bad[4] - 6, bad[5] + 6); g.stroke();
     var who = [['#4FA3E0', 9], ['#C99366', 7], ['#B59CF0', 7], ['#E8A65A', 7]];
-    ex.pos.forEach(function (q, i) { g.fillStyle = who[i][0]; g.strokeStyle = '#4A2E1A'; g.lineWidth = 2; g.beginPath(); g.arc(X(q[0]), Z(q[1]), who[i][1], 0, TAU); g.fill(); g.stroke(); });
+    ex.pos.forEach(function (q, i) { if (BOOK[k].sg && (i === 1 || i === 3)) return; g.fillStyle = who[i][0]; g.strokeStyle = '#4A2E1A'; g.lineWidth = 2; g.beginPath(); g.arc(X(q[0]), Z(q[1]), who[i][1], 0, TAU); g.fill(); g.stroke(); });
     var sh, serve = k === 'serve', u;
     if (T < 0.8 && !serve) { u = T / 0.8; var src = [X(ex.pos[2][0]), Z(ex.pos[2][1])]; sh = [src[0] + (x0 - src[0]) * u, src[1] + (z0 - src[1]) * u - Math.sin(u * Math.PI) * 22]; }
     else if (T < 0.95) { sh = [x0, z0]; }
@@ -993,6 +1329,36 @@ body.playing.serving.you-serve #serves { display:flex; }
   };
   var NEW_FIVE = ['keepattack', 'frontback', 'block', 'frontlow', 'mix'];
   NEW_FIVE.forEach(function (k) { LESSONS[k] = NEW_LESSONS[k]; NEXT_TIP[k] = NEW_TIP[k]; });
+  // ── シングルスのレッスン(v0.16.0、2026-12-08。シングルスの第3段階)──
+  // ひとりでコート全体を守るシングルスならではの3つ。コーチ Moku の言葉で。判定はルール(soloSits)。
+  // ① Open court: 相手がネット前から打った(か、真ん中(ネットから 3.5m)より前にいる)→ 奥へ CLEAR。奥から打った → DROP など前へ。
+  // ② Buy time: 遅れた / 奥の角に振られて低い球 → 高く深い CLEAR で真ん中にもどる時間を作る(物理でも良ければ良い判断)。
+  // ③ Keep it in: シングルスは横の線が内側なのでせまい。外・ネットになったショット(ほかに入るショットがあった時)。
+  var SOLO_LESSONS = {
+    opencourt: { icon: '🏃', title: 'Open court', why: 'Your rival had just hit from the other end and was still running back. In singles there is no partner to help — hit to the open end of the court!', tip: 'Find the open court, moku!' },
+    buytime:   { icon: '⏳', title: 'Buy time', why: 'You were stretched or late. A high, deep CLEAR gives you time to run back to the middle.', tip: 'In trouble? Clear it high, moku!' },
+    keepin:    { icon: '📏', title: 'Keep it in', why: 'Singles lines are narrow! That shot went out or into the net. A safer shot keeps the rally alive.', tip: 'Singles lines are narrow, moku!' }
+  };
+  var SOLO_TIP = {
+    opencourt: 'Rival hit from the net → CLEAR · from the back → DROP',
+    buytime: 'Late or stretched → high, deep CLEAR',
+    keepin: 'Narrow lines → play the safe shot'
+  };
+  SOLO_KEYS.forEach(function (k) { LESSONS[k] = SOLO_LESSONS[k]; NEXT_TIP[k] = SOLO_TIP[k]; });
+  var SOLO_HOME = 3.5; // シングルスで相手がもどる真ん中(ネットからの距離)
+  function soloSits(d, y, x) {
+    var out = [], rv = d.pos[2], me = d.pos[0], t = d.type, pv = d.prev;
+    if (!d.sg || d.serve) return out;
+    // 相手がどこから打ったか(打ったあとは真ん中へもどろうと走っている)。今立っている所が外れていればそれも
+    var rx = pv && pv.team === 1 && pv.x != null ? pv.x : Math.abs(rv[0]);
+    if (Math.abs(rv[0]) < SOLO_HOME - 1.0 || Math.abs(rv[0]) > SOLO_HOME + 1.2) rx = Math.abs(rv[0]);
+    if (rx < SOLO_HOME - 1.0) out.push({ id: 'opencourt', good: t === 'clear' || (t === 'smash' && y >= 1.85) });
+    else if (rx > SOLO_HOME + 1.2) out.push({ id: 'opencourt', good: t === 'drop' || t === 'net' || t === 'push' || (t === 'smash' && x <= 5.0) });
+    if ((d.q === 'late' && y < 2.2) || (y < 1.85 && Math.abs(me[0]) > 5.0 && Math.abs(me[1]) > 1.5)) out.push({ id: 'buytime', good: t === 'clear' || d.good });
+    var r = d.res || {}, safe = Object.keys(r).some(function (k) { return !r[k].out && !r[k].net; }), risky = Object.keys(r).some(function (k) { return r[k].out || r[k].net; });
+    if (safe && risky) out.push({ id: 'keepin', good: !(r[t] && (r[t].out || r[t].net)) });
+    return out;
+  }
   // ラリーの流れ(この前の相手のショット・その前の味方のショット・YOU のそれまでのショット)を見て、Lesson 6〜10 の出番と良し悪しを決める
   function newLessonSits(d, y, x) {
     var out = [], pv = d.prev, p2 = d.prev2, m = d.mine || [];
@@ -1009,11 +1375,12 @@ body.playing.serving.you-serve #serves { display:flex; }
     return out.filter(function (s) { return NEW_FIVE.indexOf(s.id) >= 0; });
   }
   
+  function soloBad(d) { var s0 = (d.newSits || []).filter(function (q) { return SOLO_KEYS.indexOf(q.id) >= 0 && !q.good; })[0]; return s0 ? s0.id : null; }
   function sitGood(d, k) { var ns = (d.newSits || []).filter(function (s0) { return s0.id === k; })[0]; return ns ? ns.good : d.good; }
   var SHOT_NAME = { smash: 'SMASH', clear: 'CLEAR', drop: 'DROP', net: 'HAIRPIN', push: 'PUSH', short: 'SHORT SERVE', long: 'LONG SERVE' };
   function noteDecision(type, q, serve, jump) {
     if (demo) return;
-    decisions.push({ type: type, q: q, serve: serve, jump: jump, stance: serve ? recvStance : null, p: shuttle.p.slice(), pos: chars.map(function (c0) { return [c0.x, c0.z]; }),
+    decisions.push({ type: type, q: q, serve: serve, jump: jump, sg: sgl(), stance: serve ? recvStance : null, p: shuttle.p.slice(), pos: chars.map(function (c0) { return [c0.x, c0.z]; }),
       score: score.slice(), st: servingTeam, pointNo: score[0] + score[1], result: null,
       prev: rallyShots.length ? rallyShots[rallyShots.length - 1] : null, prev2: rallyShots.length > 1 ? rallyShots[rallyShots.length - 2] : null,
       mine: rallyShots.filter(function (r) { return r.who === 'you'; }).map(function (r) { return r.type; }) });
@@ -1023,10 +1390,10 @@ body.playing.serving.you-serve #serves { display:flex; }
     var sim = simulate(shuttle.p, v, 6), end = sim.end;
     if (sim.net) return { val: -3, land: [0.05, end ? end.z : 0], net: true };
     if (!end) return { val: -3, land: [0, 0] };
-    var inB = serve ? (end.x >= SSL && end.x <= LSL && end.z * serviceZ(1) >= -0.02 && Math.abs(end.z) <= HW) : (end.x > 0 && end.x <= HL && Math.abs(end.z) <= HW);
+    var zw = sideW(), inB = serve ? (end.x >= SSL && end.x <= (sgl() ? HL : LSL) && end.z * serviceZ(1) >= -0.02 && Math.abs(end.z) <= zw) : (end.x > 0 && end.x <= HL && Math.abs(end.z) <= zw);
     if (!inB) return { val: -2.5, land: [end.x, end.z], out: true };
     var hs = [2.45, 1.15, 0.35], best = -9, high = false;
-    [chars[2], chars[3]].forEach(function (ch) {
+    teamOf(1).forEach(function (ch) {
       for (var h = 0; h < hs.length; h++) for (var i = 0; i < sim.pts.length; i++) {
         var o = sim.pts[i]; if (!(o.x >= 0.5 && o.vy < 0 && o.y <= hs[h])) continue;
         var m = o.t - (reactOf(ch) + Math.hypot(o.x + 0.25 - ch.x, o.z - ch.z) / speedOf(ch));
@@ -1056,7 +1423,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       d.best = d.stance === 'back' ? 'short' : 'long'; d.good = d.type === d.best; d.gap = d.good ? 0 : 1;
     }
     // どのレッスンか
-    var oppFront = Math.min(Math.abs(d.pos[2][0]), Math.abs(d.pos[3][0])) < 2.6, x = Math.abs(d.p[0]);
+    var oppFront = Math.min(Math.abs(d.pos[2][0]), sgl() ? 99 : Math.abs(d.pos[3][0])) < 2.6, x = Math.abs(d.p[0]);
     // レッスンごとの Tactics score 用: その場面がどのレッスンの「出番」だったか(1つの場面が2つに入ることもある)
     d.sits = [];
     if (d.serve) d.sits.push('serve');
@@ -1066,9 +1433,10 @@ body.playing.serving.you-serve #serves { display:flex; }
       if (canNetAt(d.p[0]) && y < 1.6) d.sits.push('net');
       if (oppFront) d.sits.push('space');
     }
-    d.newSits = newLessonSits(d, y, x); d.newSits.forEach(function (s0) { d.sits.push(s0.id); });
+    d.newSits = newLessonSits(d, y, x).concat(soloSits(d, y, x)); d.newSits.forEach(function (s0) { d.sits.push(s0.id); });
     if (d.good) d.lesson = null;
     else if (d.serve) d.lesson = 'serve';
+    else if (d.sg && soloBad(d)) d.lesson = soloBad(d); // シングルスでは、シングルスのレッスンを先に
     else if (d.best === 'smash' && y >= 1.85) d.lesson = 'attack';
     else if (d.type === 'smash' && x > 5.0) d.lesson = 'back';
     else if (d.best === 'net' && d.type === 'clear' && y < 1.6) d.lesson = 'net';
@@ -1088,10 +1456,10 @@ body.playing.serving.you-serve #serves { display:flex; }
     var nPraise = cards.length ? 1 : 2;
     praise.slice(0, nPraise).forEach(function (d) { d.praise = true; cards.push(d); });
     var miss = {}; bad.forEach(function (d) { miss[d.lesson] = (miss[d.lesson] || 0) + 1; });
-    var per = {}; FIVE.forEach(function (k) { per[k] = { n: 0, g: 0 }; });
+    var per = {}; ALL_LESSONS.forEach(function (k) { per[k] = { n: 0, g: 0 }; });
     decisions.forEach(function (d) { d.sits.forEach(function (k) { per[k].n++; if (sitGood(d, k)) per[k].g++; }); });
     if (n) cards.unshift({ summary: true });
-    return { tactics: tactics, total: n, cards: cards, miss: miss, per: per };
+    return { tactics: tactics, total: n, cards: cards, miss: miss, per: per, sg: sgl() };
   }
 
   // ── だれがシャトルを取るか(打つたびに先の動きを計算して決める)──
@@ -1135,12 +1503,19 @@ body.playing.serving.you-serve #serves { display:flex; }
   function inBounds(x, z, side) {
     if (hits === 1 && lastHitter === server) { // サーブ: 受ける人のサービスコート
       var zs = courtSign(1 - servingTeam, score[servingTeam] % 2 === 0), ax = x * side;
-      return ax >= SSL && ax <= LSL && z * zs >= -0.02 && Math.abs(z) <= HW;
+      return ax >= SSL && ax <= (sgl() ? HL : LSL) && z * zs >= -0.02 && Math.abs(z) <= sideW();
     }
-    return Math.abs(x) <= HL && Math.abs(z) <= HW;
+    return Math.abs(x) <= HL && Math.abs(z) <= sideW();
   }
   // ダブルスの立ち位置: 攻める時は前と後ろ、守る時は左右に並ぶ
   function formation() {
+    if (sgl()) { // シングルス: 打ったら真ん中(センター)へもどる。シャトルのある側へ少しだけ寄る
+      [0, 1].forEach(function (t) {
+        var ch = chars[t * 2]; if (ch === assigned) return;
+        ch.tx = ch.side * 3.5; ch.tz = clamp(shuttle.p[2] * 0.15, -0.6, 0.6);
+      });
+      return;
+    }
     [0, 1].forEach(function (t) {
       var m = teamOf(t), s = t === 0 ? -1 : 1, sz = shuttle.p[2];
       m.forEach(function (ch) {
@@ -1171,7 +1546,7 @@ body.playing.serving.you-serve #serves { display:flex; }
   function pointTo(w, word) {
     introBanner = false;
     phase = 'point'; pointTimer = 1.7; assigned = null; contact = null;
-    if (w === servingTeam) { var m = teamOf(w); rightCourt[w] = rightCourt[w] === m[0] ? m[1] : m[0]; }
+    if (w === servingTeam) { if (!sgl()) { var m = teamOf(w); rightCourt[w] = rightCourt[w] === m[0] ? m[1] : m[0]; } }
     else servingTeam = w;
     score[w]++;
     var pointNo = score[0] + score[1] - 1;
@@ -1184,12 +1559,18 @@ body.playing.serving.you-serve #serves { display:flex; }
     else crowdReact(rally >= 12 ? 'clap' : 'aww');
     if (!demo) {
       var gw = winnerOf();
-      callTxt = (gw >= 0 ? 'Game! ' + (gw === 0 ? teamName() : pairName(settings.stage)) + ' win' : (serviceOver ? 'Service over. ' : '') + scoreCall() + (gamePoint() ? ', game point' : ''));
+      if (sgl() && !intervalDone && gw < 0 && Math.max(score[0], score[1]) === 8) { intervalDone = true; intervalWait = true; } // 8 点のインターバル
+      callTxt = (gw >= 0 ? 'Game! ' + (gw === 0 ? teamName() : oppName(settings.stage)) + (sgl() ? ' wins' : ' win') : (serviceOver ? 'Service over. ' : '') + scoreCall() + (gamePoint() ? ', game point' : ''));
       if (w === 0 && lastHitter === YOU) ms.you++; else if (w === 0 && lastHitter === MOKU) ms.moku++; else if (w === 0) ms.rivalErr++;
       if (score[1] - score[0] > ms.maxBehind) ms.maxBehind = score[1] - score[0];
+      if (sgl()) { // シングルス: ベンチの Moku は、点を取ると立ち上がって大よろこび、取られると頭をかかえる
+        MOKU.mood = w === 0 ? 'cheer' : 'sad'; MOKU.moodT = 1.6; if (w === 0) MOKU.jump = 0.4;
+        if (w === 0) { progress.pointsWon++; sfx.win(); say(MOKU, ['Yay!', 'Go go go!', 'Hoo-hoo!', 'You did it!'][Math.floor(Math.random() * 4)]); }
+        else { sfx.lose(); say(MOKU, ['Oh nooo…', 'It\'s okay!', 'Next one!', 'You got this!'][Math.floor(Math.random() * 4)]); }
+      } else
       if (w === 0) { progress.pointsWon++; sfx.win(); say(MOKU, ['Yay!', 'We did it!', 'Hoo-hoo!', 'Great teamwork!'][Math.floor(Math.random() * 4)]); }
       else { sfx.lose(); say(MOKU, ['It\'s okay!', 'Next one!', 'We got this!'][Math.floor(Math.random() * 3)]); }
-      showBanner(word, w === 0 ? 'Point for ' + teamName() + '!' : 'Point for ' + pairName(settings.stage));
+      showBanner(word, w === 0 ? 'Point for ' + teamName() + '!' : 'Point for ' + oppName(settings.stage));
     }
     // スコアの数字は少しあとで1つ増やす(どちらに入ったかが見えるように。2026-11-29)。主審の読み上げも同じ時に
     var tok = ++boardTok;
@@ -1211,6 +1592,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     var w = winnerOf();
     if (demo) { if (w >= 0) { score = [0, 0]; } setupServe(); return; }
     if (w >= 0) return endMatch(w);
+    if (intervalWait) { intervalWait = false; openCoach('interval'); return; }
     setupServe();
   }
   var nextStage = 0, review = { cards: [] };
@@ -1218,6 +1600,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     phase = 'over'; document.body.classList.remove('serving', 'you-serve'); hideHint();
     var st = settings.stage, opened = false;
     progress.played++; if (w === 0) progress.wins++; else progress.losses++;
+    if (sgl()) { progress.singles.played++; if (w === 0) progress.singles.wins++; }
     // 新記録(この試合の前の記録と比べる)
     var rec = { rally: matchBestRally > progress.bestRally && matchBestRally > 0, smash: ms.topSmash > progress.topSmash, perfect: ms.bestPerfect > progress.bestPerfectStreak };
     if (rec.rally) progress.bestRally = matchBestRally;
@@ -1235,7 +1618,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       review.cards.forEach(function (d) { if (d.lesson && !progress.book[d.lesson]) { progress.book[d.lesson] = { at: new Date().toISOString().slice(0, 10) }; d.newLesson = true; } });
       progress.lessonStats = progress.lessonStats || {};
       review.before = masterySnapshot();
-      FIVE.forEach(function (k) { var a = progress.lessonStats[k] = progress.lessonStats[k] || { n: 0, g: 0 }; a.n += review.per[k].n; a.g += review.per[k].g; });
+      ALL_LESSONS.forEach(function (k) { var a = progress.lessonStats[k] = progress.lessonStats[k] || { n: 0, g: 0 }; a.n += review.per[k].n; a.g += review.per[k].g; });
       progress.lessonRecent = progress.lessonRecent || {}; // 最近 20 回の場面の結果(1 = 良い判断)
       decisions.forEach(function (d) { (d.sits || []).forEach(function (k) { var r = (progress.lessonRecent[k] || '') + (sitGood(d, k) ? '1' : '0'); progress.lessonRecent[k] = r.slice(-RECENT_N); }); }); // 次の試合の前に Moku が言うひとこと
     }
@@ -1244,20 +1627,26 @@ body.playing.serving.you-serve #serves { display:flex; }
     if (w === 0 && ms.maxBehind >= 5) badges.push(['comeback', '🔥 COMEBACK!', 'Won from ' + ms.maxBehind + ' points behind']);
     badges.forEach(function (b) { progress.badges[b[0]] = (progress.badges[b[0]] || 0) + 1; });
     if (w === 0) {
-      var key = STAGES[st].pair.join('-'); progress.beaten[key] = (progress.beaten[key] || 0) + 1;
-      if (st + 1 < STAGES.length && progress.unlocked < st + 2) { progress.unlocked = st + 2; opened = true; pendingFly = { from: st, to: st + 1 }; }
+      var key = STAGES[st].key, tr = T(); tr.beaten[key] = (tr.beaten[key] || 0) + 1;
+      if (st + 1 < STAGES.length && tr.unlocked < st + 2) { tr.unlocked = st + 2; opened = true; pendingFly = { from: st, to: st + 1 }; }
     }
     saveProgress();
     if (w === 0) sfx.fanfare();
     document.getElementById('resultTitle').textContent = w === 0 ? (STAGES[st].boss ? 'Champions! 👑' : 'You Win! 🏆') : 'Good Game!';
     document.getElementById('resultScore').textContent = score[0] + ' – ' + score[1];
-    document.getElementById('resultSub').innerHTML = opened ? '<b>🔓 New rivals: ' + pairName(st + 1) + '!</b>' : '';
+    document.getElementById('resultSub').innerHTML = opened ? '<b>🔓 New ' + (sgl() ? 'rival: ' : 'rivals: ') + oppName(st + 1) + '!</b>' : '';
+    if (sgl() && matchPlan) { // コーチ Moku: 選んだ作戦と、苦手をつけたか
+      var fitP = planFits(), skP = SCOUT[soloKey(st)];
+      document.getElementById('resultSub').innerHTML += (opened ? '<br>' : '') + '🧠 Plan: ' + PLANS[matchPlan].icon + ' ' + PLANS[matchPlan].name + ' · ' + ms.plan + ' plan shots' +
+        (fitP ? ' · ⭐ You hit the weak spot!' : '<br>💡 Next time try "' + PLANS[skP.plan].name + '" (' + skP.weak.toLowerCase() + ')');
+    }
     function tile(label, val, best, isNew) { return '<div class="stat' + (isNew ? ' new' : '') + '">' + (isNew ? '<i>NEW RECORD!</i>' : '') + '<span>' + label + '</span><b>' + val + '</b><small>' + best + '</small></div>'; }
     document.getElementById('resultStats').innerHTML =
       tile('Longest rally', matchBestRally, 'Best: ' + progress.bestRally, rec.rally) +
       tile('Top smash', ms.topSmash ? ms.topSmash + '<em> km/h</em>' : '–', 'Best: ' + (progress.topSmash || '–') + (progress.topSmash ? ' km/h' : ''), rec.smash) +
       tile('PERFECT streak', ms.bestPerfect, 'Best: ' + progress.bestPerfectStreak, rec.perfect) +
-      tile('Winners ' + esc(meName()) + ' · MOKU', ms.you + ' · ' + ms.moku, ms.you > ms.moku ? esc(meName() === 'YOU' ? 'You' : meName()) + ' beat Moku! 🦉' : ms.you < ms.moku ? 'Moku wins this time!' : 'Perfect teamwork!', false);
+      (sgl() ? tile('Your winners', ms.you, 'Rival errors: ' + ms.rivalErr, false) :
+      tile('Winners ' + esc(meName()) + ' · MOKU', ms.you + ' · ' + ms.moku, ms.you > ms.moku ? esc(meName() === 'YOU' ? 'You' : meName()) + ' beat Moku! 🦉' : ms.you < ms.moku ? 'Moku wins this time!' : 'Perfect teamwork!', false));
     document.getElementById('resultBadges').innerHTML = badges.map(function (b) { return '<span class="badge"><b>' + b[1] + '</b> ' + b[2] + '</span>'; }).join('');
     // 勝って次の相手が開いていれば、次は次の相手
     nextStage = w === 0 && st + 1 < STAGES.length ? st + 1 : st;
@@ -1269,6 +1658,7 @@ body.playing.serving.you-serve #serves { display:flex; }
 
   // ── 毎フレームの処理(ゲームの時間で 1/120 秒ずつ)──
   function tick(dt) {
+    if (coachOpen) return; // コーチ Moku の画面の間は止める(1フレームに何回も tick する時も)
     now += dt;
     if (phase === 'serve') { holdShuttle(); if (server !== YOU || demo) { serveTimer -= dt; if (serveTimer <= 0) aiServe(); } }
     if (phase === 'rally' && shuttle.live) {
@@ -1279,8 +1669,10 @@ body.playing.serving.you-serve #serves { display:flex; }
       }
       if (shuttle.p[1] <= 0) { shuttle.p[1] = 0; land(); }
     }
+    if (MOKU.bench) { if (MOKU.jump > 0) MOKU.jump -= dt; if (MOKU.sayT > 0) MOKU.sayT -= dt; if (MOKU.moodT > 0) MOKU.moodT -= dt; }
     for (var i = 0; i < chars.length; i++) {
       var ch = chars[i];
+      if (!onCourt(ch)) continue;
       if (ch.swing > 0) ch.swing -= dt; if (ch.jump > 0) ch.jump -= dt; if (ch.sayT > 0) ch.sayT -= dt;
       if (phase === 'rally' || phase === 'point' || phase === 'over') {
         if (ch.wait > 0) ch.wait -= dt;
@@ -1310,13 +1702,37 @@ body.playing.serving.you-serve #serves { display:flex; }
     W = window.innerWidth; H = window.innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     readSafe();
-    var left = safe.l + 8, right = W - safe.r - (H >= 600 ? 128 : H > 440 ? 108 : 100); // 大きくしたボタンの分をあける
+    var left = safe.l + 8, right = W - safe.r - (H >= 600 ? 146 : H > 440 ? 122 : 112); // 大きくしたボタンの分をあける(v0.11.0 で一回り大きく)
     var spanX = 2 * (HL + 0.9) + 2 * SHEAR * HW;
     S = (right - left) / spanX;
     var vis = H - safe.b - 22 - (safe.t + 56);
     S = Math.min(S, vis / (2 * HW * TILT + 3.6));
     OX = (left + right) / 2; GY = H - safe.b - 20 - HW * TILT * S;
-    buildBg();
+    buildBg(); layoutPad();
+  }
+  // v0.11.0(2026-12-07、SmashTour v0.16.1〜0.16.4 に合わせた): ショットのボタンを右下に十字に。並びは HTML のボタンの順
+  // (SMASH・CLEAR・DROP・NET)→ 上 SMASH・右 CLEAR・左 DROP・下 NET。サーブは右の端に縦に2つ(上 LONG・下 SHORT)、
+  // コートにかからない高さ(コートの奥の線より上)。上と下のボタンは左右のボタンと重ならないよう、ボタン1つ分(+すき間)上下にずらす
+  function layoutPad() {
+    [['shots', ['top', 'right', 'left', 'bottom']], ['serves', ['bottom', 'top']]].forEach(function (g) {
+      var bs = document.querySelectorAll('#' + g[0] + ' .shot');
+      if (!bs.length) return;
+      var cs = getComputedStyle(bs[0]), bw = parseFloat(cs.width), bh = parseFloat(cs.height), m = 8, gap = 8;
+      var dh = bw * 0.62, dv = bh + gap / 2;
+      dv = Math.min(dv, (H - safe.t - safe.b - 70 - 3 * bh) / 2 + bh); // 低い画面では上のボタンがスコア表にかからない所まで
+      var cx = m + dh + bw / 2, cy = m + dv + bh / 2;
+      if (g[0] === 'serves') {
+        dh = 0; dv = (bh + gap) / 2; cx = m + bw / 2;
+        var backTop = P(HL, 0.4, -HW - 0.6)[1]; // コートの向こうの奥の線の少し上(下のボタンがコートにかからない)
+        cy = H - backTop + 6 + dv + bh / 2;
+        cy = Math.min(cy, H - safe.t - safe.b - 12 - dv - bh / 2);
+      }
+      for (var i = 0; i < bs.length; i++) {
+        var pos = g[1][i], x = cx + (pos === 'left' ? dh : pos === 'right' ? -dh : 0), y = cy + (pos === 'top' ? dv : pos === 'bottom' ? -dv : 0);
+        bs[i].style.right = 'calc(' + Math.round(x - bw / 2) + 'px + var(--sar))';
+        bs[i].style.bottom = 'calc(' + Math.round(y - bh / 2) + 'px + var(--sab))';
+      }
+    });
   }
   function poly(g, pts, fill, stroke, lw) {
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath();
@@ -1458,16 +1874,118 @@ body.playing.serving.you-serve #serves { display:flex; }
       var tier = function (x0, h0, w0) { var pts = [], n = 5; for (var t = 0; t <= n; t++) { var yy = base - h0 * t / n, ww2 = w0 * (1 - t / n * 0.85); pts.push([x0 - ww2, yy]); if (t < n) pts.push([x0 - ww2 * 0.88, yy - h0 / n * 0.4]); } var r = pts.slice().reverse().map(function (q) { return [2 * x0 - q[0], q[1]]; }); shape(pts.concat([[x0, base - h0 - 10 * s]]).concat(r)); };
       tier(c1, 52 * s, 13 * s); tier(c1 - 24 * s, 30 * s, 8 * s); tier(c1 + 24 * s, 30 * s, 8 * s);
       shape([[c2 - 16 * s, base], [c2 - 16 * s, base - 14 * s], [c2, base - 24 * s], [c2 + 16 * s, base - 14 * s], [c2 + 16 * s, base]]);
-    } else { // ジャカルタのモナス(独立記念塔)
+    } else if (city === 'jkt') { // ジャカルタのモナス(独立記念塔)
       shape([[c1 - 22 * s, base], [c1 - 22 * s, base - 8 * s], [c1 + 22 * s, base - 8 * s], [c1 + 22 * s, base]]);
       shape([[c1 - 5 * s, base - 8 * s], [c1 - 2.5 * s, base - 58 * s], [c1 + 2.5 * s, base - 58 * s], [c1 + 5 * s, base - 8 * s]]);
       g.fillStyle = '#F2C14E'; g.beginPath(); g.moveTo(c1 - 3 * s, base - 59 * s); g.quadraticCurveTo(c1 - 4 * s, base - 66 * s, c1, base - 72 * s); g.quadraticCurveTo(c1 + 4 * s, base - 66 * s, c1 + 3 * s, base - 59 * s); g.closePath(); g.fill(); g.strokeStyle = ink; g.stroke();
       box(c2 - 10 * s, base - 40 * s, 20 * s, 40 * s);
     }
+    else cityLandmarks(g, city, c1, c2, s, base, shape, box, col, ink);
   }
-  var builtCity = '';
+  // v0.11.0: 20 の街の目じるし(窓の外にのぞく影絵。KL などと同じ色・線)。c1 = 左から2つ目の窓のあたり、c2 = 3つ目
+  function cityLandmarks(g, city, c1, c2, s, base, shape, box, col, ink) {
+    function circ(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); }
+    function dome(x, y, r) { g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); }
+    function onion(x, y, r) { shape([[x - r, y], [x - r * 1.05, y - r * 0.7], [x - r * 0.5, y - r * 1.5], [x, y - r * 2.1], [x + r * 0.5, y - r * 1.5], [x + r * 1.05, y - r * 0.7], [x + r, y]]); }
+    function spire(x, y0, w, h) { shape([[x - w, y0], [x, y0 - h], [x + w, y0]]); }
+    function arch(x, y, w, h) { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w, y - h + w); g.arc(x, y - h + w, w, Math.PI, 0); g.lineTo(x + w, y); g.stroke(); }
+    function roof(x, y, w, h) { shape([[x - w, y], [x - w * 0.8, y - h * 0.4], [x - w * 0.55, y - h], [x + w * 0.55, y - h], [x + w * 0.8, y - h * 0.4], [x + w, y]]); } // 反った屋根
+    function pagoda(x, n, w0, th, sh) { var y = base; for (var t = 0; t < n; t++) { var w = w0 * (1 - t / n * 0.55); box(x - w * 0.62, y - th * 0.6, w * 1.24, th * 0.6); roof(x, y - th * 0.6, w, th * 0.4); y -= th; } spire(x, y, 1.2 * sh, 10 * sh); }
+    function mast(x, y0, h) { shape([[x - 0.6 * s, y0], [x, y0 - h], [x + 0.6 * s, y0]]); }
+    if (city === 'tpe') { // 台北 101 と低いビル
+      box(c1 - 8 * s, base - 12 * s, 16 * s, 12 * s);
+      for (var k = 0; k < 8; k++) { var y0 = base - 12 * s - k * 6.5 * s; shape([[c1 - 4.6 * s, y0], [c1 - 6.4 * s, y0 - 6.5 * s], [c1 + 6.4 * s, y0 - 6.5 * s], [c1 + 4.6 * s, y0]]); }
+      box(c1 - 3 * s, base - 70 * s, 6 * s, 6 * s); mast(c1, base - 70 * s, 12 * s);
+      box(c2 - 9 * s, base - 30 * s, 18 * s, 30 * s);
+    } else if (city === 'mfm') { // 聖ポール天主堂跡(正面の壁)とマカオタワー
+      box(c1 - 16 * s, base - 30 * s, 32 * s, 30 * s); box(c1 - 11 * s, base - 42 * s, 22 * s, 12 * s); spire(c1, base - 42 * s, 9 * s, 9 * s);
+      arch(c1, base, 3.5 * s, 14 * s); arch(c1 - 10 * s, base, 2.5 * s, 10 * s); arch(c1 + 10 * s, base, 2.5 * s, 10 * s);
+      shape([[c2 - 2.4 * s, base], [c2 - 1.6 * s, base - 52 * s], [c2 + 1.6 * s, base - 52 * s], [c2 + 2.4 * s, base]]);
+      g.beginPath(); g.ellipse(c2, base - 54 * s, 8 * s, 4 * s, 0, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke(); mast(c2, base - 57 * s, 16 * s);
+    } else if (city === 'hkg') { // 中国銀行タワー(ななめの屋根)と高いビル
+      shape([[c1 - 8 * s, base], [c1 - 8 * s, base - 50 * s], [c1 + 8 * s, base - 66 * s], [c1 + 8 * s, base]]);
+      g.strokeStyle = ink; g.beginPath(); g.moveTo(c1 - 8 * s, base - 20 * s); g.lineTo(c1 + 8 * s, base - 36 * s); g.moveTo(c1 + 8 * s, base - 20 * s); g.lineTo(c1 - 8 * s, base - 36 * s); g.stroke();
+      mast(c1 + 5 * s, base - 63 * s, 10 * s);
+      box(c1 - 26 * s, base - 38 * s, 12 * s, 38 * s); box(c1 + 14 * s, base - 44 * s, 11 * s, 44 * s);
+      box(c2 - 6 * s, base - 54 * s, 12 * s, 54 * s); box(c2 - 4 * s, base - 60 * s, 8 * s, 6 * s);
+    } else if (city === 'sel') { // 景福宮の屋根と N ソウルタワー(山の上)
+      box(c1 - 18 * s, base - 12 * s, 36 * s, 12 * s); roof(c1, base - 12 * s, 24 * s, 9 * s); box(c1 - 12 * s, base - 26 * s, 24 * s, 5 * s); roof(c1, base - 26 * s, 16 * s, 7 * s);
+      g.beginPath(); g.ellipse(c2, base, 30 * s, 16 * s, 0, Math.PI, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke();
+      shape([[c2 - 1.8 * s, base - 15 * s], [c2 - 1.3 * s, base - 46 * s], [c2 + 1.3 * s, base - 46 * s], [c2 + 1.8 * s, base - 15 * s]]);
+      box(c2 - 5 * s, base - 52 * s, 10 * s, 6 * s); mast(c2, base - 52 * s, 14 * s);
+    } else if (city === 'tyo') { // 東京タワーとスカイツリー
+      shape([[c1 - 13 * s, base], [c1 - 2 * s, base - 46 * s], [c1 - 1 * s, base - 66 * s], [c1 + 1 * s, base - 66 * s], [c1 + 2 * s, base - 46 * s], [c1 + 13 * s, base]]);
+      box(c1 - 6 * s, base - 26 * s, 12 * s, 4 * s); box(c1 - 3.5 * s, base - 47 * s, 7 * s, 3 * s); mast(c1, base - 66 * s, 8 * s);
+      shape([[c2 - 4 * s, base], [c2 - 1.6 * s, base - 60 * s], [c2 + 1.6 * s, base - 60 * s], [c2 + 4 * s, base]]);
+      box(c2 - 3.2 * s, base - 50 * s, 6.4 * s, 3 * s); box(c2 - 2.6 * s, base - 62 * s, 5.2 * s, 2.5 * s); mast(c2, base - 62 * s, 14 * s);
+    } else if (city === 'syd') { // オペラハウスとハーバーブリッジ
+      box(c1 - 22 * s, base - 5 * s, 44 * s, 5 * s);
+      [[-16, 18, 1], [-6, 24, 1], [4, 22, 1], [13, 16, 1]].forEach(function (q) { var x0 = c1 + q[0] * s; shape([[x0 - 6 * s, base - 5 * s], [x0 + 4 * s, base - (5 + q[1]) * s], [x0 + 6 * s, base - 5 * s]]); });
+      g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.moveTo(c2 - 30 * s, base - 4 * s); g.quadraticCurveTo(c2, base - 44 * s, c2 + 30 * s, base - 4 * s); g.stroke();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(c2 - 34 * s, base - 14 * s); g.lineTo(c2 + 34 * s, base - 14 * s); g.stroke();
+      box(c2 - 36 * s, base - 22 * s, 6 * s, 22 * s); box(c2 + 30 * s, base - 22 * s, 6 * s, 22 * s);
+    } else if (city === 'yyc') { // カルガリータワーとロッキー山脈
+      shape([[c2 - 44 * s, base], [c2 - 26 * s, base - 30 * s], [c2 - 14 * s, base - 18 * s], [c2 + 2 * s, base - 40 * s], [c2 + 20 * s, base - 14 * s], [c2 + 30 * s, base - 24 * s], [c2 + 46 * s, base]]);
+      g.fillStyle = '#FFFFFF'; [[-26, 30], [2, 40], [30, 24]].forEach(function (q) { var x0 = c2 + q[0] * s, y0 = base - q[1] * s; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 - 4 * s, y0 + 6 * s); g.lineTo(x0 + 4 * s, y0 + 6 * s); g.closePath(); g.fill(); });
+      shape([[c1 - 3 * s, base], [c1 - 2 * s, base - 46 * s], [c1 + 2 * s, base - 46 * s], [c1 + 3 * s, base]]);
+      g.beginPath(); g.ellipse(c1, base - 49 * s, 7 * s, 4.5 * s, 0, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke(); mast(c1, base - 53 * s, 7 * s);
+    } else if (city === 'cbf') { // アイオワの穀物サイロと赤い納屋
+      [[-12, 34], [-2, 40], [8, 30]].forEach(function (q) { var x0 = c1 + q[0] * s; box(x0 - 4.5 * s, base - q[1] * s, 9 * s, q[1] * s); dome(x0, base - q[1] * s, 4.5 * s); });
+      shape([[c2 - 14 * s, base], [c2 - 14 * s, base - 16 * s], [c2 - 9 * s, base - 24 * s], [c2, base - 28 * s], [c2 + 9 * s, base - 24 * s], [c2 + 14 * s, base - 16 * s], [c2 + 14 * s, base]]);
+      arch(c2, base, 4 * s, 10 * s);
+    } else if (city === 'mad') { // アルカラ門と KIO タワー(かたむいた2つのビル)
+      box(c1 - 24 * s, base - 22 * s, 48 * s, 22 * s); shape([[c1 - 10 * s, base - 22 * s], [c1, base - 30 * s], [c1 + 10 * s, base - 22 * s]]);
+      arch(c1, base, 4 * s, 15 * s); arch(c1 - 13 * s, base, 3 * s, 12 * s); arch(c1 + 13 * s, base, 3 * s, 12 * s);
+      shape([[c2 - 14 * s, base], [c2 - 2 * s, base - 46 * s], [c2 + 6 * s, base - 46 * s], [c2 - 6 * s, base]]);
+      shape([[c2 + 14 * s, base], [c2 + 2 * s, base - 46 * s], [c2 - 6 * s, base - 46 * s], [c2 + 6 * s, base]]);
+    } else if (city === 'par') { // エッフェル塔と凱旋門
+      shape([[c1 - 16 * s, base], [c1 - 5 * s, base - 30 * s], [c1 - 1.5 * s, base - 62 * s], [c1 + 1.5 * s, base - 62 * s], [c1 + 5 * s, base - 30 * s], [c1 + 16 * s, base]]);
+      arch(c1, base, 7 * s, 13 * s); box(c1 - 9 * s, base - 22 * s, 18 * s, 3 * s); box(c1 - 5.5 * s, base - 40 * s, 11 * s, 2.5 * s); mast(c1, base - 62 * s, 8 * s);
+      box(c2 - 15 * s, base - 30 * s, 30 * s, 30 * s); box(c2 - 16 * s, base - 34 * s, 32 * s, 4 * s); arch(c2, base, 6 * s, 20 * s);
+    } else if (city === 'bsl') { // バーゼル大聖堂の2本の塔とロシュ・タワー(段々のビル)
+      box(c1 - 16 * s, base - 22 * s, 32 * s, 22 * s); roof(c1, base - 22 * s, 10 * s, 6 * s);
+      [-12, 12].forEach(function (dx) { box(c1 + dx * s - 4 * s, base - 40 * s, 8 * s, 40 * s); spire(c1 + dx * s, base - 40 * s, 4.5 * s, 14 * s); });
+      [[0, 60, 12], [0, 44, 16], [0, 28, 20]].forEach(function (q) { box(c2 - q[2] / 2 * s, base - q[1] * s, q[2] * s, q[1] * s); });
+    } else if (city === 'mhm') { // ルール川の給水塔と教会の塔
+      shape([[c1 - 3 * s, base], [c1 - 2.5 * s, base - 34 * s], [c1 + 2.5 * s, base - 34 * s], [c1 + 3 * s, base]]);
+      g.beginPath(); g.ellipse(c1, base - 40 * s, 10 * s, 7 * s, 0, 0, TAU); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke(); dome(c1, base - 46 * s, 5 * s);
+      box(c2 - 5 * s, base - 40 * s, 10 * s, 40 * s); spire(c2, base - 40 * s, 6 * s, 22 * s); box(c2 - 18 * s, base - 16 * s, 13 * s, 16 * s);
+    } else if (city === 'ode') { // アンデルセンの町の小さな家と大聖堂
+      [[-16, 12], [-4, 15], [8, 11]].forEach(function (q) { var x0 = c1 + q[0] * s; box(x0 - 5.5 * s, base - q[1] * s, 11 * s, q[1] * s); shape([[x0 - 6.5 * s, base - q[1] * s], [x0, base - (q[1] + 8) * s], [x0 + 6.5 * s, base - q[1] * s]]); });
+      box(c2 - 14 * s, base - 22 * s, 28 * s, 22 * s); box(c2 - 5 * s, base - 44 * s, 10 * s, 44 * s); spire(c2, base - 44 * s, 6 * s, 20 * s);
+    } else if (city === 'van') { // ヘルシンキ大聖堂の丸屋根と森(フィンランド)
+      box(c1 - 18 * s, base - 22 * s, 36 * s, 22 * s); shape([[c1 - 12 * s, base - 22 * s], [c1, base - 28 * s], [c1 + 12 * s, base - 22 * s]]);
+      box(c1 - 5 * s, base - 36 * s, 10 * s, 8 * s); dome(c1, base - 36 * s, 6.5 * s); mast(c1, base - 42 * s, 5 * s);
+      [-15, 15].forEach(function (dx) { box(c1 + dx * s - 2.5 * s, base - 30 * s, 5 * s, 8 * s); dome(c1 + dx * s, base - 30 * s, 3 * s); });
+      [-18, -6, 6, 18].forEach(function (dx, q) { var h = (26 + q % 2 * 8) * s; shape([[c2 + dx * s - 6 * s, base], [c2 + dx * s, base - h], [c2 + dx * s + 6 * s, base]]); });
+    } else if (city === 'bhx') { // バーミンガム図書館(積み木のような箱と丸い上の部屋)と BT タワー
+      box(c1 - 16 * s, base - 14 * s, 32 * s, 14 * s); box(c1 - 13 * s, base - 30 * s, 26 * s, 16 * s); box(c1 - 15 * s, base - 42 * s, 30 * s, 12 * s);
+      box(c1 - 4 * s, base - 47 * s, 8 * s, 5 * s); dome(c1, base - 47 * s, 4 * s);
+      box(c2 - 3.5 * s, base - 54 * s, 7 * s, 54 * s); box(c2 - 5 * s, base - 50 * s, 10 * s, 8 * s); mast(c2, base - 54 * s, 10 * s);
+    } else if (city === 'del') { // インド門とロータス寺院
+      box(c1 - 16 * s, base - 40 * s, 32 * s, 40 * s); box(c1 - 13 * s, base - 46 * s, 26 * s, 6 * s); dome(c1, base - 46 * s, 6 * s); arch(c1, base, 7 * s, 28 * s);
+      [[-14, 10], [-7, 16], [0, 20], [7, 16], [14, 10]].forEach(function (q) { var x0 = c2 + q[0] * s; shape([[x0 - 7 * s, base], [x0 - 4 * s, base - q[1] * 0.7 * s], [x0, base - q[1] * s], [x0 + 4 * s, base - q[1] * 0.7 * s], [x0 + 7 * s, base]]); });
+    } else if (city === 'lko') { // バラ・イマームバーラの丸屋根と時計塔
+      box(c1 - 24 * s, base - 18 * s, 48 * s, 18 * s); onion(c1, base - 18 * s, 6 * s); onion(c1 - 16 * s, base - 18 * s, 4 * s); onion(c1 + 16 * s, base - 18 * s, 4 * s);
+      arch(c1 - 8 * s, base, 3 * s, 10 * s); arch(c1 + 8 * s, base, 3 * s, 10 * s);
+      box(c2 - 5 * s, base - 46 * s, 10 * s, 46 * s); circ(c2, base - 38 * s, 3 * s); spire(c2, base - 46 * s, 6 * s, 12 * s);
+    } else if (city === 'szx') { // 平安国際金融センター(先のとがった高いビル)と街
+      shape([[c1 - 8 * s, base], [c1 - 6 * s, base - 62 * s], [c1, base - 70 * s], [c1 + 6 * s, base - 62 * s], [c1 + 8 * s, base]]); mast(c1, base - 70 * s, 8 * s);
+      box(c1 - 22 * s, base - 34 * s, 11 * s, 34 * s); box(c1 + 12 * s, base - 40 * s, 10 * s, 40 * s);
+      box(c2 - 7 * s, base - 46 * s, 14 * s, 46 * s); box(c2 + 9 * s, base - 30 * s, 10 * s, 30 * s);
+    } else if (city === 'czx') { // 天寧宝塔(高い塔)
+      pagoda(c1, 9, 12 * s, 7 * s, s);
+      box(c2 - 8 * s, base - 32 * s, 16 * s, 32 * s); box(c2 + 10 * s, base - 22 * s, 12 * s, 22 * s);
+    } else if (city === 'hgh') { // 西湖の雷峰塔(丘の上)とアーチの橋
+      g.beginPath(); g.ellipse(c1, base, 30 * s, 10 * s, 0, Math.PI, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = ink; g.stroke();
+      var b0 = base; base -= 8 * s; pagoda(c1, 5, 13 * s, 8.5 * s, s); base = b0;
+      g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.moveTo(c2 - 26 * s, base - 2 * s); g.quadraticCurveTo(c2, base - 20 * s, c2 + 26 * s, base - 2 * s); g.stroke();
+      g.beginPath(); g.arc(c2, base, 8 * s, Math.PI, 0); g.stroke();
+    }
+  }
+  var builtCity = '', builtMode = '';
   function buildBg() {
-    builtSky = skyMode(); builtCity = STAGES[settings.stage].city;
+    builtSky = skyMode(); builtCity = STAGES[settings.stage].city; builtMode = settings.mode;
     bg = document.createElement('canvas'); bg.width = Math.round(W * DPR); bg.height = Math.round((H + BGPAD) * DPR);
     var g = bg.getContext('2d'); g.scale(DPR, DPR); g.translate(0, BGPAD);
     var saveCam = camY; camY = 0;
@@ -1539,6 +2057,10 @@ body.playing.serving.you-serve #serves { display:flex; }
     var m = 0.45, c1 = P(-HL - m, 0, -HW - m), c2 = P(HL + m, 0, -HW - m), c3 = P(HL + m, 0, HW + m), c4 = P(-HL - m, 0, HW + m);
     poly(g, [c1, c2, c3, c4], '#7FBF86', INK, 3);
     poly(g, [P(-HL, 0, -HW), P(HL, 0, -HW), P(HL, 0, HW), P(-HL, 0, HW)], '#8CCB8E', null);
+    if (settings.mode === 'singles') { // シングルス: 横の細い帯(ダブルスだけの所)は少し暗く = アウト
+      poly(g, [P(-HL, 0, -HW), P(HL, 0, -HW), P(HL, 0, -SW), P(-HL, 0, -SW)], '#76B279', null);
+      poly(g, [P(-HL, 0, SW), P(HL, 0, SW), P(HL, 0, HW), P(-HL, 0, HW)], '#76B279', null);
+    }
     var lw = Math.max(1.5, S * 0.05);
     function L(x1, z1, x2, z2) { var a1 = P(x1, 0, z1), a2 = P(x2, 0, z2); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(a2[0], a2[1]); g.stroke(); }
     g.strokeStyle = '#FFF8E7'; g.lineWidth = lw; g.lineCap = 'round';
@@ -1589,8 +2111,10 @@ body.playing.serving.you-serve #serves { display:flex; }
   }
   // Moku: 横幅はそのまま、高さは前の約 7 割(2026-11-27)
   function drawMoku(ch, lp) {
+    var bm = ch.bench ? (ch.moodT > 0 ? ch.mood : 'idle') : null; // ベンチの Moku(シングルス): idle / cheer / sad
+    if (ch.bench || ch.front) return drawMokuFront(bm || 'idle');
     E(-10 + lp, -3, 9, 5, '#F2A03D'); E(10 - lp, -3, 9, 5, '#F2A03D');
-    E(-30, -34, 9, 17, '#A96F45', 0.25); // 左の翼
+    if (!bm) E(-30, -34, 9, 17, '#A96F45', 0.25); // 左の翼
     c.fillStyle = '#C99366'; c.beginPath(); c.moveTo(-22, -54); c.lineTo(-17, -74); c.lineTo(-6, -60); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(8, -60); c.lineTo(19, -74); c.lineTo(23, -54); c.fill(); c.stroke();
     E(0, -34, 32, 31, '#C99366');
@@ -1598,7 +2122,84 @@ body.playing.serving.you-serve #serves { display:flex; }
     for (var r = 0; r < 2; r++) for (var i = -1; i <= 1; i++) { c.beginPath(); c.arc(i * 11 + r * 5, -40 + r * 10, 6, 0.2, Math.PI - 0.2); c.stroke(); }
     c.strokeStyle = INK; c.lineWidth = lwCm;
     E(-6, -10, 6, 12, '#7FB56A', 0.5); E(0, -8, 6, 12, '#8FC77A', 0); E(6, -10, 6, 12, '#6FA65C', -0.5); // 3枚葉のしっぽ
-    racket(20, -38, armAngle(ch), '#B97C4F', 18, ch.racket);
+    if (!bm) { racket(20, -38, armAngle(ch), '#B97C4F', 18, ch.racket); return; }
+    var wv = Math.sin(now * 14) * 0.25; // 翼: ふだんは横、よろこぶとバンザイでぱたぱた、取られると頭をかかえる
+    if (bm === 'cheer') { E(-31, -64, 8, 17, '#A96F45', -0.45 + wv); E(31, -64, 8, 17, '#A96F45', 0.45 - wv); }
+    else if (bm === 'sad') { E(-17, -60, 8, 15, '#A96F45', 1.15); E(17, -60, 8, 15, '#A96F45', -1.15); }
+    else { E(-30, -32, 8, 16, '#A96F45', 0.3); E(30, -32, 8, 16, '#A96F45', -0.3); }
+  }
+  // 正面を向いた Moku(v0.15.1、2026-12-08、保護者の依頼「後ろ向きなので正面版で」): ベンチのコーチと、コーチの画面の絵。
+  // 顔の白い丸・大きな目と太い眉(いつもの少し怒った顔)・オレンジのくちばし・首の葉っぱの蝶ネクタイ。翼は idle / cheer / sad
+  // v0.15.2(2026-12-08、保護者の依頼「Moku コーチはこれを小さく」): コーチの Moku は、ヒーローの絵(brand/mokumoku-hero.png)に
+  // Closet の 青い帽子・サングラス・金メダル を重ねた絵を小さく描く。2枚がそろうまでは下の描いた正面の Moku のまま
+  var COACH_LOOK = { head: 'blue-cap', face: 'cool-shades', neck: 'gold-medal' };
+  var coachArt = null;
+  (function () {
+    var hero = new Image(), wear = new Image(), n = 0;
+    function done() {
+      if (++n < 2) return;
+      try {
+        var cv = document.createElement('canvas'); cv.width = cv.height = 240;
+        var g = cv.getContext('2d'); g.drawImage(hero, 0, 0, 240, 240); if (wear.width) g.drawImage(wear, 0, 0, 240, 240);
+        coachArt = cv;
+      } catch (e) { coachArt = null; }
+    }
+    hero.onload = done; hero.onerror = function () { n = -9; };
+    wear.onload = done; wear.onerror = function () { wear = { width: 0 }; done(); };
+    hero.src = 'brand/mokumoku-hero.png';
+    var svg = window.MokuMoint && MokuMoint.outfitSVG ? MokuMoint.outfitSVG(COACH_LOOK) : '';
+    if (svg) wear.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); else { wear = { width: 0 }; done(); }
+  })();
+  function drawMokuFront(bm) {
+    if (coachArt) { // 絵の 100×100 のマス = 80 単位。足元 (y 0) をそろえる。よろこぶと跳ねて左右にゆれ、取られると少しうなだれる
+      var hop = bm === 'cheer' ? -Math.abs(Math.sin(now * 9)) * 7 : 0, tilt = bm === 'cheer' ? Math.sin(now * 14) * 0.08 : bm === 'sad' ? 0.1 : 0;
+      c.save(); c.translate(0, hop); c.rotate(tilt);
+      if (bm === 'sad') c.globalAlpha = 0.92;
+      c.drawImage(coachArt, -40, -80, 80, 80);
+      c.restore();
+      return;
+    }
+    E(-10, -3, 9, 5, '#F2A03D'); E(10, -3, 9, 5, '#F2A03D');
+    c.fillStyle = '#C99366'; c.beginPath(); c.moveTo(-22, -54); c.lineTo(-17, -74); c.lineTo(-6, -60); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(8, -60); c.lineTo(19, -74); c.lineTo(23, -54); c.fill(); c.stroke();
+    E(0, -34, 32, 31, '#C99366');
+    E(0, -13, 17, 10, '#F4E6D7'); // おなか
+    c.strokeStyle = 'rgba(120,70,40,.4)'; c.lineWidth = lwCm * 0.55;
+    [[-7, -15], [5, -15], [-1, -9]].forEach(function (q) { c.beginPath(); c.moveTo(q[0] - 3, q[1] - 2); c.lineTo(q[0], q[1] + 1); c.lineTo(q[0] + 3, q[1] - 2); c.stroke(); });
+    c.strokeStyle = INK; c.lineWidth = lwCm;
+    E(-11, -42, 12, 12, '#F4E6D7'); E(11, -42, 12, 12, '#F4E6D7'); // 顔の白い丸
+    if (bm === 'cheer') { // うれしい: にっこり目
+      c.lineWidth = lwCm * 1.1;
+      c.beginPath(); c.arc(-11, -40, 5.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+      c.beginPath(); c.arc(11, -40, 5.5, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.lineWidth = lwCm;
+    } else {
+      E(-11, -42, 7, 7.5, '#FFFFFF'); E(11, -42, 7, 7.5, '#FFFFFF');
+      E(-10, -41, 3.8, 4.4, '#2B1B12', 0, true); E(10, -41, 3.8, 4.4, '#2B1B12', 0, true);
+      E(-8.8, -42.6, 1.3, 1.3, '#FFFFFF', 0, true); E(11.2, -42.6, 1.3, 1.3, '#FFFFFF', 0, true);
+    }
+    c.lineWidth = lwCm * 1.3; c.beginPath(); // 眉: ふだんは少し怒った眉、取られた時は困り眉
+    if (bm === 'sad') { c.moveTo(-18, -50); c.lineTo(-5, -54); c.moveTo(18, -50); c.lineTo(5, -54); }
+    else { c.moveTo(-18, -55); c.lineTo(-5, -51); c.moveTo(18, -55); c.lineTo(5, -51); }
+    c.stroke(); c.lineWidth = lwCm;
+    c.fillStyle = '#F2A03D'; c.beginPath(); c.moveTo(-4.5, -37); c.lineTo(4.5, -37); c.lineTo(0, -29); c.closePath(); c.fill(); c.stroke(); // くちばし
+    E(-7, -24, 7, 4, '#7FB56A', 0.35); E(7, -24, 7, 4, '#7FB56A', -0.35); E(0, -24, 3, 3, '#5E9A4C'); // 葉っぱの蝶ネクタイ
+    var wv = Math.sin(now * 14) * 0.25;
+    if (bm === 'cheer') { E(-31, -64, 8, 17, '#A96F45', -0.45 + wv); E(31, -64, 8, 17, '#A96F45', 0.45 - wv); }
+    else if (bm === 'sad') { E(-17, -60, 8, 15, '#A96F45', 1.15); E(17, -60, 8, 15, '#A96F45', -1.15); }
+    else { E(-30, -30, 8, 16, '#A96F45', 0.3); E(30, -30, 8, 16, '#A96F45', -0.3); }
+  }
+  // シングルスの Moku のベンチ(コートの手前の横。木の長いす)
+  function drawBench() {
+    var x = BENCH.x, z = BENCH.z, hgt = 0.48, a = P(x - 1.0, hgt, z - 0.2), b2 = P(x + 1.0, hgt, z - 0.2), c2 = P(x + 1.0, hgt, z + 0.25), d2 = P(x - 1.0, hgt, z + 0.25);
+    drawShadow(x, z, 0.8, 0.18);
+    c.strokeStyle = INK; c.lineWidth = 2.4; c.lineJoin = 'round';
+    [[-0.85, 0.2], [0.85, 0.2]].forEach(function (q) { var t0 = P(x + q[0], hgt, z + q[1]), t1 = P(x + q[0], 0, z + q[1]); c.beginPath(); c.moveTo(t0[0], t0[1]); c.lineTo(t1[0], t1[1]); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#8A5A35'; c.stroke(); });
+    c.lineWidth = 2.4; c.strokeStyle = INK;
+    poly(c, [a, b2, c2, d2], '#C98B55', INK, 2.4);
+    var e1 = P(x - 1.0, hgt - 0.12, z + 0.25), e2 = P(x + 1.0, hgt - 0.12, z + 0.25);
+    poly(c, [d2, c2, e2, e1], '#9C6338', INK, 2.4);
+    c.font = '800 10px -apple-system,Segoe UI,Roboto,sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(74,46,26,.85)';
+    var lb = P(x + 0.55, hgt - 0.06, z + 0.25); c.strokeText('COACH', lb[0], lb[1] + 4); c.fillStyle = '#FFF3C4'; c.fillText('COACH', lb[0], lb[1] + 4);
   }
   function drawKon(ch, lp) {
     E(-30, -44, 13, 30, '#B9A3F5', -0.7); E(-46, -66, 9, 10, '#F3EEFF', -0.7);
@@ -1702,7 +2303,7 @@ body.playing.serving.you-serve #serves { display:flex; }
   var DRAW = { kid: drawKid, moku: drawMoku, kon: drawKon, ponta: drawPonta, chef: drawChef, ninja: drawNinja, moyo: drawMoyo, nox: drawNox, goro: drawGoro, koro: drawKoro };
   function drawChar(ch) {
     var jl = ch.bigJump ? 0.55 : 0.4, jh = ch.jump > 0 ? Math.sin((1 - ch.jump / jl) * Math.PI) * (ch.bigJump ? 0.7 : 0.35) : 0;
-    var p = P(ch.x, jh, ch.z), k = S / 100 * CHAR_SCALE;
+    var p = P(ch.x, jh + (ch.bench ? 0.5 : 0), ch.z), k = S / 100 * CHAR_SCALE * (ch.bench ? 0.9 : 1);
     c.save(); c.translate(p[0], p[1]); c.scale(ch.side < 0 ? k : -k, k);
     c.strokeStyle = INK; c.lineWidth = lwCm = 2.4 / k; c.lineJoin = 'round'; c.lineCap = 'round';
     var bob = ch.moving > 0.1 ? Math.abs(Math.sin(ch.legT)) * 3 : 0;
@@ -1718,7 +2319,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       c.lineWidth = 3; var nm = meName(); c.strokeText(nm, t[0], t[1] - 13 + bounce); c.fillStyle = '#FFF'; c.fillText(nm, t[0], t[1] - 13 + bounce);
     }
     if (ch.sayT > 0) { // 吹き出し
-      var b = P(ch.x, (ch.kind === 'moku' ? 1.2 : 1.75) * CHAR_SCALE, ch.z); c.font = '800 13px -apple-system,Segoe UI,Roboto,sans-serif'; c.textAlign = 'center';
+      var b = P(ch.x, (ch.kind === 'moku' ? 1.2 : 1.75) * CHAR_SCALE + (ch.bench ? 0.4 : 0), ch.z); c.font = '800 13px -apple-system,Segoe UI,Roboto,sans-serif'; c.textAlign = 'center';
       var w = c.measureText(ch.say).width + 18, bx = clamp(b[0], w / 2 + 4, W - w / 2 - 4), by = b[1] - 22;
       c.fillStyle = '#FFF6E6'; c.strokeStyle = INK; c.lineWidth = 2.2;
       c.beginPath(); if (c.roundRect) c.roundRect(bx - w / 2, by - 13, w, 24, 12); else c.rect(bx - w / 2, by - 13, w, 24); c.fill(); c.stroke();
@@ -1796,9 +2397,10 @@ body.playing.serving.you-serve #serves { display:flex; }
     c.drawImage(bg, 0, (BGPAD - camY) * DPR, bg.width, H * DPR, 0, 0, W, H);
     drawCrowd(rdt);
     // ここから下は camY を P() の中で足している
-    chars.forEach(function (ch) { drawShadow(ch.x, ch.z, 0.32, 0.25); });
+    if (MOKU.bench) drawBench();
+    chars.forEach(function (ch) { if (!ch.off) drawShadow(ch.x, ch.z, 0.32, 0.25); });
     if (shuttle.live) drawShadow(shuttle.p[0], shuttle.p[2], 0.13 + 0.03 * Math.min(1, shuttle.p[1] / 3), 0.35);
-    var far = chars.filter(function (ch) { return ch.side > 0; }).sort(function (a, b) { return a.z - b.z; });
+    var far = chars.filter(function (ch) { return ch.side > 0 && !ch.off; }).sort(function (a, b) { return a.z - b.z; });
     var near = chars.filter(function (ch) { return ch.side < 0; }).sort(function (a, b) { return a.z - b.z; });
     drawUmpire(rdt);
     far.forEach(drawChar);
@@ -1840,7 +2442,8 @@ body.playing.serving.you-serve #serves { display:flex; }
   }
   function updateBoard() {
     document.getElementById('sc0').textContent = score[0]; document.getElementById('sc1').textContent = score[1];
-    document.getElementById('srv0').textContent = servingTeam === 0 ? '🏸' : ''; document.getElementById('srv1').textContent = servingTeam === 1 ? '🏸' : '';
+    document.getElementById('srv0').classList.toggle('on', servingTeam === 0); document.getElementById('srv1').classList.toggle('on', servingTeam === 1);
+    document.getElementById('sc0').classList.toggle('lead', score[0] > score[1]); document.getElementById('sc1').classList.toggle('lead', score[1] > score[0]);
   }
   var hintTimer = 0;
   function showHint(t, sec) { var h = document.getElementById('hint'); h.textContent = t; h.classList.add('show'); hintTimer = sec || 0; }
@@ -1890,15 +2493,24 @@ body.playing.serving.you-serve #serves { display:flex; }
     }
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); press(t, b); });
   });
-  window.addEventListener('keyup', function (e) { var k0 = e.key.toLowerCase(); if (k0 === 'i') holdEnd(false); if (k0 === 'l') netEnd(false); });
+  // v0.16.1(2026-12-08、保護者の依頼): PC は矢印キーを十字のボタンと同じ向きに(↑ SMASH・← DROP・↓ NET・→ CLEAR。
+  // サーブは右の端の縦の2つと同じ ↑ LONG・↓ SHORT)。前の I・J・K・L も使える(I = SMASH・J = DROP・K = CLEAR・L = NET)
+  var ARROWS = { arrowup: 'i', arrowleft: 'j', arrowdown: 'l', arrowright: 'k' };
+  function keyOf(e) { var k = e.key.toLowerCase(); return ARROWS[k] || k; }
+  window.addEventListener('keyup', function (e) { var k0 = keyOf(e); if (k0 === 'i') holdEnd(false); if (k0 === 'l') netEnd(false); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-serve]'), function (b) {
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); press(b.getAttribute('data-serve'), b); });
   });
   var KEYS = { i: 'smash', k: 'clear', j: 'drop' };
   window.addEventListener('keydown', function (e) {
-    if (e.repeat) return; var key = e.key.toLowerCase();
+    var arrow = !!ARROWS[e.key.toLowerCase()];
+    if (arrow && document.body.classList.contains('playing')) e.preventDefault(); // 画面が動かないように
+    if (e.repeat) return; var key = keyOf(e);
     if (key === 'escape' || key === 'p') { if (phase !== 'title' && phase !== 'over') setPause(!paused); return; }
-    if (phase === 'serve') { if (key === 'j') press('short'); else if (key === 'k' || key === ' ') press('long'); return; }
+    if (phase === 'serve') {
+      if (arrow) { var sv = e.key === 'ArrowUp' ? 'long' : e.key === 'ArrowDown' ? 'short' : ''; if (sv) press(sv, document.querySelector('[data-serve="' + sv + '"]')); return; }
+      if (key === 'j') press('short'); else if (key === 'k' || key === ' ') press('long'); return;
+    }
     if (key === 'i') { holdStart(); return; }
     if (key === 'l') { netStart(); return; }
     if (KEYS[key]) press(KEYS[key], document.querySelector('[data-shot="' + KEYS[key] + '"]'));
@@ -1906,14 +2518,35 @@ body.playing.serving.you-serve #serves { display:flex; }
 
   // ── タイトル・一時停止・結果 ──
   // ── ホーム画面: Moku World Tour の地図 ──
-  // 経度・緯度を地図の座標に(絵本の地図なので、たてを少しつめている)
+  // 経度・緯度を地図の座標に(絵本の地図なので、たてを少しつめている)。東南アジアのレッグだけ(前の版の手描きの地図)
   function MP(lon, lat) { return [(lon - 94.5) * 42 + 10, (15.8 - lat) * 25 + 14]; }
   var PLACES_T = {
-    // off = 印をずらす量(KL とシンガポールは近いので重ならないように)、lab = 名前の置き場所
+    // off = 印をずらす量(近い街が重ならないように)、lab = 名前の置き場所 [揃え, x, y]
     kl: { city: 'Kuala Lumpur', flag: '🇲🇾', at: [101.7, 3.15], off: [-38, -16], lab: ['end', -42, 2] },
     sg: { city: 'Singapore', flag: '🇸🇬', at: [103.85, 1.3], off: [34, 22], lab: ['start', 42, 6] },
     bkk: { city: 'Bangkok', flag: '🇹🇭', at: [100.5, 13.75], off: [0, 0], lab: ['start', 42, 2] },
-    jkt: { city: 'Jakarta', flag: '🇮🇩', at: [106.85, -6.2], off: [0, 0], lab: ['start', 42, -6] }
+    jkt: { city: 'Jakarta', flag: '🇮🇩', at: [106.85, -6.2], off: [0, 0], lab: ['start', 42, -6] },
+    // v0.11.0: BWF の大会がある街
+    tpe: { city: 'Taipei', flag: '🇹🇼', at: [121.56, 25.03], off: [0, 0], lab: ['start', 42, 2] },
+    mfm: { city: 'Macau', flag: '🇲🇴', at: [113.55, 22.2], off: [-30, 22], lab: ['end', -42, 8] },
+    hkg: { city: 'Hong Kong', flag: '🇭🇰', at: [114.17, 22.32], off: [34, -28], lab: ['start', 42, 2] },
+    sel: { city: 'Seoul', flag: '🇰🇷', at: [126.98, 37.57], off: [0, 0], lab: ['start', 42, 2] },
+    tyo: { city: 'Tokyo', flag: '🇯🇵', at: [139.69, 35.69], off: [0, 0], lab: ['start', 42, 2] },
+    syd: { city: 'Sydney', flag: '🇦🇺', at: [151.21, -33.87], off: [0, 0], lab: ['start', 42, 2] },
+    yyc: { city: 'Calgary', flag: '🇨🇦', at: [-114.07, 51.05], off: [0, 8], lab: ['end', -42, 2] },
+    cbf: { city: 'Council Bluffs', flag: '🇺🇸', at: [-95.86, 41.26], off: [0, 0], lab: ['middle', 0, 58] },
+    mad: { city: 'Madrid', flag: '🇪🇸', at: [-3.7, 40.42], off: [0, 0], lab: ['start', 42, 2] },
+    par: { city: 'Paris', flag: '🇫🇷', at: [2.35, 48.86], off: [-10, 6], lab: ['end', -42, 2] },
+    bsl: { city: 'Basel', flag: '🇨🇭', at: [7.59, 47.56], off: [8, 14], lab: ['start', 42, 6] },
+    mhm: { city: 'Mülheim', flag: '🇩🇪', at: [6.88, 51.43], off: [6, -6], lab: ['start', 42, 2] },
+    ode: { city: 'Odense', flag: '🇩🇰', at: [10.39, 55.4], off: [0, 0], lab: ['start', 42, 2] },
+    van: { city: 'Vantaa', flag: '🇫🇮', at: [25.04, 60.29], off: [0, 0], lab: ['start', 42, 2] },
+    bhx: { city: 'Birmingham', flag: '🇬🇧', at: [-1.89, 52.49], off: [-12, -8], lab: ['end', -42, 2] },
+    del: { city: 'New Delhi', flag: '🇮🇳', at: [77.21, 28.61], off: [-6, -26], lab: ['middle', 0, -48] },
+    lko: { city: 'Lucknow', flag: '🇮🇳', at: [80.95, 26.85], off: [14, 22], lab: ['start', 42, 2] },
+    szx: { city: 'Shenzhen', flag: '🇨🇳', at: [114.06, 22.54], off: [0, 0], lab: ['end', -42, 2] },
+    czx: { city: 'Changzhou', flag: '🇨🇳', at: [119.97, 31.81], off: [-10, -32], lab: ['end', -42, 2] },
+    hgh: { city: 'Hangzhou', flag: '🇨🇳', at: [120.16, 30.27], off: [8, 34], lab: ['end', -42, 6] }
   };
   var LANDS = [ // おおまかな海岸線(経度, 緯度)
     [[96, 15.6], [97.8, 14.5], [98.6, 12.6], [98.6, 10], [98.3, 8], [99.6, 6.9], [100.3, 6.2], [100.4, 4.8], [101.3, 2.9], [102.6, 1.9], [103.5, 1.3], [104.3, 1.5], [103.4, 4], [102.3, 6.2], [100.5, 7.4], [99.8, 9.3], [99.2, 10.6], [100, 12.5], [100.9, 13.4], [102.3, 12.2], [103, 11], [104.8, 10.4], [105.2, 8.7], [106.8, 10.4], [108.9, 11.5], [109.4, 13.5], [109.3, 15.6]],
@@ -1921,33 +2554,74 @@ body.playing.serving.you-serve #serves { display:flex; }
     [[105.2, -6.8], [106, -5.9], [108.5, -6.3], [111, -6.4], [112.6, -6.9], [114.5, -7.7], [111, -8.2], [108, -7.8], [106.4, -7.4]],
     [[109.6, 1.9], [110.5, 1.5], [111.8, 2.8], [113.2, 3.3], [115.3, 5], [116.8, 6.9], [117.7, 6], [118.8, 5], [117.8, 1.2], [116.5, -1.5], [116, -3.8], [114.5, -3.4], [112, -3.4], [110.2, -2.9], [109, -0.5]]
   ];
-  var ROUTE_CTRL = [[105.4, 3.4], [104.6, 8.6], [108.6, 3.0]]; // 大会と大会のあいだの道すじが海の上を通るように
-  var tourBase = '';
-  function tourBaseSvg() {
-    var o = '<defs><pattern id="tw" width="70" height="30" patternUnits="userSpaceOnUse"><path d="M6 18 q8 -7 16 0 t16 0" stroke="#9FD3EC" stroke-width="2.5" fill="none" stroke-linecap="round"/></pattern></defs>';
-    o += '<rect x="0" y="0" width="980" height="630" rx="18" fill="#BFE6F5"/><rect x="0" y="0" width="980" height="630" rx="18" fill="url(#tw)"/>';
-    LANDS.forEach(function (L) { o += '<path d="M' + L.map(function (q) { return MP(q[0], q[1]).map(function (v) { return v.toFixed(0); }).join(' '); }).join(' L') + ' Z" fill="#CFE5A6" stroke="#4A2E1A" stroke-width="4" stroke-linejoin="round"/>'; });
+  var ROUTE_CTRL = [[105.4, 3.4], [104.6, 8.6], [108.6, 3.0]]; // 大会と大会のあいだの道すじが海の上を通るように(東南アジア)
+  // v0.11.0: 地域ごとの地図(レッグ)。東南アジアは前の版の手描きの地図のまま、ほかは Natural Earth(パブリックドメイン)の
+  // 1:50m の陸地を、レッグの地図の座標に直して線を間引いたもの(作り直す時は world-atlas@2 の land-50m.json から、
+  // proj と同じ投影で 980×630 の外 20px で切り、ダグラス・ポーカーで 3px(太平洋は 2.5px)に間引く)
+  var LAND_PATHS = {
+    east: 'M368 611L385 619L395 615L392 636L400 650L353 650L357 614L367 611ZM884 -20L867 3L836 -12L816 -6L805 -12L801 -5L820 8L809 8L797 18L790 -9L802 -20ZM822 19L827 18L826 36L834 47L838 70L827 96L816 103L817 130L807 153L814 166L804 172L802 180L789 186L796 170L790 168L787 181L777 178L769 195L766 193L769 184L765 182L753 196L728 196L733 191L726 189L724 193L722 184L716 193L723 203L711 206L697 224L684 211L684 204L691 195L676 191L640 203L621 203L617 215L608 210L589 212L591 201L599 200L635 172L685 166L689 171L702 169L706 165L705 156L720 140L723 123L734 119L724 130L732 139L756 127L781 103L790 84L795 65L794 59L788 57L794 48L793 37L800 33L803 23L808 24L811 33L821 31L821 23L812 25L814 17L819 17ZM667 204L673 205L676 216L663 231L651 224L643 228L633 243L628 243L623 226L615 228L635 209L639 213L647 212L650 205L664 203ZM595 221L607 221L603 230L612 230L614 240L606 251L599 278L593 278L594 282L584 289L587 272L584 270L582 284L573 281L573 261L583 247L574 232L576 245L570 243L564 248L562 235L569 241L560 228L565 229L585 213L593 220ZM366 507L360 524L345 493L347 480L367 444L380 438L387 446L370 503ZM139 575L141 584L129 608L108 621L89 613L88 593L103 577L132 576L133 571L137 575ZM655 -20L640 -15L630 -20L601 -20L595 -13L585 -14L585 -5L574 -2L562 14L562 33L514 61L510 76L531 89L554 126L555 158L559 158L551 180L535 182L534 188L517 186L517 192L510 190L509 199L507 191L491 203L485 193L492 190L488 190L485 181L496 162L490 141L482 139L490 133L498 138L501 135L493 113L487 110L481 114L474 107L464 114L456 109L461 105L449 104L458 93L469 89L460 86L464 67L451 61L448 65L442 55L436 59L426 58L370 88L369 83L381 78L385 71L372 71L372 67L395 42L385 30L383 33L370 32L354 49L330 61L321 76L294 78L289 89L291 96L299 102L320 106L324 128L338 129L349 115L361 111L381 121L404 123L396 137L387 134L362 143L364 147L358 156L348 154L350 159L331 177L325 189L350 204L363 237L363 246L385 266L383 271L355 260L344 265L360 263L385 287L386 291L362 306L348 309L355 307L358 312L372 307L391 318L378 328L386 325L388 328L387 338L382 334L376 338L381 342L377 350L380 359L369 358L360 367L357 382L345 403L341 403L340 397L334 399L341 410L332 418L324 416L329 420L335 419L335 435L325 433L328 439L321 440L313 455L295 459L300 465L284 482L274 480L264 498L242 504L235 502L228 507L223 503L221 509L215 509L215 515L206 513L209 510L198 494L193 499L198 517L189 521L188 518L185 525L177 529L172 524L170 530L162 527L155 534L141 536L131 543L128 540L122 550L130 562L126 567L117 567L111 551L117 537L108 531L108 535L98 538L87 526L85 533L69 536L55 550L44 549L45 556L40 567L28 577L20 602L40 628L39 634L36 633L52 650L-20 650L-20 -20ZM486 231L483 227L494 223L500 225L492 231Z',
+    pacific: 'M118 431L121 445L130 448L136 471L150 479L155 492L161 491L162 497L175 512L178 528L174 544L164 556L156 579L145 581L135 586L136 588L127 584L128 581L120 587L108 584L98 577L95 567L89 568L88 560L86 565L82 566L88 556L87 550L74 564L66 550L49 544L19 549L5 558L-20 561L-20 477L-9 474L1 457L5 463L5 455L12 457L10 451L24 441L32 447L31 450L34 447L40 449L38 445L46 433L58 432L53 426L71 432L76 430L77 433L80 431L82 433L73 448L101 464L108 455L112 425L114 424L117 431ZM319 462L322 466L314 466L319 462ZM29 356L34 352L32 357L36 360L30 359L33 367L29 363L27 354L31 349L29 356ZM-1 294L2 296L-4 301L-5 293L-2 294ZM3 309L-2 304L3 298L3 309ZM15 289L18 297L15 297L9 288L14 288ZM41 378L47 384L30 382L32 378L40 378ZM1 411L-9 413L-16 410L-2 411L1 408L1 411ZM939 613L936 612L938 604L941 606L940 612ZM919 254L925 258L920 259L913 255L919 254ZM485 26L489 27L479 32L475 28L485 26ZM596 35L605 44L596 35ZM168 386L171 387L169 393L160 398L148 395L157 390L162 393L168 386ZM26 410L6 421L14 412L26 410ZM128 598L147 599L145 612L141 610L139 614L134 614L127 598ZM291 564L297 566L299 575L304 577L303 573L307 580L321 580L306 600L298 601L302 595L293 589L298 587L300 576L290 564ZM290 601L296 599L296 603L287 612L289 616L279 618L276 627L267 632L252 628L262 617L278 610L285 598L289 596L289 600ZM19 307L22 319L20 325L17 319L15 329L8 324L6 316L-5 320L4 311L6 315L16 309L16 305L19 307ZM-9 253L-2 254L-1 262L-7 273L-5 279L6 281L8 289L-1 281L0 285L-5 281L-12 281L-10 276L-15 275L-17 267L-13 268L-9 253ZM62 366L66 366L66 375L71 381L87 370L125 384L132 393L144 398L139 401L149 414L162 421L159 423L144 420L134 408L125 405L112 409L119 412L115 416L106 415L100 407L93 409L95 403L90 394L65 384L64 379L59 385L54 378L65 374L55 374L48 370L49 366L61 365ZM13 356L6 360L-14 360L-12 369L4 366L-8 372L1 387L-6 389L-12 377L-13 394L-17 394L-20 374L-14 356L7 357L13 352L13 355ZM115 46L127 79L117 76L114 85L120 93L114 91L111 95L112 64L109 58L115 46ZM121 106L130 104L129 108L133 110L122 113L118 118L102 115L106 119L100 121L99 114L102 110L107 110L109 98L121 105ZM106 121L111 133L105 140L101 157L98 159L98 155L89 161L81 158L81 162L75 167L73 161L69 160L47 164L59 155L76 155L81 145L84 144L84 148L90 146L98 136L99 125L102 122L106 124L106 121ZM67 163L69 165L66 169L57 171L54 168L66 162ZM49 167L53 171L50 179L43 180L46 172L43 169L41 172L40 168L48 166ZM-10 230L-11 234L-15 227L-9 216L-4 217L-9 229ZM893 227L905 229L937 244L917 246L919 242L893 230L875 235L891 227ZM632 68L652 77L655 81L646 79L646 76L642 78L629 71L631 68L626 67L629 67ZM950 247L961 247L971 253L955 255L953 259L935 255L947 254L941 247L948 247ZM1000 -20L998 -15L987 -20L973 -20L993 -8L992 -5L989 -8L992 -4L989 -2L967 -8L984 1L982 3L953 -4L942 -13L915 -12L919 -18L930 -15L928 -17L940 -20ZM866 -20L847 -20L863 -16L845 -8L825 -11L842 -4L828 0L819 11L818 19L821 23L828 21L832 29L830 31L843 29L873 42L890 42L890 54L900 62L899 65L907 67L907 62L910 64L912 58L905 44L923 35L921 26L912 21L919 13L914 9L918 4L915 0L940 -1L953 7L964 7L963 13L957 13L965 17L960 21L970 21L966 26L984 23L991 11L999 18L996 19L1000 19L1000 70L981 70L963 82L955 80L961 85L934 100L968 81L987 76L994 78L993 81L980 83L991 85L988 88L1000 96L1000 102L988 109L983 107L984 103L999 98L990 98L992 95L968 103L955 116L961 120L953 119L938 125L938 122L938 131L933 136L929 132L932 129L930 131L932 139L927 146L928 141L925 137L927 132L923 134L925 140L919 139L921 136L919 139L925 142L920 140L925 146L919 145L927 147L929 154L927 149L928 152L922 151L928 154L921 155L924 159L899 173L895 181L903 206L901 214L897 216L882 188L873 189L868 185L845 185L850 187L850 193L835 188L818 189L801 202L805 210L801 230L804 236L802 234L813 253L820 256L837 254L845 239L864 237L852 269L875 269L884 273L881 296L892 310L909 306L922 315L930 300L952 289L954 292L950 294L952 300L949 304L952 309L955 305L953 298L962 295L961 291L972 301L989 303L1000 299L1000 600L989 599L990 606L997 606L998 609L990 609L994 611L988 614L986 622L975 628L985 636L974 650L936 650L939 649L935 640L941 641L934 638L937 637L936 633L928 633L938 625L936 629L940 627L939 631L940 625L944 625L941 623L946 620L942 618L948 602L941 604L938 600L942 589L940 578L951 557L952 529L961 485L959 468L927 446L911 411L897 396L896 386L905 376L904 373L902 377L898 375L898 368L903 357L910 354L920 339L919 323L913 315L916 314L907 309L901 314L903 318L899 320L897 316L883 312L873 302L874 306L871 304L871 297L861 284L838 280L821 267L809 271L769 255L757 246L759 237L755 230L735 213L735 208L722 196L710 178L703 176L705 186L722 206L727 220L735 225L731 229L719 217L718 209L703 201L708 201L708 197L699 189L688 168L670 161L659 144L665 141L657 141L653 136L648 113L651 93L655 94L650 93L647 81L658 82L656 87L659 83L659 88L661 83L657 75L651 74L652 70L647 72L646 66L639 69L630 65L635 62L629 62L631 58L635 59L634 55L627 61L628 55L621 51L628 52L625 49L619 53L614 50L619 47L614 46L619 40L616 42L616 37L613 44L610 36L604 39L607 35L596 30L598 26L594 22L590 23L586 17L587 24L581 19L576 19L582 22L578 24L560 16L565 14L562 13L535 13L532 10L514 6L510 9L513 11L510 13L491 18L495 15L491 15L494 9L507 8L501 7L504 5L484 12L486 13L477 18L482 21L453 36L425 43L459 28L462 18L451 19L450 23L442 19L432 21L435 19L430 12L433 9L423 15L413 10L424 9L412 7L409 3L419 -5L438 -7L435 -12L439 -14L409 -13L404 -17L409 -17L401 -20ZM892 -4L882 1L884 -3L892 -4ZM875 -17L902 -8L885 -11L873 -5L870 -8L862 -7L868 -11L869 -20L874 -18Z',
+    europe: 'M685 132L695 136L676 148L679 143L674 135L684 132ZM696 575L707 582L712 597L689 577L695 573ZM634 150L632 160L621 171L621 156L632 149ZM541 196L531 219L518 198L528 192L530 198L536 189L540 193ZM514 200L516 211L511 213L504 210L502 202L513 200ZM406 556L411 558L405 567L395 560L406 555ZM499 531L498 570L491 568L485 575L479 532L486 531L493 523L498 531ZM497 488L493 520L484 501L486 494L495 490L495 483L497 487ZM584 591L577 608L577 626L542 605L541 595L551 592L559 597L585 590ZM317 135L304 147L302 156L331 153L336 158L324 179L314 183L323 186L307 189L324 191L338 201L344 220L360 234L363 245L352 242L365 251L362 261L376 260L385 264L384 279L367 293L381 296L381 300L365 309L341 306L332 313L318 310L312 312L309 321L301 317L288 325L280 325L301 300L316 299L326 287L314 295L298 287L287 287L287 282L304 269L302 261L294 263L300 255L317 253L317 249L322 252L317 247L320 233L310 226L318 215L289 219L287 214L294 202L291 194L296 193L292 188L286 194L288 187L279 206L287 174L280 179L273 175L279 172L279 154L281 149L287 149L284 145L290 140L289 134L317 133ZM258 212L273 209L279 218L277 222L283 225L270 237L275 260L271 276L241 284L241 288L228 293L220 293L225 288L216 290L224 284L213 286L219 278L213 277L236 266L219 268L233 254L217 249L224 241L219 239L217 230L239 231L245 222L236 221L243 210L251 208L252 214L257 206L262 208L258 212ZM-20 -20L-20 -12L1000 -12L1000 650L276 650L284 643L286 650L347 650L360 645L379 630L415 621L429 621L437 627L454 617L474 622L500 611L502 616L507 614L510 625L519 617L511 637L519 650L873 650L877 621L868 628L858 623L843 637L831 640L808 623L800 622L797 635L786 638L776 625L754 625L765 618L751 619L755 615L749 604L751 597L737 590L740 582L743 589L750 586L744 580L748 576L743 567L746 561L735 563L736 551L744 542L776 542L776 537L788 535L778 530L778 524L808 526L824 512L839 506L862 505L866 512L877 513L882 523L888 521L911 530L925 526L937 530L954 519L959 509L954 490L915 455L885 435L889 429L900 430L904 416L912 414L902 402L912 401L911 398L923 393L922 388L874 402L863 414L865 406L860 412L862 423L869 432L885 430L882 437L869 437L847 453L840 449L841 437L826 430L843 417L842 414L817 410L819 407L813 404L827 402L820 402L816 389L817 402L813 399L802 404L794 419L785 423L784 442L777 444L775 440L770 472L764 475L755 496L765 516L777 524L776 529L755 529L736 550L745 537L735 538L720 529L701 534L710 548L701 544L704 552L696 545L700 552L696 551L689 538L685 540L685 550L695 570L689 567L691 573L684 577L705 593L705 604L698 595L691 599L697 609L693 611L686 607L693 631L686 623L682 631L677 618L675 625L664 599L674 589L689 597L693 592L682 586L663 588L658 577L663 573L652 566L639 545L641 511L628 496L605 483L615 487L603 475L590 472L579 457L583 455L569 432L566 431L560 442L556 421L537 429L539 456L555 471L569 501L578 508L593 509L589 517L618 537L625 546L624 555L617 545L603 541L598 557L606 565L607 574L599 578L591 598L585 595L593 575L586 551L575 546L573 536L566 538L558 523L548 523L528 500L521 497L512 484L507 462L487 452L449 482L419 470L408 479L405 487L408 508L371 533L374 535L357 562L364 579L354 589L351 605L338 610L330 624L299 625L281 641L270 627L272 621L270 623L263 612L249 619L232 618L234 586L237 587L229 586L229 581L235 572L226 580L237 528L237 500L230 480L251 467L260 471L277 469L333 476L340 471L346 427L353 439L344 423L345 409L331 397L331 388L336 389L325 387L321 380L299 375L294 370L299 367L296 365L300 364L294 363L294 359L315 352L323 359L341 357L335 333L343 333L345 340L367 339L364 333L381 324L387 305L410 295L422 295L411 292L422 293L419 283L429 260L440 253L459 249L464 252L464 244L470 243L476 243L479 249L480 245L483 250L485 239L501 246L485 230L489 224L485 206L478 200L478 178L485 180L493 175L492 168L487 175L480 174L485 166L496 165L513 152L508 177L518 181L510 186L498 203L497 213L505 221L502 226L519 228L517 236L524 237L541 226L548 227L570 244L559 233L567 238L620 217L630 221L625 219L631 228L639 228L663 200L656 214L664 215L662 177L672 156L684 152L700 169L710 163L712 138L701 138L697 119L726 109L760 114L763 106L767 108L778 101L793 103L787 97L771 93L769 86L741 92L741 87L730 95L691 105L693 101L689 97L683 101L684 93L668 88L670 65L663 42L671 33L670 29L681 27L684 19L699 10L713 -7L724 -11L724 -20L669 -20L664 -7L669 1L658 14L627 30L625 36L617 37L619 43L610 46L614 51L611 63L606 66L608 86L618 88L633 107L618 116L627 115L623 121L604 132L593 132L603 135L600 136L598 167L590 186L573 188L565 195L564 205L552 206L546 204L547 197L540 185L544 185L546 177L522 138L521 124L524 122L516 120L513 107L507 124L498 121L499 124L478 143L458 145L441 132L441 123L448 127L452 124L445 122L453 111L435 120L436 111L450 105L443 104L449 96L454 92L455 98L461 90L449 93L435 109L436 99L443 98L435 91L442 86L434 87L433 78L458 76L462 80L470 74L468 69L464 75L434 75L433 69L438 68L432 59L458 59L437 58L435 53L455 47L449 47L452 42L468 44L477 40L458 40L470 32L485 37L478 30L485 26L481 23L485 20L515 23L525 11L505 22L499 16L526 -6L523 -6L526 -11L544 -16L546 -19L539 -15L535 -20L854 -20L863 1L897 15L906 11L904 4L893 2L884 -10L893 -16L930 -2L940 -6L930 -20ZM165 -20L167 -13L155 -6L153 1L94 25L72 21L69 16L58 12L37 15L36 9L46 10L54 3L46 4L52 -3L45 -1L40 -7L18 -7L48 -12L50 -15L40 -16L60 -20ZM272 138L262 152L260 143L273 136Z',
+    finals: 'M854 650L864 628L868 645L860 650ZM918 623L929 624L929 629L922 639L908 646L911 622L907 619L916 621ZM924 650L926 637L931 635L937 639L932 650ZM955 628L963 631L967 649L958 650L958 639L952 637L950 625L954 627ZM967 604L972 611L976 634L966 632L950 604L965 604ZM886 585L895 586L901 593L898 609L894 610L879 587L885 585ZM893 483L906 489L914 486L911 502L918 513L911 531L902 536L898 549L905 572L913 576L912 572L920 569L928 580L932 574L941 578L936 582L941 593L947 594L945 604L943 597L932 594L919 577L919 591L905 576L897 582L884 579L890 562L884 557L881 566L875 558L869 530L880 533L880 502L884 485L892 483ZM891 403L886 416L874 392L875 382L892 354L902 349L907 356L894 399ZM711 455L713 462L703 480L686 491L672 484L671 469L683 457L709 455ZM1000 -20L1000 162L996 166L990 169L985 162L991 159L985 152L993 138L989 121L983 120L989 115L997 116L991 99L982 100L976 95L969 101L962 96L966 93L957 92L963 84L972 81L965 79L969 64L958 60L956 63L951 55L924 63L894 80L893 77L906 67L896 67L896 64L914 44L906 36L894 37L882 50L862 60L855 71L835 71L831 78L833 89L854 94L854 108L860 112L869 112L887 98L902 106L921 107L915 118L908 116L888 122L885 132L876 131L878 135L858 158L878 170L888 202L906 219L882 213L874 216L886 215L907 237L877 250L896 249L910 258L900 265L908 265L907 272L899 272L903 276L899 282L902 289L894 288L886 295L875 322L866 319L871 328L864 334L858 333L866 335L866 347L859 346L860 350L855 351L849 363L835 366L839 370L826 383L818 382L810 396L781 403L778 400L771 409L764 407L758 393L754 397L758 411L750 411L741 419L737 415L736 420L730 418L723 424L702 428L698 436L704 445L701 449L694 449L689 437L694 425L686 421L679 426L668 417L668 422L656 425L644 436L636 435L633 449L623 456L617 476L633 496L630 500L674 547L685 603L681 602L677 628L646 647L642 642L641 647L637 644L634 650L599 650L586 642L582 645L582 634L573 637L572 626L564 612L547 601L533 602L534 586L527 584L517 588L517 612L502 650L490 650L497 621L492 620L491 592L485 576L483 581L478 558L476 524L470 525L461 507L459 521L453 525L449 520L451 526L435 541L434 533L431 538L427 539L426 531L422 537L422 525L414 535L420 504L411 469L409 477L401 468L407 470L410 466L405 457L396 454L394 458L393 447L389 451L387 444L387 449L380 439L372 408L365 397L355 403L349 383L343 386L349 390L346 400L349 408L343 418L342 412L337 413L338 406L331 420L329 409L327 421L322 413L322 422L316 423L314 413L313 422L305 422L306 412L302 408L306 413L302 418L283 430L285 441L281 449L271 457L254 460L253 463L257 462L233 489L202 513L201 524L183 528L178 540L172 537L166 541L161 554L166 585L161 583L166 588L155 629L157 649L92 650L42 526L33 482L36 475L32 473L35 469L30 458L34 442L29 426L38 420L27 421L28 412L32 410L21 410L19 431L-2 441L-20 428L-20 405L-9 395L-20 398L-20 -20ZM939 609L945 620L935 611L929 616L931 603L937 607ZM387 624L384 618L388 610L389 588L393 584L393 590L388 622Z'
+  };
+  var LEGS = [
+    { name: 'Southeast Asia', icon: '🌴', from: 0, to: 3 },
+    { name: 'East Asia', icon: '🏯', from: 4, to: 8, proj: { lon0: 126.5, lat0: 30, k: 26 }, land: 'east',
+      labels: [['CHINA', 112.5, 31.5], ['JAPAN', 135.3, 35.6]], trees: [[110.5, 27], [116.5, 35.5], [133.5, 34.2]] },
+    { name: 'Across the Pacific', icon: '🌊', from: 9, to: 11, proj: { lon0: 208, lat0: 8, k: 5.8, wrap: true }, land: 'pacific',
+      labels: [['AUSTRALIA', 134, -24], ['PACIFIC OCEAN', 192, 18], ['USA', 262, 34], ['CANADA', 258, 58]], trees: [[143, -30], [255, 45], [275, 38]] },
+    { name: 'Europe', icon: '🏰', from: 12, to: 18, proj: { lon0: 9, lat0: 50.5, k: 22.5 }, land: 'europe',
+      labels: [['SPAIN', -6, 38.0], ['FRANCE', 0.5, 45.3], ['GERMANY', 13.5, 49.3], ['FINLAND', 27, 63]], trees: [[-6.5, 42.3], [4, 45], [16, 48.5], [24, 56.5]] },
+    { name: 'Road to the Finals', icon: '🏆', from: 19, to: 23, proj: { lon0: 98.5, lat0: 27, k: 20 }, land: 'finals',
+      labels: [['INDIA', 78.5, 21], ['CHINA', 103, 33.5]], trees: [[86, 24], [96, 36], [108, 27], [112, 34]] }
+  ];
+  function legOf(i) { for (var l = 0; l < LEGS.length; l++) if (i >= LEGS[l].from && i <= LEGS[l].to) return l; return 0; }
+  function mapPt(L, lon, lat) {
+    var p = L.proj; if (!p) return MP(lon, lat);
+    if (p.wrap && lon < 0) lon += 360;
+    return [490 + (lon - p.lon0) * p.k * Math.cos(p.lat0 * D2R), 315 + (p.lat0 - lat) * p.k];
+  }
+  function stopPt(i) { var L = LEGS[legOf(i)], pl = PLACES_T[STAGES[i].city], m = mapPt(L, pl.at[0], pl.at[1]); return [m[0] + pl.off[0], m[1] + pl.off[1]]; }
+  // 道すじの曲がり: 東南アジアは手で決めた点、ほかは2つの街のまん中から少し上へふくらませる
+  function routeCtrl(i, a, b) {
+    if (legOf(i) === 0 && ROUTE_CTRL[i]) return MP(ROUTE_CTRL[i][0], ROUTE_CTRL[i][1]);
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    return [mx + nx * len * 0.22, my + ny * len * 0.22];
+  }
+  var tourBase = {}, viewLeg = 0;
+  function tourBaseSvg(l) {
+    var L = LEGS[l];
+    var o = '<defs><pattern id="tw" width="70" height="30" patternUnits="userSpaceOnUse"><path d="M6 18 q8 -7 16 0 t16 0" stroke="#9FD3EC" stroke-width="2.5" fill="none" stroke-linecap="round"/></pattern>' +
+      '<clipPath id="tclip"><rect x="0" y="0" width="980" height="630" rx="18"/></clipPath></defs>';
+    o += '<rect x="0" y="0" width="980" height="630" rx="18" fill="#BFE6F5"/><rect x="0" y="0" width="980" height="630" rx="18" fill="url(#tw)"/><g clip-path="url(#tclip)">';
+    if (L.land) o += '<path d="' + LAND_PATHS[L.land] + '" fill="#CFE5A6" stroke="#4A2E1A" stroke-width="4" stroke-linejoin="round"/>';
+    else LANDS.forEach(function (q) { o += '<path d="M' + q.map(function (p) { return MP(p[0], p[1]).map(function (v) { return v.toFixed(0); }).join(' '); }).join(' L') + ' Z" fill="#CFE5A6" stroke="#4A2E1A" stroke-width="4" stroke-linejoin="round"/>'; });
     // 小さな木と国の名前(うすく)
-    [[99.6, 15], [102.5, 5.3], [101.5, -1.5], [113, 0.5], [110, -7.2], [104.8, 12.6]].forEach(function (q) { var m = MP(q[0], q[1]); o += '<g transform="translate(' + m[0] + ' ' + m[1] + ')"><rect x="-2.5" y="-2" width="5" height="12" fill="#8A5A33"/><circle cx="0" cy="-9" r="11" fill="#7FB56A" stroke="#4A2E1A" stroke-width="2.5"/></g>'; });
-    [['THAILAND', 101.3, 15.0], ['MALAYSIA', 102.9, 6.3], ['INDONESIA', 101.2, -2.8], ['BORNEO', 113.6, 1.4]].forEach(function (t) { var m = MP(t[1], t[2]); o += '<text x="' + m[0] + '" y="' + m[1] + '" font-size="19" font-weight="800" fill="#4A2E1A" opacity=".28" text-anchor="middle" letter-spacing="3">' + t[0] + '</text>'; });
+    var trees = L.trees || [[99.6, 15], [102.5, 5.3], [101.5, -1.5], [113, 0.5], [110, -7.2], [104.8, 12.6]];
+    var labels = L.labels || [['THAILAND', 101.3, 15.0], ['MALAYSIA', 102.9, 6.3], ['INDONESIA', 101.2, -2.8], ['BORNEO', 113.6, 1.4]];
+    trees.forEach(function (q) { var m = mapPt(L, q[0], q[1]); o += '<g transform="translate(' + m[0].toFixed(0) + ' ' + m[1].toFixed(0) + ')"><rect x="-2.5" y="-2" width="5" height="12" fill="#8A5A33"/><circle cx="0" cy="-9" r="11" fill="#7FB56A" stroke="#4A2E1A" stroke-width="2.5"/></g>'; });
+    labels.forEach(function (t) { var m = mapPt(L, t[1], t[2]); o += '<text x="' + m[0].toFixed(0) + '" y="' + m[1].toFixed(0) + '" font-size="19" font-weight="800" fill="#4A2E1A" opacity=".28" text-anchor="middle" letter-spacing="3">' + t[0] + '</text>'; });
+    o += '</g>';
     // 方位(N)
     o += '<g transform="translate(925 60)"><circle r="30" fill="#FFF6E6" stroke="#4A2E1A" stroke-width="3"/><path d="M0 -22 L7 0 L0 -4 L-7 0 Z" fill="#E85A4F" stroke="#4A2E1A" stroke-width="2"/><text y="20" font-size="15" font-weight="800" text-anchor="middle" fill="#4A2E1A">N</text></g>';
     return o;
   }
   function renderTour() {
-    if (!tourBase) tourBase = tourBaseSvg();
-    var won = function (i) { return !!progress.beaten[STAGES[i].pair.join('-')]; };
-    var nWon = STAGES.filter(function (d, i) { return won(i); }).length, next = Math.min(progress.unlocked - 1, STAGES.length - 1);
+    var l = viewLeg, L = LEGS[l];
+    if (!tourBase[l]) tourBase[l] = tourBaseSvg(l);
+    var TR = T(), won = function (i) { return !!TR.beaten[STAGES[i].key]; };
+    var nWon = STAGES.filter(function (d, i) { return won(i); }).length, next = Math.min(TR.unlocked - 1, STAGES.length - 1);
     var here = STAGES.every(function (d, i) { return won(i); }) ? STAGES.length - 1 : next;
-    var o = tourBase, pts = STAGES.map(function (d) { var pl = PLACES_T[d.city], m = MP(pl.at[0], pl.at[1]); return [m[0] + pl.off[0], m[1] + pl.off[1]]; });
-    for (var i = 0; i < pts.length - 1; i++) { // 道すじ: 勝った所までは実線、その先は点線
-      var c0 = MP(ROUTE_CTRL[i][0], ROUTE_CTRL[i][1]), done = won(i) && i + 1 < progress.unlocked;
+    var o = tourBase[l], pts = STAGES.map(function (d, i) { return stopPt(i); });
+    for (var i = L.from; i < L.to; i++) { // 道すじ: 勝った所までは実線、その先は点線
+      var c0 = routeCtrl(i, pts[i], pts[i + 1]), done = won(i) && i + 1 < TR.unlocked;
       o += '<path id="tseg' + i + '" d="M' + pts[i].join(' ') + ' Q' + c0.join(' ') + ' ' + pts[i + 1].join(' ') + '" fill="none" stroke="' + (done ? '#E0A21B' : '#4A2E1A') + '" stroke-width="' + (done ? 7 : 4) + '" stroke-dasharray="' + (done ? '0' : '4 12') + '" stroke-linecap="round" opacity="' + (done ? 1 : .6) + '"/>';
     }
-    STAGES.forEach(function (d, i) {
-      var pl = PLACES_T[d.city], m = pts[i], open = i < progress.unlocked, w = won(i), sel = i === settings.stage;
+    for (var j = L.from; j <= L.to; j++) {
+      var d = STAGES[j], pl = PLACES_T[d.city], m = pts[j], open = j < TR.unlocked, w = won(j), sel = j === settings.stage;
       var fill = w ? '#FFD86B' : open ? '#FFFFFF' : '#D9D3C7';
-      o += '<g class="stop" data-stage="' + i + '" transform="translate(' + m[0] + ' ' + m[1] + ')">';
+      o += '<g class="stop" data-stage="' + j + '" transform="translate(' + m[0] + ' ' + m[1] + ')">';
       if (open && !w) o += '<circle class="pulse" r="40" fill="none" stroke="#4FA3E0" stroke-width="5"/>';
       if (sel) o += '<circle r="44" fill="rgba(79,163,224,.22)" stroke="#3E8FCC" stroke-width="4"/>';
       o += '<circle r="31" fill="' + fill + '" stroke="#4A2E1A" stroke-width="4"/>';
@@ -1955,69 +2629,342 @@ body.playing.serving.you-serve #serves { display:flex; }
       if (w) o += '<text x="27" y="-20" font-size="25" text-anchor="middle">🏆</text>';
       var lb = pl.lab;
       o += '<text x="' + lb[1] + '" y="' + lb[2] + '" font-size="22" font-weight="800" text-anchor="' + lb[0] + '" fill="#4A2E1A" stroke="#FFF6E6" stroke-width="6" paint-order="stroke">' + pl.city + '</text>';
-      o += '<text x="' + lb[1] + '" y="' + (lb[2] + 21) + '" font-size="15" font-weight="800" text-anchor="' + lb[0] + '" fill="#1E4A75" stroke="#FFF6E6" stroke-width="5" paint-order="stroke">' + (i + 1) + '. ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</text>';
+      o += '<text x="' + lb[1] + '" y="' + (lb[2] + 21) + '" font-size="15" font-weight="800" text-anchor="' + lb[0] + '" fill="#1E4A75" stroke="#FFF6E6" stroke-width="5" paint-order="stroke">' + (j + 1) + '. ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</text>';
       o += '</g>';
+    }
+    // レッグの名前(左上)と ◀ ▶(ほかの地域の地図へ。次の地域に行ける大会があれば ▶ が光る)
+    var legOpen = function (k) { return LEGS[k].from < TR.unlocked; };
+    var lw = 74 + Array.from(L.name).length * 10.6;
+    o += '<g pointer-events="none"><rect x="14" y="12" width="' + lw.toFixed(0) + '" height="38" rx="19" fill="#FFF6E6" stroke="#4A2E1A" stroke-width="3"/>' +
+      '<text x="30" y="38" font-size="19" font-weight="800" fill="#4A2E1A">' + L.icon + ' ' + (l + 1) + '. ' + L.name + '</text></g>';
+    [[-1, 34], [1, 946]].forEach(function (a) {
+      var k = l + a[0]; if (k < 0 || k >= LEGS.length) return;
+      var glow = false;
+      if (a[0] > 0) for (var si = LEGS[k].from; si <= LEGS[k].to; si++) if (si < TR.unlocked && !won(si)) glow = true;
+      o += '<g class="legGo" data-leg="' + k + '" transform="translate(' + a[1] + ' 315)">' + (glow ? '<circle class="pulse" r="34" fill="none" stroke="#4FA3E0" stroke-width="5"/>' : '') +
+        '<circle r="27" fill="' + (legOpen(k) ? '#FFF6E6' : '#E6DFD2') + '" stroke="#4A2E1A" stroke-width="3.5"/><text y="9" font-size="26" font-weight="800" text-anchor="middle" fill="#4A2E1A">' + (a[0] < 0 ? '◀' : '▶') + '</text></g>';
     });
-    // YOU & MOKU の印(いまいる所)
-    var hm = pts[here]; tourPts = pts;
-    var tw = Math.max(116, 46 + Array.from(teamName()).reduce(function (a, ch) { return a + (ch.charCodeAt(0) > 255 ? 15 : 10); }, 0)); // 名前の長さに合わせる
-    o += '<g id="tourToken" pointer-events="none" transform="translate(' + hm[0] + ' ' + (hm[1] - 40) + ')"><g class="token"><rect x="' + (-tw / 2) + '" y="-34" width="' + tw + '" height="30" rx="15" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3"/>' +
-      '<text y="-13" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">🏸 ' + esc(teamName()) + '</text><path d="M-7 -5 L0 6 L7 -5 Z" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3" stroke-linejoin="round"/></g></g>';
+    // YOU & MOKU の印(いまいる所。いまの地図の中にいる時だけ)
+    tourPts = pts;
+    if (legOf(here) === l) {
+      var hm = pts[here];
+      var tw = Math.max(116, 46 + Array.from(teamName()).reduce(function (a, ch) { return a + (ch.charCodeAt(0) > 255 ? 15 : 10); }, 0)); // 名前の長さに合わせる
+      o += '<g id="tourToken" pointer-events="none" transform="translate(' + hm[0] + ' ' + (hm[1] - 40) + ')"><g class="token"><rect x="' + (-tw / 2) + '" y="-34" width="' + tw + '" height="30" rx="15" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3"/>' +
+        '<text y="-13" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">🏸 ' + esc(teamName()) + '</text><path d="M-7 -5 L0 6 L7 -5 Z" fill="#4FA3E0" stroke="#4A2E1A" stroke-width="3" stroke-linejoin="round"/></g></g>';
+    }
     document.getElementById('tourSvg').innerHTML = o;
     document.getElementById('tourCount').textContent = nWon + ' / ' + STAGES.length;
-    renderStopCard();
+    renderModeSw(); renderStopCard();
   }
   function drawPortrait(cv2, kind) { // 相手の絵(試合と同じ絵を小さく)
     var g = cv2.getContext('2d'), oc = c; g.clearRect(0, 0, cv2.width, cv2.height);
-    c = g; g.save(); g.translate(cv2.width / 2 - 6, cv2.height - 8); g.scale(1.25, 1.25); g.strokeStyle = INK; g.lineWidth = lwCm = 3; g.lineJoin = 'round'; g.lineCap = 'round';
-    DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: RIVALS[kind].racket }, 0); g.restore(); c = oc;
+    c = g; g.save(); g.translate(cv2.width / 2 - 6, cv2.height - 8); var sc0 = kind === 'moku' ? 1.9 : 1.25; g.scale(sc0, sc0); // Moku は背が低いので大きめに g.strokeStyle = INK; g.lineWidth = lwCm = 3; g.lineJoin = 'round'; g.lineCap = 'round';
+    DRAW[kind]({ kind: kind, side: 1, swing: 0, legT: 0, moving: 0, racket: (RIVALS[kind] || MOKU).racket, front: kind === 'moku' }, 0); g.restore(); c = oc;
   }
+  // ── v0.12.0(2026-12-07、保護者の依頼): 大会ごとに形のちがうトロフィー。右のカードのガラスケースと、森の Trophy Room ──
+  // 国(旗の色)= 飾りの旗とリボン・ケースのクッションの色。名前は「その国の No.1 を決める大会」の一言に使う
+  var NATION = {
+    kl: ['Malaysia', ['#CC0001', '#FFCC00', '#010066']], sg: ['Singapore', ['#EF3340', '#FFFFFF']], bkk: ['Thailand', ['#A51931', '#F4F5F8', '#2D2A4A']],
+    jkt: ['Indonesia', ['#CE1126', '#FFFFFF']], tpe: ['Taipei', ['#FE0000', '#000095', '#FFFFFF']], mfm: ['Macau', ['#00785E', '#FBD116', '#FFFFFF']],
+    hkg: ['Hong Kong', ['#DE2910', '#FFFFFF']], sel: ['Korea', ['#CD2E3A', '#FFFFFF', '#0047A0']], tyo: ['Japan', ['#BC002D', '#FFFFFF']],
+    syd: ['Australia', ['#012169', '#E4002B', '#FFFFFF']], yyc: ['Canada', ['#D80621', '#FFFFFF']], cbf: ['the USA', ['#B22234', '#FFFFFF', '#3C3B6E']],
+    mad: ['Spain', ['#AA151B', '#F1BF00']], par: ['France', ['#0055A4', '#FFFFFF', '#EF4135']], bsl: ['Switzerland', ['#DA291C', '#FFFFFF']],
+    mhm: ['Germany', ['#222222', '#DD0000', '#FFCE00']], ode: ['Denmark', ['#C8102E', '#FFFFFF']], van: ['Finland', ['#002F6C', '#FFFFFF']],
+    bhx: ['England', ['#C8102E', '#FFFFFF', '#012169']], del: ['India', ['#FF9933', '#FFFFFF', '#138808']], lko: ['India', ['#FF9933', '#FFFFFF', '#138808']],
+    szx: ['China', ['#DE2910', '#FFDE00']], czx: ['China', ['#DE2910', '#FFDE00']], hgh: ['the World', ['#F2B92B', '#4FA3E0', '#E0473B', '#4E9A4A']]
+  };
+  function no1Line(i) { var n = NATION[STAGES[i].city][0]; return i === STAGES.length - 1 ? 'Who is No.1 in the World?' : 'Who is No.1 in ' + n + '?'; }
+  var CUP_METAL = { g: ['#FFF0A8', '#F2B92B', '#A8740E'], s: ['#FFFFFF', '#CCD5DF', '#7D8998'], b: ['#FAD0A8', '#D98B4E', '#8A4E22'],
+    r: ['#FFE6DE', '#EDA594', '#A75E4D'], j: ['#DDF7E9', '#7FCBA5', '#2F7E5C'], c: ['#FFFFFF', '#CDEBF8', '#76B4D2'] };
+  var CUP_LOOK = [ // [形, 金属, 取っ手, てっぺん, 台の段]。決勝(boss)は金の王冠と2段以上の台
+    ['cup', 'g', 'loop', 'shuttle', 1], ['tall', 's', 'wing', 'star', 1], ['urn', 'g', 'long', 'spire', 1], ['chalice', 'g', 'loop', 'crown', 2],
+    ['tall', 'c', 'none', 'star', 1], ['globe', 's', 'none', 'shuttle', 1], ['cup', 'r', 'wing', 'lid', 1], ['urn', 'j', 'loop', 'lid', 1],
+    ['chalice', 'g', 'wing', 'crown', 2], ['plate', 's', 'none', 'none', 1], ['cup', 's', 'loop', 'leaf', 1], ['tall', 'g', 'long', 'crown', 2],
+    ['chalice', 'b', 'loop', 'ball', 1], ['urn', 'r', 'long', 'lid', 1], ['globe', 'c', 'none', 'star', 1], ['cup', 'b', 'wing', 'shuttle', 1],
+    ['tall', 's', 'loop', 'lid', 1], ['star', 'c', 'none', 'none', 1], ['cup', 'g', 'long', 'crown', 2], ['urn', 'g', 'wing', 'lid', 1],
+    ['chalice', 'j', 'loop', 'star', 1], ['shuttle', 's', 'none', 'none', 1], ['tall', 'r', 'wing', 'ball', 1], ['chalice', 'g', 'longwing', 'crown', 3]
+  ];
+  var CUP_BODY = { // 100×130 のマス。top = いちばん上(てっぺんを載せる所)、lip = 口の楕円、st = 脚の上、h = 取っ手 [左の付け根 x, 上 y, 下 y]
+    cup: { d: 'M26 22 Q26 66 50 74 Q74 66 74 22 Z', lip: [24, 5], top: 22, st: 74, h: [27, 30, 56], shine: 'M33 30 Q33 56 42 66' },
+    tall: { d: 'M35 12 Q35 66 50 76 Q65 66 65 12 Z', lip: [15, 3.5], top: 12, st: 76, h: [36, 20, 52], shine: 'M40 20 Q40 54 46 66' },
+    chalice: { d: 'M18 26 Q24 60 50 68 Q76 60 82 26 Z', lip: [32, 6], top: 26, st: 68, h: [22, 32, 52], shine: 'M28 34 Q34 54 44 60' },
+    urn: { d: 'M34 20 Q22 34 26 52 Q30 70 50 74 Q70 70 74 52 Q78 34 66 20 Z', lip: [16, 4], top: 20, st: 74, h: [28, 28, 58], shine: 'M32 36 Q31 56 42 66' },
+    globe: { c: [50, 44, 27], top: 17, st: 71, h: null, shine: 'M33 34 Q35 24 44 21' },
+    plate: { c: [50, 46, 32], top: 14, st: 78, h: null, shine: 'M28 36 Q32 22 44 18' },
+    star: { star: [50, 44, 31, 13], top: 13, st: 70, h: null, shine: 'M40 30 L46 18' },
+    shuttle: { d: 'M28 12 L72 12 L59 60 L41 60 Z', top: 12, st: 74, h: null, shine: 'M34 18 L44 54' }
+  };
+  function starPts(cx, cy, R, r, n) { var s = []; for (var k = 0; k < n * 2; k++) { var a = -Math.PI / 2 + k * Math.PI / n, q = k % 2 ? r : R; s.push((cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1)); } return 'M' + s.join(' L') + ' Z'; }
+  var cupUid = 0;
+  // ghost = まだ取っていない(影だけ)。中身だけを返すので <svg viewBox="0 0 100 130"> か <g> に入れて使う
+  // シングルスのカップ(v0.13.0): 同じ大会でもダブルスとは形・金属・取っ手・てっぺんを変え、胴に「ラケット1本」のメダル、台のプレートは青
+  var SOLO_BODIES = ['tall', 'urn', 'cup', 'chalice', 'shuttle'], SOLO_METALS = ['s', 'g', 'c', 'b', 'r', 'j'];
+  function soloLook(i) {
+    var D = CUP_LOOK[i], boss = STAGES[i].boss, b = SOLO_BODIES[(i * 2 + 1) % 5]; if (b === D[0]) b = SOLO_BODIES[(i * 2 + 2) % 5];
+    var mt = boss ? 'g' : SOLO_METALS[(i * 5 + 2) % 6]; if (mt === D[1] && !boss) mt = SOLO_METALS[(i * 5 + 3) % 6];
+    var h = b === 'shuttle' ? 'none' : ['wing', 'loop', 'long', 'none'][(i + 1) % 4]; if (h === D[2] && b !== 'shuttle') h = ['loop', 'long', 'none', 'wing'][(i + 1) % 4];
+    var tp = boss ? 'crown' : ['star', 'ball', 'shuttle', 'lid'][(i * 3) % 4]; if (tp === D[3] && !boss) tp = ['ball', 'shuttle', 'lid', 'star'][(i * 3) % 4];
+    return [b, mt, h, tp, D[4]];
+  }
+  function cupArt(i, ghost, light, sg) { // light = 暗い木の棚の上の影(明るい色で)、sg = シングルスのカップ
+    var L = sg ? soloLook(i) : CUP_LOOK[i], M = CUP_METAL[L[1]], B = CUP_BODY[L[0]], col = NATION[STAGES[i].city][1], id = 'cm' + (++cupUid);
+    var gc = light ? '255,240,214' : '74,46,26', ink = ghost ? 'rgba(' + gc + ',' + (light ? .7 : .4) + ')' : INK, dash = ghost ? ' stroke-dasharray="4 3"' : '';
+    var gf = 'rgba(' + gc + ',' + (light ? .14 : .08) + ')', met = ghost ? gf : 'url(#' + id + ')', mid = ghost ? gf : M[1], gold = ghost ? gf : 'url(#' + id + 'g)';
+    function P(d, fill, w, extra) { return '<path d="' + d + '" fill="' + (fill || met) + '" stroke="' + ink + '" stroke-width="' + (w || 2.4) + '" stroke-linejoin="round" stroke-linecap="round"' + dash + (extra || '') + '/>'; }
+    var o = '';
+    if (!ghost) o += '<defs><linearGradient id="' + id + '" x1="0" x2="1"><stop offset="0" stop-color="' + M[2] + '"/><stop offset=".3" stop-color="' + M[0] + '"/><stop offset=".58" stop-color="' + M[1] + '"/><stop offset="1" stop-color="' + M[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'g" x1="0" x2="1"><stop offset="0" stop-color="#A8740E"/><stop offset=".3" stop-color="#FFF0A8"/><stop offset=".6" stop-color="#F2B92B"/><stop offset="1" stop-color="#A8740E"/></linearGradient></defs>';
+    // 台(木と金のプレート)。段が多いほど立派
+    var tiers = L[4];
+    if (tiers >= 3) o += P('M10 120 L90 120 L90 129 L10 129 Z', ghost ? '' : '#5E3A20', 2.2);
+    if (tiers >= 2) o += P('M18 111 L82 111 L84 ' + (tiers >= 3 ? 120 : 127) + ' L16 ' + (tiers >= 3 ? 120 : 127) + ' Z', ghost ? '' : '#6E4426', 2.2);
+    o += P('M28 100 Q28 97 31 97 L69 97 Q72 97 72 100 L72 ' + (tiers >= 2 ? 111 : 116) + ' L28 ' + (tiers >= 2 ? 111 : 116) + ' Z', ghost ? '' : '#8A5A35', 2.2);
+    if (!ghost) o += '<rect x="38" y="101" width="24" height="' + (tiers >= 2 ? 6 : 9) + '" rx="1.5" fill="' + (sg ? '#4FA3E0' : 'url(#' + id + 'g)') + '" stroke="' + INK + '" stroke-width="1.2"/>';
+    // 脚と結び目
+    var st = B.st, km = (st + 97) / 2;
+    o += P('M45.5 ' + st + ' L54.5 ' + st + ' L57 97 L43 97 Z', met, 2.2);
+    o += '<ellipse cx="50" cy="' + km + '" rx="8" ry="3.6" fill="' + mid + '" stroke="' + ink + '" stroke-width="2"' + dash + '/>';
+    // 取っ手(左を描いて、左右反転で右も)
+    function handle() {
+      if (!B.h || L[2] === 'none') return '';
+      var ax = B.h[0], y1 = B.h[1], y2 = B.h[2], s = '';
+      if (L[2] === 'loop') s += P('M' + ax + ' ' + y1 + ' C' + (ax - 19) + ' ' + (y1 - 2) + ' ' + (ax - 19) + ' ' + (y2 + 2) + ' ' + (ax + 3) + ' ' + y2, 'none', 8.5) + '<path d="M' + ax + ' ' + y1 + ' C' + (ax - 19) + ' ' + (y1 - 2) + ' ' + (ax - 19) + ' ' + (y2 + 2) + ' ' + (ax + 3) + ' ' + y2 + '" fill="none" stroke="' + mid + '" stroke-width="4" stroke-linecap="round"/>';
+      if (L[2] === 'long' || L[2] === 'longwing') { var p = 'M' + ax + ' ' + y1 + ' C' + (ax - 24) + ' ' + (y1 - 4) + ' ' + (ax - 18) + ' ' + (st + 14) + ' 46 ' + (km - 1); s += P(p, 'none', 8.5) + '<path d="' + p + '" fill="none" stroke="' + mid + '" stroke-width="4" stroke-linecap="round"/>'; }
+      if (L[2] === 'wing' || L[2] === 'longwing') s += P('M' + (ax + 1) + ' ' + (y1 + 2) + ' Q' + (ax - 22) + ' ' + (y1 - 10) + ' ' + (ax - 21) + ' ' + (y1 + 8) + ' Q' + (ax - 14) + ' ' + (y1 + 6) + ' ' + (ax - 16) + ' ' + (y1 + 16) + ' Q' + (ax - 8) + ' ' + (y1 + 14) + ' ' + (ax + 1) + ' ' + (y1 + 20) + ' Z', met, 2.2);
+      return s;
+    }
+    var hs = handle(); o += hs + '<g transform="translate(100 0) scale(-1 1)">' + hs + '</g>';
+    // リボン(旗の色)
+    if (!ghost) {
+      var r1 = col[0], r2 = col[1] || col[0];
+      o += '<path d="M47 ' + (km + 1) + ' L40 ' + (km + 14) + ' L44 ' + (km + 12) + ' L46 ' + (km + 16) + ' Z" fill="' + r1 + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M53 ' + (km + 1) + ' L60 ' + (km + 14) + ' L56 ' + (km + 12) + ' L54 ' + (km + 16) + ' Z" fill="' + r2 + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M50 ' + km + ' L41 ' + (km - 5) + ' L41 ' + (km + 5) + ' Z M50 ' + km + ' L59 ' + (km - 5) + ' L59 ' + (km + 5) + ' Z" fill="' + r1 + '" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="' + km + '" r="2.6" fill="' + r2 + '" stroke="' + INK + '" stroke-width="1.3"/>';
+    }
+    // 本体
+    if (B.d) o += P(B.d, met, 2.6);
+    if (B.c) { o += '<circle cx="' + B.c[0] + '" cy="' + B.c[1] + '" r="' + B.c[2] + '" fill="' + met + '" stroke="' + ink + '" stroke-width="2.6"' + dash + '/>'; }
+    if (B.star) o += P(starPts(B.star[0], B.star[1], B.star[2], B.star[3], 6), met, 2.6);
+    if (!ghost) {
+      if (L[0] === 'globe') o += '<path d="M23 44 L77 44 M50 17 L50 71 M50 17 Q30 44 50 71 M50 17 Q70 44 50 71" fill="none" stroke="' + M[2] + '" stroke-width="1.4" opacity=".7"/>';
+      if (L[0] === 'plate') o += '<circle cx="50" cy="46" r="24" fill="none" stroke="' + M[2] + '" stroke-width="1.5" opacity=".7"/><circle cx="50" cy="46" r="15" fill="' + M[0] + '" stroke="' + M[2] + '" stroke-width="1.5"/>' +
+        '<path d="M44 40 L56 52 M56 40 L44 52" stroke="' + M[2] + '" stroke-width="2" stroke-linecap="round"/>';
+      if (L[0] === 'shuttle') o += '<path d="M38 12 L45 60 M50 12 L50 60 M62 12 L55 60 M31 26 L69 26" fill="none" stroke="' + M[2] + '" stroke-width="1.4" opacity=".75"/>' +
+        '<path d="M40 60 Q50 80 60 60 Z" fill="url(#' + id + 'g)" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      if (B.lip) o += '<ellipse cx="50" cy="' + B.top + '" rx="' + B.lip[0] + '" ry="' + B.lip[1] + '" fill="' + M[2] + '" stroke="' + INK + '" stroke-width="2.2"/>';
+      o += '<path d="' + B.shine + '" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>';
+      if (sg && L[0] !== 'shuttle') { var my = (B.top + B.st) / 2 + 3; // シングルスのメダル: 青い丸にラケット1本
+        o += '<circle cx="50" cy="' + my + '" r="8.5" fill="#4FA3E0" stroke="' + INK + '" stroke-width="1.6"/><ellipse cx="51.5" cy="' + (my - 2.2) + '" rx="3.2" ry="4" transform="rotate(30 51.5 ' + (my - 2.2) + ')" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M49.6 ' + (my + 1.4) + ' L46.6 ' + (my + 5.8) + '" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'; }
+      else if (L[0] === 'cup' || L[0] === 'urn' || L[0] === 'chalice') o += '<path d="' + starPts(50, (B.top + B.st) / 2 + 2, 7, 3, 5) + '" fill="#FFF7D0" stroke="' + M[2] + '" stroke-width="1.2"/>';
+    } else if (B.lip) o += '<ellipse cx="50" cy="' + B.top + '" rx="' + B.lip[0] + '" ry="' + B.lip[1] + '" fill="none" stroke="' + ink + '" stroke-width="2"' + dash + '/>';
+    // てっぺん
+    var t = B.top - (B.lip ? B.lip[1] * 0.4 : 0), tp = L[3];
+    if (tp === 'lid' || tp === 'spire') { var rx = B.lip ? B.lip[0] * 0.85 : 12; o += P('M' + (50 - rx) + ' ' + t + ' Q50 ' + (t - 17) + ' ' + (50 + rx) + ' ' + t + ' Z', met, 2.2); }
+    if (tp === 'lid') o += '<circle cx="50" cy="' + (t - 12) + '" r="3.8" fill="' + gold + '" stroke="' + ink + '" stroke-width="1.8"' + dash + '/>';
+    if (tp === 'spire') o += P('M46.5 ' + (t - 9) + ' Q50 ' + (t - 34) + ' 53.5 ' + (t - 9) + ' Z', gold, 2);
+    if (tp === 'shuttle') o += P('M44 ' + (t - 5) + ' L39 ' + (t - 22) + ' L61 ' + (t - 22) + ' L56 ' + (t - 5) + ' Z', ghost ? '' : '#FFFFFF', 2) + '<circle cx="50" cy="' + (t - 4) + '" r="4.4" fill="' + gold + '" stroke="' + ink + '" stroke-width="1.8"' + dash + '/>';
+    if (tp === 'star') o += P(starPts(50, t - 10, 10, 4.2, 5), gold, 2);
+    if (tp === 'ball') o += '<circle cx="50" cy="' + (t - 7) + '" r="6.5" fill="' + met + '" stroke="' + ink + '" stroke-width="2"' + dash + '/>';
+    if (tp === 'leaf') o += P(starPts(50, t - 10, 10, 5, 5), ghost ? '' : '#D80621', 2);
+    if (tp === 'crown') o += P('M37 ' + (t - 1) + ' L35 ' + (t - 19) + ' L43 ' + (t - 10) + ' L50 ' + (t - 24) + ' L57 ' + (t - 10) + ' L65 ' + (t - 19) + ' L63 ' + (t - 1) + ' Z', gold, 2.2) +
+      (ghost ? '' : '<circle cx="50" cy="' + (t - 7) + '" r="2.6" fill="#E0473B" stroke="' + INK + '" stroke-width="1.2"/><circle cx="41" cy="' + (t - 5) + '" r="1.8" fill="#4FA3E0"/><circle cx="59" cy="' + (t - 5) + '" r="1.8" fill="#4E9A4A"/>');
+    if (ghost) o += '<text x="50" y="' + Math.round((B.top + B.st) / 2 + 9) + '" text-anchor="middle" font-size="26" font-weight="800" fill="' + ink + '" font-family="-apple-system,Segoe UI,Roboto,sans-serif">?</text>';
+    return o;
+  }
+  function cupSVG(i, ghost, light, sg) { return '<svg viewBox="0 0 100 130" aria-hidden="true">' + cupArt(i, ghost, light, sg) + '</svg>'; }
+  // 右のカードのガラスケース: won = 勝ったトロフィーが光る / prize = これから取る賞品 / lock = まだ見えない
+  function caseSVG(i, mode, sg) {
+    var col = NATION[STAGES[i].city][1], id = 'cs' + (++cupUid), o = '<svg viewBox="0 0 160 200" aria-hidden="true">';
+    o += '<defs><radialGradient id="' + id + '" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#FFF4B8" stop-opacity=".95"/><stop offset="1" stop-color="#FFF4B8" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B07A4C"/><stop offset="1" stop-color="#7A4A2A"/></linearGradient></defs>';
+    o += '<rect x="17" y="22" width="126" height="132" fill="' + (mode === 'won' ? '#FFF8E2' : '#EAF5FB') + '"/>';
+    if (mode === 'won') o += '<rect x="17" y="22" width="126" height="132" fill="url(#' + id + ')"/>' +
+      '<path d="M80 30 L70 150 M80 30 L90 150 M80 30 L52 150 M80 30 L108 150" stroke="#FFE27A" stroke-width="6" opacity=".35" class="rays"/>';
+    o += '<ellipse cx="80" cy="146" rx="46" ry="9" fill="' + (col[0] === '#FFFFFF' ? col[1] : col[0]) + '" stroke="' + INK + '" stroke-width="2.4"/>' +
+      '<path d="M36 146 Q80 160 124 146" fill="none" stroke="' + (col[1] || '#fff') + '" stroke-width="2" opacity=".85"/>';
+    o += '<g transform="translate(37 32) scale(.86)"' + (mode === 'prize' ? ' opacity=".92"' : '') + '>' + cupArt(i, mode === 'lock', false, sg) + '</g>';
+    // ガラス(うすい水色・映りこみ)
+    o += '<rect x="17" y="22" width="126" height="132" fill="rgba(190,228,246,.22)" stroke="' + INK + '" stroke-width="3"/>' +
+      '<path d="M24 30 L44 30 L26 146 L22 146 Z" fill="#fff" opacity=".45"/><path d="M50 30 L56 30 L36 146 L33 146 Z" fill="#fff" opacity=".3"/>' +
+      '<path d="M136 30 L136 146" stroke="#fff" stroke-width="2.5" opacity=".6"/><path d="M17 40 L143 40" stroke="' + INK + '" stroke-width="1" opacity=".18"/>';
+    // 上のふたと台(木)
+    o += '<rect x="10" y="10" width="140" height="14" rx="4" fill="url(#' + id + 'w)" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="6" y="152" width="148" height="20" rx="4" fill="#A0683E" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="14" y="170" width="132" height="24" rx="3" fill="#7A4A2A" stroke="' + INK + '" stroke-width="3"/>' +
+      '<rect x="40" y="156" width="80" height="12" rx="2.5" fill="' + (mode === 'won' ? '#F6CB4A' : '#E8DCC6') + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<text x="80" y="165.3" text-anchor="middle" font-size="8.6" font-weight="800" letter-spacing=".08em" fill="' + INK + '" font-family="-apple-system,Segoe UI,Roboto,sans-serif">' + (mode === 'won' ? (sg ? 'CHAMPION' : 'CHAMPIONS') : mode === 'prize' ? 'THE PRIZE' : '? ? ?') + '</text>';
+    if (mode === 'won') o += '<path class="spark" d="' + starPts(40, 50, 7, 2, 4) + '" fill="#fff"/><path class="spark s2" d="' + starPts(122, 72, 6, 1.8, 4) + '" fill="#FFF3B0"/><path class="spark s3" d="' + starPts(112, 40, 5, 1.6, 4) + '" fill="#fff"/><path class="spark s4" d="' + starPts(46, 112, 5, 1.6, 4) + '" fill="#FFF3B0"/>';
+    if (mode === 'lock') o += '<text x="80" y="84" text-anchor="middle" font-size="22">🔒</text>';
+    return o + '</svg>';
+  }
+  // 旗の色の三角の飾り(大会の気分)
+  function buntingSVG(i) {
+    var col = NATION[STAGES[i].city][1], o = '<svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3 Q150 19 300 3" fill="none" stroke="' + INK + '" stroke-width="1.6"/>';
+    for (var k = 0; k < 13; k++) {
+      var t = (k + 0.5) / 13, x = 300 * t, y = (1 - t) * (1 - t) * 3 + 2 * (1 - t) * t * 19 + t * t * 3;
+      o += '<path d="M' + (x - 9).toFixed(1) + ' ' + (y - 0.5).toFixed(1) + ' L' + (x + 9).toFixed(1) + ' ' + (y - 0.5).toFixed(1) + ' L' + x.toFixed(1) + ' ' + (y + 6).toFixed(1) + ' Z" fill="' + col[k % col.length] + '" stroke="' + INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+    }
+    return o + '</svg>';
+  }
+  // ── Trophy Room: 森の木の部屋の棚に、地域ごとに大会のトロフィーを並べる(取っていない所は影と ?)──
+  // v0.13.0: 棚ごとに2段(上 = ダブルス、下 = シングルス)。数は両方の合計 n / 48
+  var trPick = 0, trPickS = false;
+  function renderTrophies() {
+    var n = 0, o = '', TRs = [[progress, false, '👥', 'Doubles'], [progress.singles, true, '🧍', 'Singles']];
+    LEGS.forEach(function (Lg) {
+      var c = 0, rows = '';
+      TRs.forEach(function (R, ri) {
+        var cups = '';
+        for (var i = Lg.from; i <= Lg.to; i++) {
+          var w = R[0].beaten[STAGES[i].key] || 0; if (w) { c++; n++; }
+          cups += '<button class="trCup' + (w ? ' won' : '') + (i === trPick && R[1] === trPickS ? ' on' : '') + '" data-cup="' + i + '" data-sg="' + (R[1] ? 1 : 0) + '" aria-label="' + STAGES[i].cup + ' ' + R[3] + '">' + cupSVG(i, !w, true, R[1]) +
+            (w > 1 ? '<i>×' + w + '</i>' : '') + '</button>';
+        }
+        rows += '<div class="shelfRow"><div class="rowTag"><em>' + R[2] + '</em>' + R[3] + '</div><div class="shelfCups">' + cups + '</div></div><div class="board' + (ri ? '' : ' thin') + '"></div>';
+      });
+      o += '<div class="shelf"><div class="shelfLab">' + Lg.icon + ' ' + Lg.name + ' <small>' + c + ' / ' + (Lg.to - Lg.from + 1) * 2 + '</small></div>' + rows + '</div>';
+    });
+    document.getElementById('trShelves').innerHTML = o;
+    document.getElementById('trCount').textContent = n + ' / ' + STAGES.length * 2;
+    var R0 = trPickS ? progress.singles : progress, d = STAGES[trPick], pl = PLACES_T[d.city], w = R0.beaten[d.key] || 0, open = trPick < R0.unlocked;
+    document.getElementById('trInfo').innerHTML = '<b>' + pl.flag + ' ' + d.cup.replace('Moku ', '') + (trPickS ? ' · 🧍 Singles' : ' · 👥 Doubles') + (d.fast ? ' ⚡' : '') + '</b><span>' +
+      (w ? '🏆 ' + (trPickS ? 'Champion' : 'Champions') + (w > 1 ? ' ×' + w : '') + ' · ' + pl.city : open ? '✨ Not yet! Win it in ' + pl.city + '.' : '🔒 Far away… keep going on the World Tour!') + '</span>';
+  }
+  function openTrophies() { audio(); trPick = settings.stage; trPickS = sgl(); renderTrophies(); show('trophies', true); }
+  // 今の部の名前(Doubles / Singles)。部はハブの ?mode= で選ぶ
+  function renderModeSw() { document.getElementById('modeSw').innerHTML = sgl() ? '<span>🧍 Singles</span><small>Moku is your coach</small>' : '<span>👥 Doubles</span><small>YOU &amp; Moku</small>'; }
   function renderStopCard() {
-    var i = settings.stage, d = STAGES[i], pl = PLACES_T[d.city], open = i < progress.unlocked, w = progress.beaten[d.pair.join('-')];
+    var i = settings.stage, d = STAGES[i], pl = PLACES_T[d.city], TR = T(), sg = sgl(), open = i < TR.unlocked, w = TR.beaten[d.key], sk = soloKey(i);
     var prev = i ? STAGES[i - 1].cup.replace('Moku ', '') : '';
+    // v0.12.0: 旗の色の飾り・「その国の No.1 は?」・ガラスケースの中のトロフィー(押すと Trophy Room)
     document.getElementById('stopCard').innerHTML =
-      '<div class="stopFlag">' + pl.flag + '</div><div class="stopCup">' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</div>' +
-      '<div class="stopCity">' + pl.city + ' · ' + (d.boss ? 'Final' : 'Match ' + (i + 1)) + ' · 15 points</div>' +
-      '<div class="stopVs">' + (open ? '<canvas width="150" height="190" data-kind="' + d.pair[0] + '"></canvas><b>&amp;</b><canvas width="150" height="190" data-kind="' + d.pair[1] + '"></canvas>' : '<div style="font-size:42px;padding:10px 0">❔ ❔</div>') + '</div>' +
-      '<div class="stopNames">' + (open ? 'VS ' + pairName(i) : 'Rivals: ? & ?') + '</div>' +
-      '<div class="stopState ' + (w ? 'won' : open ? 'next' : 'lock') + '">' + (w ? '🏆 Champions' + (w > 1 ? ' ×' + w : '') : open ? (d.boss ? '👑 Final stop!' : '✨ Next stop!') : '🔒 Win the ' + prev + ' first') + '</div>';
+      '<div class="bunting">' + buntingSVG(i) + '</div>' +
+      '<div class="stopCup"><span class="stopFlag">' + pl.flag + '</span> ' + d.cup.replace('Moku ', '') + (d.fast ? ' ⚡' : '') + '</div>' +
+      '<div class="stopNo1">★ ' + no1Line(i) + ' ★</div>' +
+      '<div class="stopCity">' + pl.city + ' · ' + (sg ? 'Singles · ' : '') + (d.boss ? 'Final' : 'Match ' + (i + 1)) + ' · 15 points</div>' +
+      '<div class="stopMain"><button class="stopCase" id="stopCase" aria-label="Trophy Room">' + caseSVG(i, w ? 'won' : open ? 'prize' : 'lock', sg) + '</button>' +
+      '<div class="stopRivals"><div class="stopVs">' + (!open ? '<div style="font-size:34px;padding:8px 0">' + (sg ? '❔' : '❔ ❔') + '</div>' : sg ? '<canvas width="150" height="190" data-kind="' + sk + '"></canvas>' :
+        '<canvas width="150" height="190" data-kind="' + d.pair[0] + '"></canvas><b>&amp;</b><canvas width="150" height="190" data-kind="' + d.pair[1] + '"></canvas>') + '</div>' +
+      '<div class="stopNames">' + (open ? 'VS ' + oppName(i) : sg ? 'Rival: ?' : 'Rivals: ? & ?') + '</div>' +
+      (sg && open ? '<div class="stopStyle">' + SOLO[sk].tag + '</div><br>' : '') +
+      '<div class="stopState ' + (w ? 'won' : open ? 'next' : 'lock') + '">' + (w ? '🏆 ' + (sg ? 'Champion' : 'Champions') + (w > 1 ? ' ×' + w : '') : open ? (d.boss ? '👑 Final stop!' : '✨ Next stop!') : '🔒 Win the ' + prev + ' first') + '</div></div></div>';
     Array.prototype.forEach.call(document.querySelectorAll('#stopCard canvas[data-kind]'), function (cv2) { drawPortrait(cv2, cv2.getAttribute('data-kind')); });
+    document.getElementById('stopCase').addEventListener('click', openTrophies);
     document.getElementById('playBtn').disabled = !open;
     document.getElementById('playBtn').textContent = w ? '▶ Play again' : '▶ Play';
   }
   function syncOpts() {
-    if (settings.stage >= progress.unlocked) settings.stage = progress.unlocked - 1;
+    if (settings.stage >= T().unlocked) settings.stage = T().unlocked - 1;
+    viewLeg = legOf(settings.stage);
     renderTour();
   }
   document.getElementById('tourSvg').addEventListener('click', function (e) {
-    var g = e.target.closest && e.target.closest('[data-stage]'); if (!g) return; audio();
+    var lg = e.target.closest && e.target.closest('[data-leg]');
+    if (lg) { // ◀ ▶: ほかの地域の地図を見る(行ける所があれば、そのレッグのいちばん新しい大会を選ぶ)
+      if (flying) return; audio(); viewLeg = +lg.getAttribute('data-leg');
+      var Lg = LEGS[viewLeg], pick = -1;
+      for (var q = Lg.from; q <= Lg.to; q++) if (q < T().unlocked) pick = q;
+      if (pick >= 0) { settings.stage = pick; setRivals(); saveSettings(); }
+      renderTour(); return;
+    }
+    var g = e.target.closest && e.target.closest('[data-stage]'); if (!g || flying) return; audio();
     settings.stage = +g.getAttribute('data-stage');
-    if (settings.stage < progress.unlocked) { setRivals(); saveSettings(); }
+    if (settings.stage < T().unlocked) { setRivals(); saveSettings(); }
     renderTour();
   });
+  // ── コーチ Moku の画面: mode = 'scout'(試合の前)/ 'interval'(どちらかが 8 点)──
+  var coachMode = 'scout', pickPlan = null;
+  function coachTip() { // インターバルのひとこと(1つだけ)
+    var a = score[0], b = score[1], P = PLANS[matchPlan], n = ms.plan, sc = SCOUT[soloKey(settings.stage)];
+    if (n < 3) return 'We picked "' + P.name + '", but I saw only ' + n + ' plan shot' + (n === 1 ? '' : 's') + '! ' + P.how;
+    if (b - a >= 3) return planFits() ? sc.tip : 'Hmm… their weak spot: ' + sc.weak.toLowerCase() + '. Maybe try "' + PLANS[sc.plan].name + '"?';
+    var miss = {}, top = null;
+    decisions.forEach(evalDecision);
+    decisions.forEach(function (d) { if (!d.good && d.lesson && LESSONS[d.lesson]) miss[d.lesson] = (miss[d.lesson] || 0) + 1; });
+    Object.keys(miss).forEach(function (k) { if (!top || miss[k] > miss[top]) top = k; });
+    if (top && miss[top] >= 2) return 'One thing: ' + LESSONS[top].why;
+    if (a > b) return planFits() ? 'The plan is working! ' + sc.weak + ' — keep it up, moku!' : 'Nice, you lead! Keep playing "' + P.name + '", moku!';
+    return 'It\'s close! Stick to the plan: ' + P.how;
+  }
+  function openCoach(mode) {
+    coachMode = mode; coachOpen = true; paused = true; hideHint(); hideBanner();
+    var iv = mode === 'interval', sk = soloKey(settings.stage), sc = SCOUT[sk], R = RIVALS[sk];
+    pickPlan = iv ? matchPlan : null;
+    document.getElementById('chTitle').textContent = iv ? '☕ Interval' : '🧠 Coach Moku';
+    document.getElementById('chSub').textContent = iv ? meName() + ' ' + score[0] + ' – ' + score[1] + ' ' + R.name : 'Scouting · VS ' + R.name;
+    document.getElementById('chSay').textContent = iv ? coachTip() : 'This is ' + R.name + '. Look at the card — which plan do you like, moku?';
+    var rv = document.getElementById('chRival');
+    rv.classList.toggle('off', iv);
+    document.getElementById('chInfo').innerHTML = '<b>' + R.name + ' · ' + SOLO[sk].tag + '</b><span class="good">✅ Good at: ' + sc.good + '</span><br><span class="weak">💡 Weak spot: ' + sc.weak + '</span>';
+    drawPortrait(document.getElementById('chFace'), sk); drawPortrait(document.getElementById('chMoku'), 'moku');
+    document.getElementById('chAsk').textContent = iv ? 'Keep the plan, or change it:' : 'Pick our game plan:';
+    renderPlans();
+    show('coach', true);
+  }
+  function renderPlans() {
+    var iv = coachMode === 'interval';
+    document.getElementById('chPlans').innerHTML = PLAN_KEYS.map(function (k) {
+      var P = PLANS[k];
+      return '<button data-plan="' + k + '" class="' + (k === pickPlan ? 'on' : '') + '"><i>' + P.icon + '</i><b>' + P.name + '</b><small>' + P.how + '</small>' +
+        (iv && k === matchPlan ? '<span class="now">NOW</span>' : '') + '</button>';
+    }).join('');
+    var go = document.getElementById('chGo');
+    go.disabled = !pickPlan; go.textContent = iv ? '▶ Back to court' : "▶ Let's play!";
+  }
+  document.getElementById('chPlans').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-plan]'); if (!b) return; audio();
+    pickPlan = b.getAttribute('data-plan'); tone(660, 880, 0.12, 0.06, 'triangle'); renderPlans();
+  });
+  document.getElementById('chGo').addEventListener('click', function () {
+    if (!pickPlan) return; audio();
+    var changed = coachMode === 'interval' && pickPlan !== matchPlan;
+    matchPlan = pickPlan; coachOpen = false; paused = false; show('coach', false);
+    var ps = progress.singles.plans = progress.singles.plans || {};
+    if (coachMode === 'scout') { ps[matchPlan] = (ps[matchPlan] || 0) + 1; beginPlay(); return; }
+    setupServe();
+    say(MOKU, changed ? 'New plan: ' + PLANS[matchPlan].name + '!' : 'Same plan — go, moku!'); MOKU.sayT = 2.5;
+  });
+  document.getElementById('chMenu').addEventListener('click', function () { coachOpen = false; show('coach', false); toTitle(); });
   function startMatch() {
     audio(); demo = false; paused = false;
     show('title', false); show('result', false); show('pause', false);
     document.body.classList.remove('on-title'); document.body.classList.add('playing');
     resetMatch(); setupServe();
+    matchPlan = null;
+    if (sgl()) { openCoach('scout'); return; } // シングルス: 先に Moku と作戦を決める(その間は止めておく)
+    beginPlay();
+  }
+  function beginPlay() {
     showHint(server === YOU ? 'Your serve! Tap SHORT or LONG' : 'You run by yourself — tap a glowing button!', 3);
-    showBanner(STAGES[settings.stage].cup.replace('Moku ', '').toUpperCase(), (STAGES[settings.stage].boss ? 'FINAL · ' : 'MATCH ' + (settings.stage + 1) + ' · ') + 'VS ' + pairName(settings.stage));
+    showBanner(STAGES[settings.stage].cup.replace('Moku ', '').toUpperCase(), (sgl() ? 'SINGLES · ' : '') + (STAGES[settings.stage].boss ? 'FINAL · ' : 'MATCH ' + (settings.stage + 1) + ' · ') + 'VS ' + oppName(settings.stage));
     introBanner = true; setTimeout(function () { if (introBanner) hideBanner(); introBanner = false; umpCall('Love all, play!');
-      var tl = LESSONS[progress.tipLesson]; if (tl && !demo) { say(MOKU, tl.tip); MOKU.sayT = 3.5; } }, 1800);
+      var tl = LESSONS[progress.tipLesson];
+      if (sgl() && matchPlan) { say(MOKU, PLANS[matchPlan].icon + ' ' + PLANS[matchPlan].name + ' — go, moku!'); MOKU.sayT = 3.5; }
+      else if (tl && !demo) { say(MOKU, tl.tip); MOKU.sayT = 3.5; } }, 1800);
   }
   // ── 勝って次の街が開いた時: 地図の上を YOU & MOKU が次の街へ飛ぶ(2026-11-27)──
-  var pendingFly = null, tourPts = null;
+  var pendingFly = null, tourPts = null, flying = false;
   function flyToNext(f) {
-    var tok = document.getElementById('tourToken'), seg = document.getElementById('tseg' + f.from), svg = document.getElementById('tourSvg');
+    var tok = document.getElementById('tourToken'), svg = document.getElementById('tourSvg');
     if (!tok || !tourPts) return;
-    var a = tourPts[f.from], b = tourPts[f.to], cp = ROUTE_CTRL[f.from], c0 = MP(cp[0], cp[1]);
+    var cross = legOf(f.from) !== legOf(f.to), seg = cross ? null : document.getElementById('tseg' + f.from);
+    var b = tourPts[f.to], a, c0;
+    if (cross) { // 別の地域へ: 前の街の方角から、地図のはしの外を通って飛んでくる
+      var pf = PLACES_T[STAGES[f.from].city], far = mapPt(LEGS[legOf(f.to)], pf.at[0], pf.at[1]);
+      var vx = far[0] - b[0], vy = far[1] - b[1], t = 1;
+      if (vx < 0) t = Math.min(t, (-70 - b[0]) / vx); if (vx > 0) t = Math.min(t, (1050 - b[0]) / vx);
+      if (vy < 0) t = Math.min(t, (-70 - b[1]) / vy); if (vy > 0) t = Math.min(t, (700 - b[1]) / vy);
+      a = [b[0] + vx * t, b[1] + vy * t]; c0 = routeCtrl(-1, a, b);
+    } else { a = tourPts[f.from]; c0 = routeCtrl(f.from, a, b); }
     var len = seg ? seg.getTotalLength() : 0;
     if (seg) { seg.style.strokeDasharray = len; seg.style.strokeDashoffset = len; }
     var plane = document.createElementNS('http://www.w3.org/2000/svg', 'text'); // 飛んでいる間だけ ✈️
     plane.setAttribute('font-size', '34'); plane.setAttribute('text-anchor', 'middle'); plane.textContent = '✈️'; svg.appendChild(plane);
-    document.getElementById('playBtn').disabled = true;
+    document.getElementById('playBtn').disabled = true; flying = true;
+    if (cross) { showBanner(LEGS[legOf(f.to)].icon + ' ' + LEGS[legOf(f.to)].name.toUpperCase(), 'A new part of the World Tour!'); setTimeout(hideBanner, 1300); }
     setTimeout(function () { tone(520, 880, 0.5, 0.08, 'triangle'); }, 500); // ひゅーん
-    var t0 = performance.now() + 500, DUR = 2200; // 地図を見せてから 0.5 秒後に飛び立つ
+    var t0 = performance.now() + (cross ? 900 : 500), DUR = cross ? 2600 : 2200; // 地図を見せてから飛び立つ
     function step(now2) {
       var u = Math.max(0, Math.min(1, (now2 - t0) / DUR)), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, k = 1 - e;
       var x = k * k * a[0] + 2 * k * e * c0[0] + e * e * b[0], y = k * k * a[1] + 2 * k * e * c0[1] + e * e * b[1];
@@ -2028,11 +2975,12 @@ body.playing.serving.you-serve #serves { display:flex; }
       if (seg) seg.style.strokeDashoffset = len * (1 - e);
       if (u < 1) requestAnimationFrame(step);
       else {
-        plane.remove(); sfx.fanfare(); renderTour();
+        flying = false; plane.remove(); sfx.fanfare(); renderTour();
         var nm = PLACES_T[STAGES[f.to].city].city;
         showBanner('NEXT STOP!', '✈️ Welcome to ' + nm + '!'); setTimeout(hideBanner, 1800);
       }
     }
+    if (cross) tok.setAttribute('transform', 'translate(' + a[0] + ' ' + (a[1] - 40) + ')');
     requestAnimationFrame(step);
   }
   function toTitle() {
@@ -2040,13 +2988,14 @@ body.playing.serving.you-serve #serves { display:flex; }
     show('result', false); show('pause', false); show('title', true); hideBanner(); hideHint();
     document.body.classList.add('on-title'); document.body.classList.remove('playing', 'serving', 'you-serve');
     syncOpts(); resetMatch(); setupServe();
-    if (pendingFly) { var f = pendingFly; pendingFly = null; settings.stage = f.to; saveSettings(); setRivals(); renderTour(); flyToNext(f); }
+    if (pendingFly) { var f = pendingFly; pendingFly = null; settings.stage = f.to; viewLeg = legOf(f.to); saveSettings(); setRivals(); renderTour(); flyToNext(f); }
   }
   function setPause(on) {
-    if (on && (phase === 'title' || phase === 'over' || demo)) return;
+    if (coachOpen) return;
+    if (on && (phase === 'title' || phase === 'over' || demo || coachOpen)) return;
     paused = on; show('pause', on);
   }
-  document.getElementById('playBtn').addEventListener('click', function () { if (settings.stage < progress.unlocked) startMatch(); });
+  document.getElementById('playBtn').addEventListener('click', function () { if (settings.stage < T().unlocked) startMatch(); });
   // Review のカード: 上から見たコートの図+英語のひとこと
   var rvIdx = 0;
   function rvDraw(d, canvasId) {
@@ -2054,6 +3003,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     function X(x) { return 260 + x * 34; } function Z(z) { return 135 + z * 34; }
     g.clearRect(0, 0, Wd, Hd); g.fillStyle = '#E2A766'; g.fillRect(0, 0, Wd, Hd);
     g.fillStyle = '#8CCB8E'; g.strokeStyle = '#4A2E1A'; g.lineWidth = 3; g.fillRect(X(-HL), Z(-HW), HL * 68, HW * 68); g.strokeRect(X(-HL), Z(-HW), HL * 68, HW * 68);
+    if (d.sg) { g.fillStyle = '#76B279'; g.fillRect(X(-HL), Z(-HW), HL * 68, (HW - SW) * 34); g.fillRect(X(-HL), Z(SW), HL * 68, (HW - SW) * 34); }
     g.strokeStyle = '#FFF8E7'; g.lineWidth = 2;
     [[-HL, -SW, HL, -SW], [-HL, SW, HL, SW], [-LSL, -HW, -LSL, HW], [LSL, -HW, LSL, HW], [-SSL, -HW, -SSL, HW], [SSL, -HW, SSL, HW], [-HL, 0, -SSL, 0], [SSL, 0, HL, 0]].forEach(function (l) { g.beginPath(); g.moveTo(X(l[0]), Z(l[1])); g.lineTo(X(l[2]), Z(l[3])); g.stroke(); });
     g.strokeStyle = '#4A2E1A'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(0), Z(-HW) - 6); g.lineTo(X(0), Z(HW) + 6); g.stroke();
@@ -2069,6 +3019,7 @@ body.playing.serving.you-serve #serves { display:flex; }
     if (!d.bookMode) arrow(d.res[d.type].land, d.praise ? '#2F9E44' : '#E2573C', false);
     var who = [[meName() === 'YOU' ? 'YOU' : Array.from(meName()).slice(0, 2).join(''), '#4FA3E0'], ['M', '#C99366'], [RIVALS[STAGES[settings.stage].pair[0]].name[0], '#B59CF0'], [RIVALS[STAGES[settings.stage].pair[1]].name[0], '#E8A65A']];
     d.pos.forEach(function (q, i) {
+      if (d.sg && (i === 1 || i === 3)) return; // シングルス: Moku はベンチ、相手は1人
       g.fillStyle = who[i][1]; g.strokeStyle = '#4A2E1A'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(q[0]), Z(q[1]), i ? 13 : 16, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = '#fff'; g.font = '800 ' + (i ? 13 : 11) + 'px -apple-system,Segoe UI,Roboto,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(who[i][0], X(q[0]), Z(q[1]) + 1);
     });
@@ -2081,8 +3032,8 @@ body.playing.serving.you-serve #serves { display:flex; }
     document.getElementById('rvNext').textContent = rvIdx < cards.length - 1 ? 'Next ▶' : 'Got it!';
     document.getElementById('rvCount').textContent = (rvIdx + 1) + ' / ' + cards.length;
     if (d.summary) { // 1枚目: 全体とレッスンごとの Tactics score
-      document.getElementById('rvTitle').textContent = 'Tactics ' + review.tactics + '% · this match';
-      sum.innerHTML = lessonTiles(review.before || {}); sum.style.display = ''; body.style.display = 'none'; startLessonAnims();
+      document.getElementById('rvTitle').textContent = (review.sg ? 'Coach Moku · ' : '') + 'Tactics ' + review.tactics + '% · this match';
+      sum.innerHTML = lessonTiles(review.before || {}, review.sg); sum.style.display = ''; body.style.display = 'none'; startLessonAnims();
       return;
     }
     sum.style.display = 'none'; body.style.display = '';
@@ -2116,7 +3067,7 @@ body.playing.serving.you-serve #serves { display:flex; }
       tile('PERFECT streak', pr.bestPerfectStreak || '–', 'in one match') +
       tile(esc(meName()) + ' · MOKU', pr.youWinners + ' · ' + pr.mokuWinners, t ? esc(meName() === 'YOU' ? 'You' : meName()) + ' ' + Math.round(pr.youWinners / t * 100) + '% of the team' : 'all matches') +
       tile('Matches', pr.played, pr.wins + ' won · ' + pr.losses + ' lost') +
-      tile('Masters won', Object.keys(pr.beaten).length + ' / ' + STAGES.length, 'tournaments') +
+      tile('Cups won', Object.keys(pr.beaten).length + ' / ' + STAGES.length, 'tournaments') +
       tile('Tactics', pr.tacticsBest != null ? pr.tacticsBest + '%' : '–', pr.tacticsLast != null ? 'last match ' + pr.tacticsLast + '%' : 'see 🧠 Review after a match');
     document.getElementById('recordsLessons').innerHTML = pr.lessonStats ? '<div class="lbHead">Tactics Mastery by lesson</div>' + lessonTiles(null) : '';
     var B = [['shutout', '🛡️ SHUTOUT', 'Win 15–0'], ['comeback', '🔥 COMEBACK', 'Win from 5+ points behind']];
@@ -2124,6 +3075,12 @@ body.playing.serving.you-serve #serves { display:flex; }
     show('records', true); startLessonAnims();
   });
   document.getElementById('recordsClose').addEventListener('click', function () { show('records', false); });
+  document.getElementById('trophyBtn').addEventListener('click', openTrophies);
+  document.getElementById('trClose').addEventListener('click', function () { show('trophies', false); });
+  document.getElementById('trX').addEventListener('click', function () { show('trophies', false); });
+  document.getElementById('trShelves').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cup]'); if (!b) return; trPick = +b.getAttribute('data-cup'); trPickS = b.getAttribute('data-sg') === '1'; renderTrophies();
+  });
 
   // ── Tactics Book: Review で出会ったレッスンが図鑑のようにたまる。お手本の図・やり方・自分の成績と ⭐ ──
   var BOOK_ORDER = ['attack', 'back', 'net', 'space', 'serve', 'keepattack', 'frontback', 'block', 'frontlow', 'mix', 'hurry'];
@@ -2160,6 +3117,15 @@ body.playing.serving.you-serve #serves { display:flex; }
       remember: 'Late? Clear it high.', ex: { p: [-5.2, 1.4, 2.4], pos: [[-5.4, 2.6], [-2.0, -0.8], [2.2, -1.0], [4.4, 1.0]], type: 'drop', best: 'clear', land: { drop: [1.6, 1.2], clear: [6.1, -1.0] } } }
   };
   NEW_FIVE.forEach(function (k) { BOOK[k] = NEW_BOOK[k]; });
+  var SOLO_BOOK = { // シングルス(sg: true = Moku と2人目の相手は描かない)
+    opencourt: { sg: true, how: 'In singles you guard the whole court alone, and so does your rival. Watch where they hit from. From the net? CLEAR it deep behind them. From the very back? DROP it short. Make them run from end to end.',
+      remember: 'Hit where they are not!', ex: { p: [-4.0, 2.2, -0.4], pos: [[-4.2, -0.4], [-9, -9], [1.9, 0.6], [9, 9]], type: 'drop', best: 'clear', land: { drop: [1.5, 0.4], clear: [6.2, -1.8] } } },
+    buytime: { sg: true, how: 'When you are late, or your rival pulls you into a back corner, don\'t try a risky shot. Hit a high, deep CLEAR. While it flies, run back to the middle — then you are ready again.',
+      remember: 'In trouble? Clear it high.', ex: { p: [-5.9, 1.2, -2.1], pos: [[-6.1, -2.2], [-9, -9], [2.6, 0.4], [9, 9]], type: 'drop', best: 'clear', land: { drop: [1.6, 1.4], clear: [6.2, 1.6] } } },
+    keepin: { sg: true, how: 'Singles lines are narrower than doubles: the inner side lines and the very back line. A shot to the edge is risky. When in doubt, play the shot that stays in, and wait for a better chance.',
+      remember: 'Stay inside the lines.', ex: { p: [-3.4, 1.6, 2.0], pos: [[-3.6, 2.1], [-9, -9], [3.4, -0.3], [9, 9]], type: 'push', best: 'drop', land: { push: [3.6, 2.95], drop: [1.4, 1.6] } } }
+  };
+  SOLO_KEYS.forEach(function (k) { BOOK[k] = SOLO_BOOK[k]; BOOK_ORDER.push(k); });
   function bookStars(k) { // ⭐ 覚えた / ⭐⭐ 達成度 50% 以上 / ⭐⭐⭐ 達成度 100%(Master)
     var b = progress.book || {}; if (!b[k]) return 0;
     var pt = lessonParts(k); if (!pt) return 1;
@@ -2170,13 +3136,13 @@ body.playing.serving.you-serve #serves { display:flex; }
     bkSel = k; var b = progress.book || {}, learned = !!b[k], L = LESSONS[k], P = BOOK[k];
     document.getElementById('bkCount').textContent = BOOK_ORDER.filter(function (x) { return b[x]; }).length + ' / ' + BOOK_ORDER.length + ' learned';
     document.getElementById('bkTabs').innerHTML = BOOK_ORDER.map(function (x) {
-      var st = bookStars(x); return '<button data-bk="' + x + '" class="' + (x === k ? 'on' : '') + (b[x] ? '' : ' locked') + '">' + (b[x] ? LESSONS[x].icon : '?') + '<small>' + '⭐'.repeat(st) + '</small></button>';
+      var st = bookStars(x); return (x === SOLO_KEYS[0] ? '<span class="bkSep">🧍 Singles</span>' : '') + '<button data-bk="' + x + '" class="' + (x === k ? 'on' : '') + (b[x] ? '' : ' locked') + '">' + (b[x] ? LESSONS[x].icon : '?') + '<small>' + '⭐'.repeat(st) + '</small></button>';
     }).join('');
-    var ex = P.ex, d = { p: ex.p, pos: ex.pos, type: ex.type, best: ex.best, res: {}, praise: false, bookMode: true };
+    var ex = P.ex, d = { p: ex.p, pos: ex.pos, type: ex.type, best: ex.best, res: {}, praise: false, bookMode: true, sg: !!P.sg };
     d.res[ex.type] = { land: ex.land[ex.type] }; d.res[ex.best] = { land: ex.land[ex.best] };
     rvDraw(d, 'bkCanvas'); document.getElementById('bkCanvas').className = learned ? '' : 'locked';
     document.getElementById('bkTitle').textContent = learned ? L.icon + ' ' + L.title : '🔒 ? ? ?';
-    document.getElementById('bkHow').textContent = learned ? P.how : 'Play matches and open 🧠 Review. When Moku spots this lesson in your game, it is added here.';
+    document.getElementById('bkHow').textContent = learned ? P.how : 'Play ' + (P.sg ? 'singles ' : '') + 'matches and open 🧠 Review. When Moku spots this lesson in your game, it is added here.';
     document.getElementById('bkRemember').innerHTML = learned ? '✔ ' + P.remember + '<div style="font-size:10.5px;opacity:.7;color:var(--ink);margin-top:2px">Green = ' + SHOT_NAME[ex.best] + ' (do this) · Red dashes = ' + SHOT_NAME[ex.type] + ' (common mistake)</div>' : '';
     var q = (progress.lessonStats || {})[k], st = bookStars(k);
     var pt = lessonParts(k); void q;
@@ -2225,7 +3191,8 @@ body.playing.serving.you-serve #serves { display:flex; }
   resetMatch(); setupServe();
   requestAnimationFrame(frame);
   // 開発・確認用(ブラウザのコンソールから): 試合の状態を見る
-  window.MOKU_BADMINTON = { cheer: function (wave) { crowdReact('cheer', 1.8); crowd.wave = wave; if (wave) crowd.confetti = []; }, screenY: function () { return P(shuttle.p[0], shuttle.p[1], shuttle.p[2])[1]; }, state: function () { return { stance: recvStance, phase: phase, score: score.slice(), rally: rally, shuttle: shuttle.p.slice(), assigned: assigned && assigned.id }; }, hit: playerShot };
+  window.MOKU_BADMINTON = { cheer: function (wave) { crowdReact('cheer', 1.8); crowd.wave = wave; if (wave) crowd.confetti = []; }, screenY: function () { return P(shuttle.p[0], shuttle.p[1], shuttle.p[2])[1]; }, state: function () { return { stance: recvStance, phase: phase, score: score.slice(), rally: rally, shuttle: shuttle.p.slice(), assigned: assigned && assigned.id }; }, hit: playerShot,
+    sim: function (sec) { for (var t0 = 0; t0 < sec; t0 += DT) tick(DT); } }; // sim = 画面を描かずに試合を進める(CPU どうしの強さの確認用)
 })();
 </script>
 </body>

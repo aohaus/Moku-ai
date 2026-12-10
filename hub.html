@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<script src="shared/moku-errors.js?v=20261206b"></script>
-<script src="shared/moku-gate.js?v=20261206b"></script>
+<script src="shared/moku-errors.js?v=20261210b"></script>
+<script src="shared/moku-gate.js?v=20261210b"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Moku Series</title>
 <!-- Icons: made by scripts/make-icons.py. Bump ?v= when they change so browsers refetch. -->
@@ -1060,6 +1060,12 @@ body[data-band="morning"] #starsLayer { --star-opacity: 0.15; }
   color: rgba(237,238,246,0.82);
 }
 .sheet-progress .meter { height: 7px; }
+.sheet-play[hidden] { display: none; }
+/* 入り口が2つあるゲーム(Moku Badminton の Doubles / Singles、2026-12-08、保護者の依頼)。CATALOG[].modes */
+.sheet-modes { display: flex; gap: 10px; margin-top: 6px; }
+.sheet-modes[hidden] { display: none; }
+.sheet-modes .btn-play { flex: 1; min-width: 0; min-height: 60px; flex-direction: column; gap: 1px; padding: 6px 10px; background: var(--hi); font-size: 17px; line-height: 1.15; }
+.sheet-modes .btn-play small { font-size: 12px; font-weight: 700; opacity: .8; }
 .sheet-play {
   margin-top: 6px;
   min-height: 52px;
@@ -1305,7 +1311,7 @@ html, body { overscroll-behavior-y: contain; }   /* we draw our own; stop the br
 /* portrait phones / iPad: Moku and the background card fill the card (about 90% of a phone's width) */
 @media (max-width: 819px) and (orientation: portrait) {
   .me-hero { padding-left: 10px; padding-right: 10px; }
-  .me-stage { width: min(100%, 460px); }
+  .me-stage-wrap { width: min(100%, 460px); }
   .me-stage-tip { font-size: 14px; padding: 7px 13px; }
 }
 .me-stage .mm-doll { width: 100%; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.35)); }
@@ -1324,6 +1330,42 @@ html, body { overscroll-behavior-y: contain; }   /* we draw our own; stop the br
   padding: 5px 10px;
   border-radius: 999px;
 }
+.me-stage-wrap { position: relative; width: min(200px, 56vw); }
+.me-stage-wrap .me-stage { width: 100%; }
+/* 📷 Save: a PNG of the dressed-up Moku and his background card */
+.me-shot-btn {
+  position: absolute;
+  left: -4px;
+  bottom: 10px;
+  appearance: none;
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: #2A1F3D;
+  background: linear-gradient(180deg, #FFFFFF, #DCE4EE);
+  box-shadow: 0 2px 0 #8C99AB;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.me-shot-btn:active { transform: translateY(2px); box-shadow: none; }
+.me-shot-btn[disabled] { opacity: 0.6; }
+@media (max-width: 819px) and (orientation: portrait) {
+  .me-shot-btn { font-size: 14px; padding: 7px 13px; }
+}
+.me-shot { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(8,9,16,0.72); }
+.me-shot-card { width: min(380px, 100%); max-height: 100%; overflow-y: auto; background: #FFF6E8; color: #4A2F1A; border-radius: 22px; padding: 16px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.5); text-align: center; }
+.me-shot-card h3 { margin: 0 0 10px; font-size: 19px; font-weight: 900; color: #6B3A12; }
+.me-shot-card img { display: block; width: 100%; border-radius: 16px; -webkit-touch-callout: default; user-select: auto; }
+.me-shot-card p { margin: 8px 0 12px; white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; font-weight: 700; color: #8A5A2E; }
+.me-shot-row { display: flex; gap: 8px; }
+.me-shot-row button { flex: 1; appearance: none; border: none; font: inherit; font-size: 16px; font-weight: 900; padding: 12px; border-radius: 14px; cursor: pointer; }
+.me-shot-save { color: #5A3A0A; background: linear-gradient(180deg, #FFE7A3, #F5B83D); box-shadow: 0 3px 0 #9A6512; }
+.me-shot-close { color: #6B3A12; background: #F1E2CB; box-shadow: 0 3px 0 #D2B58C; }
 .me-name { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.01em; overflow-wrap: anywhere; }
 .me-tag { font-size: 13px; font-weight: 700; color: rgba(237,238,246,0.5); }
 .me-level { display: flex; align-items: center; gap: 10px; width: 100%; }
@@ -1915,10 +1957,13 @@ html.me-open #ceoPeek { display: none; }
   <div class="me-grid">
     <aside class="me-side">
       <div class="me-card me-hero">
-        <button class="me-stage" type="button" data-moku-closet aria-label="Dress up Moku in the Moku Closet">
-          <span data-moku-doll data-moku-scene></span>
-          <span class="me-stage-tip">👒 Dress up</span>
-        </button>
+        <div class="me-stage-wrap">
+          <button class="me-stage" type="button" data-moku-closet aria-label="Dress up Moku in the Moku Closet">
+            <span data-moku-doll data-moku-scene></span>
+            <span class="me-stage-tip">👒 Dress up</span>
+          </button>
+          <button class="me-shot-btn" type="button" id="meShotBtn" aria-label="Save a picture of your Moku">📷 Save</button>
+        </div>
         <h2 class="me-name"><span data-moku-name>Guest</span> <span class="me-tag" data-moku-tag hidden></span></h2>
         <div class="me-level">
           <div class="me-lv" data-xp-level>Lv.1</div>
@@ -2106,6 +2151,7 @@ html.me-open #ceoPeek { display: none; }
         <div class="meter"><div class="meter-fill" id="sheetMeter"></div></div>
       </div>
       <a class="btn-play sheet-play" id="sheetPlay" href="#">▶ Play</a>
+      <div class="sheet-modes" id="sheetModes" hidden></div>
     </div>
   </div>
 </div>
@@ -2363,14 +2409,16 @@ html.me-open #ceoPeek { display: none; }
     var p = readJSON('moku:moku-night-jungle:progress'), f = p && p.found;
     return f && typeof f === 'object' ? Math.min(MNJ_TOTAL, Object.keys(f).filter(function (k) { return f[k] > 0; }).length) : 0;
   }
-  // Moku Badminton: 勝った大会の数(moku-badminton.html の STAGES = 4 大会。beaten は相手ペアのキー → 勝った回数)
-  var MBD_CUPS = 4;
+  // Moku Badminton: 勝った大会の数(moku-badminton.html の STAGES = 24 大会(2026-12-07 に 4 → 24)。beaten は大会のキー → 勝った回数)
+  var MBD_CUPS = 24;
   function mbdCups() {
     var p = readJSON('moku:moku-badminton:progress'), b = p && p.beaten;
     return b && typeof b === 'object' ? Math.min(MBD_CUPS, Object.keys(b).filter(function (k) { return b[k] > 0; }).length) : 0;
   }
   // Moku Kata-Kata: 覚えた語(一度でも正解した語)の数(moku-kata.html の WORDS の数と合わせる)
   var MKK_TOTAL = 200;
+  // Moku Funny Bowl: 5 フレームで 100 点(最大 150)を取ったら完了
+  var MFB_GOAL = 100;
   function mkkLearned() {
     var p = readJSON('moku:moku-kata:progress'), w = p && p.words;
     return w && typeof w === 'object' ? Math.min(MKK_TOTAL, Object.keys(w).filter(function (k) { return w[k] && w[k].r > 0; }).length) : 0;
@@ -3151,7 +3199,7 @@ html.me-open #ceoPeek { display: none; }
       name: 'Moku Badminton',
       card: 'mbd',
       gameId: 'moku-badminton',
-      // 完了 = 4 つの大会(Moku Malaysia / Singapore / Thailand / Indonesia Masters)に全部勝った
+      // 完了 = 24 の大会(東南アジアの 4 つ+ BWF の大会がある地域の 20)に全部勝った
       isCompleted: function () {
         if (isExplicitlyMarked('completed', 'mbd')) return true;
         return mbdCups() >= MBD_CUPS;
@@ -3168,8 +3216,40 @@ html.me-open #ceoPeek { display: none; }
       badge: function () {
         var p = readJSON('moku:moku-badminton:progress');
         if (!p || !this.isPlayed()) return null;
-        var line = '🏆 ' + mbdCups() + ' / ' + MBD_CUPS + ' Masters';
+        var line = '🏆 ' + mbdCups() + ' / ' + MBD_CUPS + ' cups';
+        // v0.13.0(2026-12-07): シングルスの部のカップは別に数える(進み具合・Completed はダブルスの 24 のまま)
+        var sb = p.singles && p.singles.beaten, sn = sb && typeof sb === 'object' ? Object.keys(sb).filter(function (k) { return sb[k] > 0; }).length : 0;
+        if (sn) line += ' · 🧍 ' + Math.min(MBD_CUPS, sn) + ' / ' + MBD_CUPS;
         return p.bestRally ? line + ' · Longest rally ' + p.bestRally : line;
+      }
+    },
+    {
+      name: 'Moku Funny Bowl',
+      card: 'mfb',
+      gameId: 'moku-funny-bowl',
+      // 完了 = 5 フレームで 100 点以上(最大 150)
+      isCompleted: function () {
+        if (isExplicitlyMarked('completed', 'mfb')) return true;
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        return Boolean(p && p.bestScore >= MFB_GOAL);
+      },
+      isPlayed: function () {
+        if (isExplicitlyMarked('played', 'mfb')) return true;
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        return Boolean(p && p.played > 0);
+      },
+      progress: function () {
+        if (this.isCompleted()) return 1;
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        return p && p.bestScore > 0 ? Math.min(1, p.bestScore / MFB_GOAL) : 0;
+      },
+      badge: function () {
+        var p = readJSON('moku:moku-funny-bowl:progress');
+        if (!p || !this.isPlayed()) return null;
+        var line = '🎳 Best ' + (p.bestScore || 0) + ' / 150';
+        if (p.tour && p.tour.cleared) line = (p.tour.cleared >= 5 ? '👑 Tour champ' : '🏆 Tour ' + p.tour.cleared + ' / 5') + ' · ' + line;
+        if (p.strikes) line += ' · ' + p.strikes + ' strike' + (p.strikes === 1 ? '' : 's');
+        return p.wins ? line + ' · 🏆 ' + p.wins : line;
       }
     },
     {
@@ -3285,6 +3365,7 @@ html.me-open #ceoPeek { display: none; }
     mnj: { title: 'Critters Found', read: mnjFound, fmt: function (n) { return n + ' / ' + MNJ_TOTAL + ' 🔦'; } },
     mfl: { title: 'Festival Stars', read: mflStars, fmt: function (n) { return n + ' / 36 ⭐'; } },
     mbd: { title: 'Longest Rally', read: function () { var p = readJSON('moku:moku-badminton:progress'); return p && p.bestRally; }, fmt: function (n) { return n + ' shots 🏸'; } },
+    mfb: { title: 'High Score', read: function () { var p = readJSON('moku:moku-funny-bowl:progress'); return p && p.bestScore; }, fmt: function (n) { return n + ' / 150 🎳'; } },
     mkk: { title: 'Words Learned', read: mkkLearned, fmt: function (n) { return n + ' / ' + MKK_TOTAL + ' 📗'; } },
     ceo: { title: 'Pop Quizzes Solved', read: function () { var m = readJSON('moku:ceo-moku:memory'); return m && m.quiz && m.quiz.wins; }, fmt: function (n) { return n + ' 🧩'; } }
   };
@@ -3440,10 +3521,18 @@ html.me-open #ceoPeek { display: none; }
            tag: 'Apa ini? Learn 200 Malay words!',
            desc: 'See a picture and pick the right Malay word from four. 200 words that kids in Malaysia use every day — animals, food, colors, numbers, school and more. Hear how to say them, and fill your Word Book!',
            moint: { cap: true, how: 'Quiz: +5 for each right answer, all 10 right: +20. Learn every word in a topic: +50. All 200 words: +300.' } },
-    mbd: { name: 'Moku Badminton', gameId: 'moku-badminton', genre: 'Doubles Badminton', cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
+    mbd: { name: 'Moku Badminton', gameId: 'moku-badminton', genre: 'Badminton',
+           // 入り口を2つに(2026-12-08、保護者の依頼)。q はゲームのページに付けるクエリ
+           modes: [{ label: '👥 Doubles', sub: 'YOU & Moku', q: 'mode=doubles' }, { label: '🧍 Singles', sub: 'Moku is your coach', q: 'mode=singles' }], cta: 'Play', hi: '#4FA3E0', lo: '#1E4A75', newUntil: '2026-12-11', opensAt: RELEASE_BADMINTON,
            tease: { flag: '🏸', title: 'Moku Badminton', tag: 'YOU and Moku team up for doubles! Win the Moku Masters across Southeast Asia.' },
-           tag: 'YOU and Moku vs the rivals — doubles!',
-           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: Malaysia, Singapore, Thailand and Indonesia Masters. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
+           // 新しいモードのお知らせ(2026-12-08、シングルスの部を公開。保護者の依頼「告知と共に」)。Just Arrived の欄に7日間
+           news: { day: '2026-12-08', flag: '🏸', eyebrow: 'NEW MODE', title: 'Badminton Singles', tag: 'Play by yourself, with Coach Moku on the bench! Read the rival, pick a game plan, and learn 3 new singles lessons.', go: 'Play Singles ›', q: 'mode=singles' },
+           tag: 'YOU and Moku vs the rivals — doubles or singles!',
+           desc: 'For the first time, YOU are in the game! Team up with Moku for doubles badminton and win the Moku World Tour: 24 cups from Southeast Asia to East Asia, Australia, America and Europe, all the way to the World Tour Finals. Or play singles by yourself, with Moku as your coach: read the rival, pick a game plan, and listen to Moku at the break. Tap the shot buttons at the right time, hold Smash for a jump smash, then check 🧠 Review to learn smart tactics.' },
+    mfb: { name: 'Moku Funny Bowl', gameId: 'moku-funny-bowl', genre: 'Bowling', cta: 'Bowl', hi: '#7DC948', lo: '#33591B', newUntil: '2026-12-16', arrived: '2026-12-09',
+           tag: 'The ball, the pins, the players… all Moku! Beat 5 rivals in the Moku Tour!',
+           desc: 'Swipe up to roll a curled-up Moku down the lane and knock over 10 Moku pins! Bend your swipe to curve the ball. Beat 5 rivals one by one in the Moku Tour, play 5 frames against your Moku friends, or pass the phone in Party mode. And watch out: sometimes Moku can\'t wait and rolls himself!',
+           moint: { cap: true, how: 'Moku Tour and vs Moku Friends: strike +10, spare +5, finish a game +10, beat everyone +30. First strike +50, first Moku Roll +30, first win +100, a score of 100+: +150. First win in each Tour game: +50 / +80 / +120 / +180 / +300. Party mode is just for fun (no Moints).' } },
     ceo: { name: 'Sir CEO Moku', gameId: 'ceo-moku', genre: 'Chat & Quiz', cta: 'Visit', hi: '#D9925A', lo: '#6A3A1C', newUntil: '2026-12-08',
            tag: 'Meet the boss of Moku games!',
            desc: 'Visit Sir CEO Moku in his office. He picks a game for you every day, gives surprise quizzes, and listens to your game ideas. He is a little silly… and a little greedy.',
@@ -3529,7 +3618,7 @@ html.me-open #ceoPeek { display: none; }
   };
   // Live in ASIA(2026-11-18〜): 東南アジアを事実で楽しく知るゲームの棚(5本)。2026-11-20 に一番下へ
   var SHELVES = [
-    { title: 'Action & Sports', sub: 'Fling, kick, fight, race', cards: ['mdp', 'mfg', 'mfr', 'mkt', 'br', 'mk', 'am', 'mbd'] },
+    { title: 'Action & Sports', sub: 'Fling, kick, fight, race', cards: ['mdp', 'mfg', 'mfr', 'mkt', 'br', 'mk', 'am', 'mbd', 'mfb'] },
     { title: 'Puzzle & Brain',  sub: 'Think, match, merge',      cards: ['mwr', 'mch', 'md', 'so', 'mm'] },
     { title: 'Cozy & Create',   sub: 'Take it slow',             cards: ['ceo', 'mml', 'mw6', 'mrc', 'fm', 'mf', 'mb', 'mc'] },
     { title: 'Party & Arcade',  sub: 'Play with friends',        cards: ['mbr', 'mw', 'mr'] },
@@ -3688,9 +3777,16 @@ html.me-open #ceoPeek { display: none; }
       tag: 'Jan 1–3: a New Year gift for Moku each day, and Otoshidama on Jan 1!',
       date: '2027-01-01', from: '2026-12-26', until: '2027-01-10',
       hi: '#E8473C', lo: '#E0A23A',
-      fresh: newYearTodayClosed, freshFirst: true,   // 三が日はまだ開いていない人にも「今日のとびら」 freshTag: '🎍 Today\'s New Year door is waiting! Open it before the day ends.',
+      fresh: newYearTodayClosed, freshFirst: true,   // 三が日はまだ開いていない人にも「今日のとびら」
+      freshTag: '🎍 Today\'s New Year door is waiting! Open it before the day ends.',
       peek: 'A New Year surprise is coming for Moku! Otoshidama on Jan 1, moku! 🧧',
       freshPeek: 'Happy New Year! Today\'s door is waiting for you, moku! 🎍' },
+    // Moku Wrap 2026(2026-12-12 0:00〜1か月、保護者と決定)。event-moku-wrap.html の OPENS_AT / CLOSES_AT とそろえる
+    { name: 'Moku Wrap 2026', gameId: 'event-moku-wrap', flags: '🎁 🦉', result: 'Your season, wrapped! 🎁',
+      tag: 'Look back at your first season with Moku: your No. 1 game, your bird family & more!',
+      date: '2026-12-12', from: '2026-12-12', until: '2027-01-11', opensAt: '2026-12-12T00:00:00+08:00',
+      hi: '#C27AA6', lo: '#6E5AA8',
+      peek: 'Your Moku Wrap 2026 is ready! Come see your season, moku! 🎁' },
     { name: 'Moku-ristmas', gameId: 'event-moku-ristmas', flags: '🎄 🎁', result: 'Merry Moku-ristmas! 🎄',
       tag: 'Open one door a day for a Christmas gift for Moku!',
       date: '2026-12-25', from: '2026-12-01', until: '2026-12-31', opensAt: '2026-12-06T18:00:00+08:00',
@@ -3839,9 +3935,53 @@ html.me-open #ceoPeek { display: none; }
     }).sort(function (x, y) { return arriveDay(CATALOG[y]) < arriveDay(CATALOG[x]) ? -1 : arriveDay(CATALOG[y]) > arriveDay(CATALOG[x]) ? 1 : 0; });
   }
   function shelfOf(k) { for (var i = 0; i < SHELVES.length; i++) if (SHELVES[i].cards.indexOf(k) >= 0) return SHELVES[i]; return null; }
+  // 今あるゲームの新しいモード・大きな更新のお知らせ(CATALOG[].news = { day, until?, flag, eyebrow, title, tag, go, q })。
+  // 新しいゲームが来ている間はそちらを先に。✕ は 'news:<カード>:<day>' を消した印にする(次のお知らせはまた出る)
+  function newsKey() {
+    var today = localDay(), seen = arriveSeen();
+    return Object.keys(CATALOG).filter(function (k) {
+      var n = CATALOG[k].news; if (!n || !n.day) return false;
+      var p = n.day.split('-'), end = n.until || localDay(new Date(+p[0], +p[1] - 1, +p[2] + ARRIVE_DAYS - 1));
+      return n.day <= today && today <= end && !seen['news:' + k + ':' + n.day];
+    })[0] || null;
+  }
+  function buildNews(section, host, k) {
+    var c = CATALOG[k], n = c.news;
+    var ev = document.getElementById('eventsSection');
+    if (ev && ev.parentNode && section.nextElementSibling !== ev) ev.parentNode.insertBefore(section, ev);
+    section.querySelector('#teaseHead').textContent = '✨ New in ' + c.name + '!';
+    section.querySelector('.section-sub').textContent = 'A new way to play';
+    var card = el('div', 'event-card tease-card arrive-card');
+    card.style.setProperty('--hi', c.hi); card.style.setProperty('--lo', c.lo);
+    card.appendChild(el('span', 'event-flags', n.flag || '✨'));
+    var body = el('span', 'event-body'), eyebrow = el('span', 'event-eyebrow');
+    eyebrow.appendChild(el('span', null, n.eyebrow || 'UPDATE'));
+    eyebrow.appendChild(el('span', 'event-when', 'Play now!'));
+    body.appendChild(eyebrow);
+    body.appendChild(el('span', 'event-title', n.title));
+    body.appendChild(el('span', 'event-tag', n.tag));
+    var row = el('span', 'arrive-row'), b = el('button', 'arrive-icon');
+    b.type = 'button'; b.setAttribute('aria-label', c.name); b.title = c.name;
+    b.appendChild(makeIcon(c)); b.addEventListener('click', function () { openSheet(k, b); });
+    row.appendChild(b); body.appendChild(row);
+    var go = el('a', 'arrive-go', n.go || 'Take a look ›');
+    go.href = c.gameId + '.html' + (n.q ? '?' + n.q : ''); go.setAttribute('data-play-game', k);
+    go.style.textDecoration = 'none'; go.style.display = 'inline-block';
+    body.appendChild(go);
+    card.appendChild(body);
+    var x = el('button', 'arrive-x', '✕');
+    x.type = 'button'; x.setAttribute('aria-label', 'Hide this news');
+    x.addEventListener('click', function () {
+      var seen = arriveSeen(); seen['news:' + k + ':' + n.day] = localDay();
+      try { localStorage.setItem(ARRIVE_SEEN, JSON.stringify(seen)); } catch (e) {}
+      section.hidden = true;
+    });
+    card.appendChild(x);
+    host.textContent = ''; host.appendChild(card); section.hidden = false;
+  }
   function buildArrive(section, host) {
     var keys = arriveKeys();
-    if (!keys.length) { section.hidden = true; return; }
+    if (!keys.length) { var nk = newsKey(); if (nk) buildNews(section, host, nk); else section.hidden = true; return; }
     // 目に入るよう、Special Events より上へ
     var ev = document.getElementById('eventsSection');
     if (ev && ev.parentNode && section.nextElementSibling !== ev) ev.parentNode.insertBefore(section, ev);
@@ -4097,10 +4237,18 @@ html.me-open #ceoPeek { display: none; }
       document.getElementById('sheetMeter').style.width = Math.round((st.progress || 0) * 100) + '%';
     }
 
-    var play = document.getElementById('sheetPlay');
+    var play = document.getElementById('sheetPlay'), modes = document.getElementById('sheetModes');
     play.href = c.gameId + '.html';
     play.setAttribute('data-play-game', key);
     play.textContent = '▶ ' + c.cta;
+    play.hidden = !!c.modes; modes.hidden = !c.modes; modes.innerHTML = '';
+    (c.modes || []).forEach(function (m) {
+      var a = document.createElement('a');
+      a.className = 'btn-play'; a.href = c.gameId + '.html?' + m.q; a.setAttribute('data-play-game', key);
+      a.innerHTML = '<span></span><small></small>';
+      a.firstChild.textContent = '▶ ' + m.label; a.lastChild.textContent = m.sub;
+      modes.appendChild(a);
+    });
   }
 
   function openSheet(key, opener) {
@@ -4235,6 +4383,156 @@ html.me-open #ceoPeek { display: none; }
   // the hub. shared/moku-account.js fills [data-moku-profile] / [data-moku-name],
   // shared/moku-moint.js fills [data-moku-doll] / [data-moku-moint-bar].
   var mePage = document.getElementById('mePage');
+
+  // ---------- 📷 Save a picture of my Moku (PNG) ----------
+  // Draws the same picture as the My Moku stage (background card + Moku +
+  // what he wears) on a 1080×1080 canvas, then shows it with a Save button
+  // (share sheet on iPhone → Save Image, a download on PC). On iPhone the
+  // picture can also be pressed and held.
+  (function () {
+    var btn = document.getElementById('meShotBtn');
+    if (!btn) return;
+    var SIZE = 1080;
+    function loadImg(src) {
+      return new Promise(function (resolve, reject) {
+        var im = new Image();
+        im.onload = function () { resolve(im); };
+        im.onerror = function () { reject(new Error('image')); };
+        im.src = src;
+      });
+    }
+    function svgImg(svg) {
+      return loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function makePicture() {
+      var M = window.MokuMoint;
+      var eq = (M && M.closet().equipped) || {};
+      var bgSvg = M && eq.bg ? M.itemSVG(eq.bg) : '';
+      // the outfit may stick out of Moku's square (hats, goods): draw it on a bigger grid
+      var PAD = 30;
+      var outfit = M ? M.outfitSVG(eq)
+        .replace('viewBox="0 0 100 100"', 'viewBox="' + (-PAD) + ' ' + (-PAD) + ' ' + (100 + PAD * 2) + ' ' + (100 + PAD * 2) + '" width="' + (SIZE) + '" height="' + (SIZE) + '"')
+        .replace(' class="mm-outfit"', '') : '';
+      if (outfit.indexOf('xmlns=') < 0) outfit = outfit.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      if (bgSvg) bgSvg = bgSvg.replace('<svg ', '<svg width="' + SIZE + '" height="' + SIZE + '" ');
+      return Promise.all([
+        loadImg('brand/mokumoku-hero.png'),
+        outfit ? svgImg(outfit) : null,
+        bgSvg ? svgImg(bgSvg) : null
+      ]).then(function (imgs) {
+        var hero = imgs[0], dress = imgs[1], bg = imgs[2];
+        var c = document.createElement('canvas');
+        c.width = c.height = SIZE;
+        var ctx = c.getContext('2d');
+        var r = Math.round(SIZE * 18 / 460);
+        ctx.save();
+        roundRect(ctx, 0, 0, SIZE, SIZE, r);
+        ctx.clip();
+        var doll;
+        if (bg) {
+          ctx.drawImage(bg, 0, 0, SIZE, SIZE);
+          doll = { x: SIZE * 0.16, w: SIZE * 0.68 };
+          doll.y = SIZE * 0.99 - doll.w;
+        } else {
+          // no background card: a warm paper card (Moku the same size, so goods still fit)
+          var g = ctx.createLinearGradient(0, 0, 0, SIZE);
+          g.addColorStop(0, '#FFF3DF'); g.addColorStop(1, '#F3D9AE');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, SIZE, SIZE);
+          doll = { x: SIZE * 0.16, w: SIZE * 0.68 };
+          doll.y = SIZE * 0.95 - doll.w;
+        }
+        ctx.save();
+        ctx.shadowColor = 'rgba(42,31,61,0.35)';
+        ctx.shadowBlur = SIZE * 0.02;
+        ctx.shadowOffsetY = SIZE * 0.008;
+        ctx.drawImage(hero, doll.x, doll.y, doll.w, doll.w);
+        ctx.restore();
+        if (dress) {
+          var k = doll.w / 100;
+          ctx.drawImage(dress, doll.x - PAD * k, doll.y - PAD * k, (100 + PAD * 2) * k, (100 + PAD * 2) * k);
+        }
+        ctx.restore();
+        // the card's dark outline, like on the My Moku page
+        ctx.lineWidth = Math.round(SIZE * 2.5 / 460) * 2;
+        ctx.strokeStyle = '#2A1F3D';
+        roundRect(ctx, 0, 0, SIZE, SIZE, r);
+        ctx.stroke();
+        return new Promise(function (resolve, reject) {
+          c.toBlob(function (b) { b ? resolve(b) : reject(new Error('png')); }, 'image/png');
+        });
+      });
+    }
+    function fileName() {
+      var d = new Date();
+      return 'my-moku-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.png';
+    }
+    function download(url, name) {
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    function showPicture(blob) {
+      var url = URL.createObjectURL(blob);
+      var name = fileName();
+      var ov = document.createElement('div');
+      ov.className = 'me-shot';
+      ov.setAttribute('role', 'dialog');
+      ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('aria-label', 'Picture of your Moku');
+      ov.innerHTML = '<div class="me-shot-card"><h3>📷 Your Moku</h3><img alt="Your Moku" src="' + url + '">' +
+        '<p>Tip: on iPhone or iPad you can also press and hold the picture.</p>' +
+        '<div class="me-shot-row"><button class="me-shot-close" type="button" data-close>Close</button>' +
+        '<button class="me-shot-save" type="button" data-save>⬇ Save PNG</button></div></div>';
+      function close() {
+        ov.remove();
+        document.removeEventListener('keydown', onKey);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        btn.focus();
+      }
+      function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+      ov.addEventListener('click', function (e) {
+        if (e.target === ov || e.target.closest('[data-close]')) { close(); return; }
+        if (!e.target.closest('[data-save]')) return;
+        var file = null;
+        try { file = new File([blob], name, { type: 'image/png' }); } catch (err) {}
+        if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(function (err) {
+            if (!err || err.name !== 'AbortError') download(url, name);
+          });
+        } else {
+          download(url, name);
+        }
+      });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(ov);
+      ov.querySelector('[data-save]').focus();
+    }
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      var label = btn.textContent;
+      btn.textContent = '📷 …';
+      makePicture().then(showPicture).catch(function () {
+        alert('Sorry, the picture could not be made. Please try again.');
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = label;
+      });
+    });
+  })();
 
   function meIsOpen() { return Boolean(mePage) && !mePage.hidden; }
 
@@ -5150,8 +5448,8 @@ html.me-open #ceoPeek { display: none; }
   };
 })();
 </script>
-<script src="shared/moku-account.js?v=20261206b"></script>
-<script src="shared/moku-moint.js?v=20261206b"></script>
+<script src="shared/moku-account.js?v=20261210b"></script>
+<script src="shared/moku-moint.js?v=20261210b"></script>
 <script>
 // ---------- Invites (SPEC.md §7) ----------
 // Friends waiting for you in a multiplayer game, at the top of the hub:

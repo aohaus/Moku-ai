@@ -21,6 +21,7 @@ const { doc } = require("./db");
 //   pk "PLAYER#<uid>",    sk "ROOM#<code>"   a room that player is in or was invited to
 //   pk "ROOM#<code>",     sk "P#<uid>"   a Moyomoyo player's board in that room (moyoParty.js)
 //   pk "CONFIG",          sk "SETTINGS"  admin settings that differ from their defaults (settings.js)
+//   pk "CONFIG",          sk "LOGTTL"    how far the access log's expiry follows logs.keepDays
 // (plus the log and error items further down). Match items carry `ttl`.
 
 const TABLE = process.env.ACCOUNTS_TABLE_NAME;
@@ -298,7 +299,89 @@ async function listLogs(day) {
       Limit: LOG_LIMIT_PER_DAY,
     })
   );
-  return (res.Items || []).map(({ pk, sk, ttl, ...entry }) => entry);
+  const nowSec = Math.floor(Date.now() / 1000);
+  // An entry whose expiry has passed may linger until DynamoDB removes it.
+  return (res.Items || []).filter((i) => !(i.ttl <= nowSec)).map(({ pk, sk, ttl, ...entry }) => entry);
+}
+
+// Sets the entries of that day to expire `ttlSec` after they were written,
+// 25 at a time, starting after `start` (a key from an earlier call). Stops
+// between batches once `deadline` (ms) has passed and returns { cursor } to
+// continue from; { cursor: null } when the day is done.
+async function restampLogs(day, ttlSec, { start = null, deadline = Infinity } = {}) {
+  let from = start || undefined;
+  do {
+    const res = await doc.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: "pk = :pk",
+        ExpressionAttributeValues: { ":pk": `LOG#${day}` },
+        ProjectionExpression: "pk, sk, #at, #ttl",
+        ExpressionAttributeNames: { "#at": "at", "#ttl": "ttl" },
+        ExclusiveStartKey: from,
+      })
+    );
+    const items = res.Items || [];
+    for (let k = 0; k < items.length; k += 25) {
+      const batch = items.slice(k, k + 25);
+      await Promise.all(
+        batch.map((i) => {
+          const ttl = Math.floor(Date.parse(i.at) / 1000) + ttlSec;
+          if (!Number.isFinite(ttl) || ttl === i.ttl) return null;
+          return doc.send(
+            new UpdateCommand({
+              TableName: TABLE,
+              Key: { pk: i.pk, sk: i.sk },
+              UpdateExpression: "SET #ttl = :t",
+              ConditionExpression: "attribute_exists(pk)",
+              ExpressionAttributeNames: { "#ttl": "ttl" },
+              ExpressionAttributeValues: { ":t": ttl },
+            })
+          ).catch((e) => {
+            if (e.name !== "ConditionalCheckFailedException") throw e;   // already gone
+          });
+        })
+      );
+      const last = batch[batch.length - 1];
+      const more = k + 25 < items.length || res.LastEvaluatedKey;
+      if (more && Date.now() >= deadline) return { cursor: { pk: last.pk, sk: last.sk } };
+    }
+    from = res.LastEvaluatedKey;
+  } while (from);
+  return { cursor: null };
+}
+
+// Progress of restampLogs across days: { days, next } (accountApi.js).
+const LOG_TTL_KEY = { pk: "CONFIG", sk: "LOGTTL" };
+
+async function getLogTtlState() {
+  const res = await doc.send(new GetCommand({ TableName: TABLE, Key: LOG_TTL_KEY }));
+  if (!res.Item) return null;
+  const { pk, sk, ...state } = res.Item;
+  return state;
+}
+
+async function putLogTtlState(state) {
+  await doc.send(new PutCommand({ TableName: TABLE, Item: { ...LOG_TTL_KEY, ...state } }));
+}
+
+// Every entry of one day, oldest pages too (GET /wrap). At most `cap` entries.
+async function listAllLogs(day, cap = 5000) {
+  const out = [];
+  let start;
+  do {
+    const res = await doc.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: "pk = :pk",
+        ExpressionAttributeValues: { ":pk": `LOG#${day}` },
+        ExclusiveStartKey: start,
+      })
+    );
+    for (const { pk, sk, ttl, ...entry } of res.Items || []) out.push(entry);
+    start = res.LastEvaluatedKey;
+  } while (start && out.length < cap);
+  return out;
 }
 
 // ---------- error reports ----------
@@ -650,7 +733,7 @@ async function listRoomStates(roomId) {
 
 module.exports = {
   getUser, createUser, updateUser, getSave, putSave, listUsers, listSaves, deleteUser, renameUser,
-  addLog, listLogs, recordError, listErrors, updateError, deleteError,
+  addLog, listLogs, listAllLogs, restampLogs, getLogTtlState, putLogTtlState, recordError, listErrors, updateError, deleteError,
   getSettings, putSettings,
   createMatch, getMatch, saveMatch, listPlayerMatches,
   createChallenge, getChallenge, saveChallenge, listPlayerChallenges,
