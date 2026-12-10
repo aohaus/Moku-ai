@@ -31,8 +31,10 @@ const MAX_CARD_RECORD = 1e9;
 const SEEN_WRITE_EVERY_MS = 60 * 1000;
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 const KIN_MAX = 3;                     // GET /players/kin: how many "Birds Like You"
-// Access log (admin page): kept 90 days, at most 30 days per request.
-const LOG_TTL_SEC = 90 * 24 * 60 * 60;
+// Access log (admin page): kept for the admin setting logs.keepDays (720 days
+// by default; each entry gets its expiry when it is written), at most 30 days
+// per request.
+const DAY_SEC = 24 * 60 * 60;
 const MAX_LOG_DAYS = 30;
 const MAX_LOGGED_KEYS = 30;
 // GET /wrap (Moku Wrap): the whole log is read once and kept this long per Lambda.
@@ -269,6 +271,12 @@ function createAccountApi(store, config) {
   // Never pass PINs in `detail`.
   async function record(type, who, detail, device) {
     try {
+      let keepDays = settings.defaults()["logs.keepDays"];
+      try {
+        keepDays = (await gameSettings.get())["logs.keepDays"];
+      } catch (e) {
+        console.error(e);   // settings unreadable: keep the log for the default time
+      }
       await store.addLog(
         {
           at: new Date(now()).toISOString(),
@@ -278,7 +286,7 @@ function createAccountApi(store, config) {
           device: device || "",
           ...(detail ? { detail } : {}),
         },
-        LOG_TTL_SEC
+        keepDays * DAY_SEC
       );
     } catch (e) {
       console.error(e);

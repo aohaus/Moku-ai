@@ -318,7 +318,7 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 | `admin_create` / `admin_delete` | 管理者が追加 / 削除 | `by` |
 | `admin_update` | 管理者が変更 | `by`・`changes`(`loginId` `displayName` `pin` `unlock`)・`from`(旧ID)・`fromName`(旧表示名) |
 
-PINはどこにも記録しない。DynamoDB の `ttl` で90日後に自動削除。
+PINはどこにも記録しない。DynamoDB の `ttl` で、設定 `logs.keepDays`(初期値 720 日)のあとに自動削除(書いた時の値)。
 
 ---
 
