@@ -23,6 +23,7 @@
    - 「画面に向かって投げる」が一度も出なかった → ドジとは別の確率(splat)にし、CPU がいるゲームでは必ず1回は出る。
    - ストライク(続けると DOUBLE / TURKEY)と勝ちのお祝いを派手に(紙吹雪・花火・画面のフラッシュとゆれ・ファンファーレ)。
    - 背景を森の中のボウリング場に(木・葉っぱ・キノコ・シダ・ちょうちん・ホタル・奥の森)。
+  v0.4.1(2026-12-10、保護者): 1投目がガターで2投目に10本倒した時もストライクになっていた → スペアに(freshRack())。
   v0.4.0(2026-12-09、保護者「一匹ずつ戦っていきたい。最初は Game 1 から Game 5 まで5匹」):
    - 🏆 Moku Tour: Game 1〜5 で1羽ずつ1対1。勝つと次の Game が開く(TOUR)。だんだん強くなり、Game 5 は王冠の King Plum。
      Tour で勝った新しい友達(Sky・King Plum)は vs Moku Friends にも呼べる。Game を足す時は TOUR に1行と RIVALS に1羽。
@@ -224,7 +225,7 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.4.0 · Updated Dec 9, 2026</div>
+<div id="buildInfo">v0.4.1 · Updated Dec 10, 2026</div>
 
 <div id="titleScreen">
   <div class="floor"></div>
@@ -1000,7 +1001,8 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     fr.push(knocked);
     var wasMoku = ball && ball.moku, wasFail = ball && ball.fail, wasGutter = ball && ball.gutter, wasGoof = ball && (ball.splat || ball.drop);
     var left = standingPins().length;
-    var strike = left === 0 && throwInfo && throwInfo.before === 10;
+    // ストライクは「新しく並べた 10 本を1投で全部」だけ。1投目がガター(0本)で2投目に10本倒してもスペア(v0.4.1)
+    var strike = left === 0 && knocked === 10 && freshRack(fr.slice(0, -1));
     var spare = left === 0 && !strike;
     var you = !p.cpu && G.mode === 'vs';
     p.streak = strike ? (p.streak || 0) + 1 : 0;
@@ -1038,6 +1040,16 @@ body:not(.aiming) .moveBtn, body:not(.aiming) #hint { display: none; }
     G.pendingDone = done;
   }
   function newPinsKeepFallen() { G.resetPins = true; }
+  // そのフレームの投球 prev のあとで、ピンが新しく 10 本並んでいるか(点数表の X / の付け方と同じ数え方)
+  function freshRack(prev) {
+    var fresh = true;
+    for (var i = 0; i < prev.length; i++) {
+      var v = prev[i];
+      if (fresh) { if (v === 10) continue; fresh = false; }
+      else { fresh = true; }
+    }
+    return fresh;
+  }
   function advance() {
     var p = curP();
     if (G.resetPins) { G.resetPins = false; newPins(); }
