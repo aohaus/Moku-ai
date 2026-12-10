@@ -187,12 +187,26 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
 .shot-card img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 12px; -webkit-touch-callout: default; }
 .shot-card p { font-size: 12.5px; font-weight: 700; margin: 8px 0 12px; opacity: 0.8; }
 
+.sky-ceo    { background: radial-gradient(circle at 50% 25%, #E2A66E 0%, #B06A3C 50%, #6A3A1C 100%); }
+.medals { display: flex; justify-content: center; gap: 12px; width: 100%; max-width: 380px; }
+.medal { flex: 1; background: rgba(255,246,230,0.92); color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 10px 4px 8px; box-shadow: 0 4px 0 rgba(74,47,29,0.6); }
+.medal em { display: block; font-style: normal; font-size: 46px; line-height: 1.1; animation: shine 2.4s ease-in-out infinite; }
+.medal b { display: block; font-size: 34px; font-weight: 900; line-height: 1.05; }
+.medal span { font-size: 11.5px; font-weight: 800; opacity: 0.75; letter-spacing: 0.06em; }
+.medal.zero { opacity: 0.55; }
+@keyframes shine { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.08); } }
+.letter { position: relative; background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 18px 18px 14px; max-width: 360px; width: 100%; text-align: left; box-shadow: 0 6px 0 rgba(74,47,29,0.6); transform: rotate(-1deg); }
+.letter p { margin: 0 0 9px; font-size: 15.5px; font-weight: 700; line-height: 1.45; }
+.letter .sign { text-align: right; font-weight: 900; font-style: italic; margin: 4px 0 0; }
+.letter .stamp { position: absolute; top: -14px; right: -10px; font-size: 32px; transform: rotate(12deg); }
+.ceo { position: relative; width: 140px; height: 140px; margin-bottom: -18px; z-index: 1; animation: bob 2.6s ease-in-out infinite; }
+.ceo img, .ceo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 #fx { position: fixed; inset: 0; z-index: 8; pointer-events: none; width: 100%; height: 100%; }
 #buildInfo { position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(var(--safe-b) + 8px); text-align: center; font-size: 10.5px; color: rgba(74,47,29,0.45); }
 .wait { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
 .loading { font-weight: 900; font-size: 18px; animation: pulse 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .doll.bob, .spirit, .hint, .tapme, .drum { animation: none; }
+  .doll.bob, .spirit, .hint, .tapme, .drum, .medal em, .ceo { animation: none; }
 }
 </style>
 </head>
@@ -216,7 +230,7 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
   'use strict';
   var GAME_ID = 'event-moku-wrap';
   var SAVE_KEY = 'moku:' + GAME_ID + ':progress';
-  var VERSION_TEXT = 'v1.0.0 · Updated Dec 9, 2026';
+  var VERSION_TEXT = 'v1.1.0 · Updated Dec 10, 2026';
   // 公開の時刻(保護者と決定: 2026-12-12 0:00 マレーシア時間、1か月)。hub.html の EVENTS の opensAt / until と両方そろえる。
   var OPENS_AT = Date.parse('2026-12-12T00:00:00+08:00');
   var CLOSES_AT = Date.parse('2027-01-12T00:00:00+08:00');
@@ -349,33 +363,13 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
   }
 
   // ---------- data ----------
-  // What this device knows by itself (offline, preview): hub launches since 2026-11-20 and save keys.
-  function localWrap() {
-    var counts = {};
-    var launches = readJSON('moku:stats:launches') || {};
-    Object.keys(launches).forEach(function (card) {
-      var id = CARD_TO_GAME[card], n = parseInt(launches[card], 10) || 0;
-      if (id && n > 0) counts[id] = (counts[id] || 0) + n;
-    });
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i), m = /^moku:([a-z0-9-]+):/.exec(k || '');
-        var id = m && NAMES[m[1]] ? m[1] : null;
-        if (!id) { m = /^moku:played:(.+)$/.exec(k || ''); id = m ? CARD_TO_GAME[m[1]] : null; }
-        if (id && !counts[id]) counts[id] = 1;
-      }
-    } catch (e) { /* private mode */ }
-    var games = Object.keys(counts).map(function (id) { return { id: id, n: counts[id] }; })
-      .sort(function (a, b) { return b.n - a.n || (a.id < b.id ? -1 : 1); });
-    var plays = games.reduce(function (s, g) { return s + g.n; }, 0);
-    var streak = readJSON('moku:stats:streak') || {};
-    return { local: true, joinedAt: null, days: 0, bestStreak: streak.bestStreak || 0, plays: plays, tried: games.length, games: games, times: null, favTime: null, family: null };
-  }
+  // Only what the cloud (GET /wrap) knows — no device-only numbers (decided with the parent).
   function demoWrap() {
     return { demo: true, joinedAt: '2026-10-25T03:00:00Z', days: 31, plays: 214, tried: 19,
       games: [{ id: 'moku-chess', n: 52 }, { id: 'moyomoyo', n: 38 }, { id: 'moku-bridge', n: 27 }, { id: 'moku-word-riddles', n: 19 }, { id: 'wheres-moku', n: 12 }],
       times: { morning: 0.18, afternoon: 0.34, evening: 0.48 }, favTime: 'evening',
-      family: { birds: 3, plays: 612, days: 44, top: [{ id: 'moyomoyo', n: 140 }, { id: 'moku-chess', n: 98 }, { id: 'moku-bridge', n: 71 }] } };
+      family: { birds: 3, plays: 612, days: 44, top: [{ id: 'moyomoyo', n: 140 }, { id: 'moku-chess', n: 98 }, { id: 'moku-bridge', n: 71 }] },
+      medals: { gold: 3, silver: 2, bronze: 1, games: [{ id: 'moku-chess', rank: 1 }, { id: 'moyomoyo', rank: 1 }, { id: 'wheres-moku', rank: 1 }, { id: 'moku-bridge', rank: 2 }, { id: 'moku-drop', rank: 2 }, { id: 'moku-kata', rank: 3 }] } };
   }
   function fetchWrap() {
     if (!A || !A.isEnabled || !A.isEnabled() || !A.getToken || !A.getToken()) return Promise.reject(new Error('no login'));
@@ -391,8 +385,7 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
       save.wrap = w; store();
       return w;
     }).catch(function () {
-      if (save.wrap) return save.wrap;           // the last one the server sent
-      return localWrap();
+      return save.wrap || null;                  // the last one the server sent (or nothing: go online)
     });
   }
 
@@ -408,12 +401,10 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
     if (!O) return null;
     var records = {};
     (data.games || []).forEach(function (g) { if (g.n > 0) records[g.id] = g.n; });
-    var extra = {};
-    try { if (M) { extra.balance = M.balance(); extra.owned = (M.closet().owned || []).length; } } catch (e) {}
     var index = {};
     if (M) [].concat(M.ITEMS || [], M.MOODS || [], M.BACKGROUNDS || [], M.BOX_ITEMS || [], M.XMAS_ITEMS || []).forEach(function (it) { index[it.id] = it; });
-    return O.profile({ outfit: equipped(), records: records }, {
-      name: 'You', extra: extra,
+    return O.profile({ outfit: data.outfit || equipped(), records: records }, {
+      name: 'You',
       itemName: function (id) { return index[id] && index[id].name; },
       itemPrice: function (id) { return index[id] ? index[id].price || 0 : 0; }
     });
@@ -452,7 +443,6 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
       s.appendChild(el('div', 'gap2'));
       var st = el('div', 'stats'); st.setAttribute('data-d', '3');
       if (data.days) { var c1 = el('div', 'stat'); c1.innerHTML = '<b>' + fmt(data.days) + '</b><span>' + (data.days === 1 ? 'day' : 'days') + ' with Moku</span>'; st.appendChild(c1); }
-      else if (data.bestStreak) { var c0 = el('div', 'stat'); c0.innerHTML = '<b>' + fmt(data.bestStreak) + '</b><span>days in a row (best)</span>'; st.appendChild(c0); }
       var c2 = el('div', 'stat'); c2.innerHTML = '<b>' + fmt(data.tried || 0) + ' <small style="font-size:16px">/ ' + ALL_GAMES + '</small></b><span>games tried</span>'; st.appendChild(c2);
       if (st.children.length === 1) c2.classList.add('wide');
       s.appendChild(st);
@@ -571,7 +561,67 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
       }, function (s) { countUp(s.querySelector('[data-count]')); });
     }
 
-    // 6. summary card
+    // 6. Achievements medals (hub.html #awards: Top 3 of each game's record)
+    var md = data.medals;
+    if (md && md.gold + md.silver + md.bronze > 0) {
+      slide('sky-gold', function (s) {
+        var total = md.gold + md.silver + md.bronze;
+        s.appendChild(el('div', 'eyebrow', 'Your Achievements')).setAttribute('data-d', '1');
+        var b = el('div', 'big'); b.setAttribute('data-count', total); b.textContent = '0'; b.setAttribute('data-d', '1'); s.appendChild(b);
+        s.appendChild(el('h2', null, total === 1 ? 'medal won! 🏅' : 'medals won! 🏅')).setAttribute('data-d', '2');
+        s.appendChild(el('div', 'gap2'));
+        var row = el('div', 'medals'); row.setAttribute('data-d', '2');
+        [['🥇', md.gold, 'GOLD'], ['🥈', md.silver, 'SILVER'], ['🥉', md.bronze, 'BRONZE']].forEach(function (m) {
+          var x = el('div', 'medal' + (m[1] ? '' : ' zero'));
+          x.appendChild(el('em', null, m[0]));
+          var n = el('b'); n.setAttribute('data-count', m[1]); n.textContent = '0'; x.appendChild(n);
+          x.appendChild(el('span', null, m[2]));
+          row.appendChild(x);
+        });
+        s.appendChild(row);
+        var games = (md.games || []).filter(function (g) { return NAMES[g.id]; }).slice(0, 4);
+        if (games.length) {
+          s.appendChild(el('div', 'gap2'));
+          var list = el('div', 'runners'); list.setAttribute('data-d', '3');
+          games.forEach(function (g) {
+            var r = el('div', 'runner');
+            r.appendChild(el('span', 'rk', ['🥇', '🥈', '🥉'][g.rank - 1]));
+            r.appendChild(iconEl(g.id, true));
+            r.appendChild(el('span', 'nm', gameName(g.id)));
+            r.appendChild(el('span', 'ct', g.rank === 1 ? 'No. 1!' : 'Top 3'));
+            list.appendChild(r);
+          });
+          if ((md.games || []).length > games.length) list.appendChild(el('p', 'say', '+ ' + ((md.games || []).length - games.length) + ' more')).style.cssText = 'margin:0;font-size:13px';
+          s.appendChild(list);
+        }
+        s.appendChild(el('div', 'gap'));
+        s.appendChild(el('p', 'say', md.gold ? 'You beat everyone in The Hollow! So proud of you, moku! 👑' : 'You made it to the Top 3. Amazing, moku!')).setAttribute('data-d', '4');
+      }, function (s) {
+        Array.prototype.forEach.call(s.querySelectorAll('[data-count]'), countUp);
+        SND.drum();
+        clearTimeout(s._t);
+        s._t = setTimeout(function () { if (slides[at].node !== s) return; SND.tada(); confetti(md.gold ? 140 : 80); }, 1300);
+      });
+    }
+
+    // 7. a letter from Sir CEO Moku (ceo-moku.html)
+    slide('sky-ceo', function (s) {
+      s.appendChild(el('div', 'eyebrow', 'A letter for you ✉️')).setAttribute('data-d', '1');
+      s.appendChild(el('div', 'gap'));
+      var ceo = el('div', 'ceo'); ceo.setAttribute('data-d', '1');
+      ceo.innerHTML = '<img src="brand/mokumoku-hero.png" alt="Sir CEO Moku">' +
+        (M ? M.outfitSVG({ head: 'top-hat', face: 'monocle', neck: 'moint-medallion', mood: 'mood-wink' }) : '');
+      s.appendChild(ceo);
+      var l = el('div', 'letter'); l.setAttribute('data-d', '2');
+      l.appendChild(el('span', 'stamp', '🎩'));
+      l.appendChild(el('p', null, 'Dear ' + name + ','));
+      l.appendChild(el('p', null, 'Thank you for playing with me this season, moku! Every game is more fun because you are here.'));
+      l.appendChild(el('p', null, 'Next year, let\'s make new games together and play lots and lots more! Bring me your game ideas anytime. 💡'));
+      l.appendChild(el('p', 'sign', '— Sir CEO Moku 🦉'));
+      s.appendChild(l);
+    }, function () { SND.pop(); });
+
+    // 8. summary card
     slide('sky-paper', function (s) {
       s.appendChild(el('div', 'eyebrow', 'Moku Wrap 2026')).setAttribute('data-d', '1');
       s.appendChild(el('div', 'gap'));
@@ -599,7 +649,6 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
       var hub = el('a', 'btn', '◀ Hub'); hub.href = 'hub.html';
       btns.appendChild(shot); btns.appendChild(again); btns.appendChild(hub);
       s.appendChild(btns);
-      if (data.local) s.appendChild(el('p', 'say', 'Made from this device only. Go online to see your whole season!')).style.cssText = 'font-size:12.5px;margin-top:12px;opacity:0.75';
       var bi = el('div'); bi.id = 'buildInfo'; bi.textContent = VERSION_TEXT; s.appendChild(bi);
     }, function () { confetti(70); SND.pop(); });
   }
@@ -611,6 +660,8 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
     if (data.days) cells.push(['Days with Moku', fmt(data.days)]);
     cells.push(['Games tried', fmt(data.tried || 0) + ' / ' + ALL_GAMES]);
     if (top && !forPicture) cells.push(['No. 1 game', gameName(top.id)]);
+    var md = data.medals;
+    if (md && md.gold + md.silver + md.bronze > 0) cells.push(['Medals', '🥇' + md.gold + ' 🥈' + md.silver + ' 🥉' + md.bronze]);
     if (data.favTime) cells.push(['Moku time', TIME_LOOK[data.favTime].emoji + ' ' + TIME_LOOK[data.favTime].name]);
     return cells.slice(0, 4);
   }
@@ -763,7 +814,9 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
       ctx.fillStyle = INK; ctx.font = '800 30px -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.globalAlpha = 0.6;
       ctx.fillText('Since ' + SEASON_FROM + ' · Moku Series', W / 2, cy + ch - 40); ctx.globalAlpha = 1;
       ctx.fillStyle = '#fff'; ctx.font = '900 44px -apple-system, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('See you next season, moku! 🦉', W / 2, 1830);
+      ctx.fillText('Let\'s make more games together! 🦉', W / 2, 1810);
+      ctx.font = '800 30px -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.globalAlpha = 0.85;
+      ctx.fillText('— Sir CEO Moku', W / 2, 1862); ctx.globalAlpha = 1;
       return new Promise(function (resolve, reject) { c.toBlob(function (b) { b ? resolve(b) : reject(new Error('png')); }, 'image/png'); });
     });
   }
@@ -811,6 +864,12 @@ p.say { font-size: 16.5px; font-weight: 700; line-height: 1.45; max-width: 360px
 
   story.hidden = true;
   getData().then(function (data) {
+    if (!data) {
+      wait.innerHTML = '<div style="font-size:64px">☁️</div><h2>Moku Wrap 2026</h2><p class="say">Your season is kept in the cloud. Connect to the internet' +
+        (A && A.offlineMode && A.offlineMode() ? ' and turn off Offline Mode' : '') + ', then open it again, moku!</p>' +
+        '<div class="btns"><button class="btn main" type="button" onclick="location.reload()">↻ Try again</button><a class="btn" href="hub.html">◀ Hub</a></div>';
+      return;
+    }
     save.views = (save.views || 0) + 1; store();
     buildAll(data);
     render();

@@ -458,8 +458,8 @@ test("GET /wrap: my season (plays per game, days, time of day) and the family's"
   const ren = (await register("ren")).body.token;
   const admin = await makeAdmin();
   let revs = { aoi: 0, ren: 0, admin: 0 };
-  const save = async (who, tok, data) => {
-    const r = await call("PUT", "/save", { data, baseRev: revs[who] }, tok);
+  const save = async (who, tok, data, card) => {
+    const r = await call("PUT", "/save", { data, baseRev: revs[who], ...(card ? { card } : {}) }, tok);
     assert.equal(r.status, 200);
     revs[who] = r.body.rev;
   };
@@ -485,5 +485,15 @@ test("GET /wrap: my season (plays per game, days, time of day) and the family's"
   assert.equal(w.body.family.plays, 4);
   assert.equal(w.body.family.top[0].id, "moku-chess");
   assert.ok(!w.body.family.top.some((g) => g.id === "moku-bridge"));
+  assert.equal(w.body.medals.gold, 0);
   assert.equal((await call("GET", "/wrap")).status, 401);
+
+  // Achievements medals from the public cards (ties share a rank, admins left out)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4" }, { outfit: { head: "wizard-hat" }, records: { "moku-chess": 9, "moku-drop": 300 } });
+  await save("ren", ren, { "moku:played:mfb": "y" }, { records: { "moku-chess": 9, "moku-drop": 500 } });
+  await save("admin", admin, { "moku:moku-bridge:progress": "2" }, { records: { "moku-drop": 999 } });
+  const m = (await call("GET", "/wrap", null, aoi)).body;
+  assert.deepEqual([m.medals.gold, m.medals.silver, m.medals.bronze], [1, 1, 0]);
+  assert.deepEqual(m.medals.games, [{ id: "moku-chess", rank: 1, value: 9 }, { id: "moku-drop", rank: 2, value: 300 }]);
+  assert.equal(m.outfit.head, "wizard-hat");
 });

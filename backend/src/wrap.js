@@ -128,4 +128,33 @@ function view(agg, user, nowMs) {
   };
 }
 
-module.exports = { WRAP_FROM, gameOfKey, localDay, timeOfDay, logDays, aggregate, view };
+// Achievements medals (hub.html #awards): per game, everyone with a record is
+// ranked (bigger is better, ties share a rank) and ranks 1–3 get 🥇🥈🥉.
+// `users` = the players to rank (no admins, no Moku Alley). Returns my medals.
+function medals(users, me) {
+  const byGame = {};
+  for (const u of users) {
+    const rec = (u.card && u.card.records) || {};
+    for (const id of Object.keys(rec)) {
+      if (!GAME_IDS.has(id) || !(rec[id] > 0)) continue;
+      (byGame[id] = byGame[id] || []).push({ uid: u.uid, v: rec[id] });
+    }
+  }
+  const out = { gold: 0, silver: 0, bronze: 0, games: [] };
+  const KEYS = ["gold", "silver", "bronze"];
+  for (const id of Object.keys(byGame)) {
+    const list = byGame[id].sort((a, b) => b.v - a.v);
+    let rank = 0;
+    list.forEach((p, i) => {
+      rank = i && list[i - 1].v === p.v ? rank : i + 1;
+      if (p.uid === me.uid && rank <= 3) {
+        out[KEYS[rank - 1]]++;
+        out.games.push({ id, rank, value: p.v });
+      }
+    });
+  }
+  out.games.sort((a, b) => a.rank - b.rank || b.value - a.value || a.id.localeCompare(b.id));
+  return out;
+}
+
+module.exports = { WRAP_FROM, gameOfKey, localDay, timeOfDay, logDays, aggregate, view, medals };

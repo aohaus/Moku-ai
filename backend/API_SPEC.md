@@ -237,7 +237,9 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
   "times": { "morning": 0.18, "afternoon": 0.34, "evening": 0.48 },
   "favTime": "evening",
   "family": { "birds": 3, "plays": 612, "days": 44, "top": [{ "id": "moyomoyo", "n": 140 }] },
-  "at": "2026-12-12T01:00:00.000Z"
+  "at": "2026-12-12T01:00:00.000Z",
+  "medals": { "gold": 2, "silver": 1, "bronze": 0, "games": [{ "id": "moku-chess", "rank": 1, "value": 9 }] },
+  "outfit": { "head": "wizard-hat" }
 }
 ```
 
@@ -245,6 +247,7 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 - `days`: ログイン・セーブのあった日の数(マレーシア時間)。`joinedAt`: アカウントを作った日と最初の記録の早い方。
 - `times`: 朝(5〜12時)・昼(12〜17時)・夕方(それ以外)の割合だけ(保護者と決定: 時刻や夜おそくの回数は返さない)。データがなければ `null`。
 - `family`: 管理者を除く全員の合計(`birds` = 遊んだ人の数、`days` = だれかが遊んだ日の数、`top` = 上位3つ)。ほかの人の名前やID・個別の数は返さない。
+- `medals`: ハブの Achievements と同じ数え方(公開カードの `records` をゲームごとに大きい順、同じ値は同じ順位、管理者と Moku Alley は除く)で、今の自分の 🥇🥈🥉 の数と、メダルのあるゲーム(順位の良い順)。`outfit`: 自分の公開カードの服(なければ `null`)。どちらもキャッシュせず毎回読む。
 
 ---
 

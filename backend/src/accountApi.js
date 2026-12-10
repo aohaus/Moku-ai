@@ -496,15 +496,19 @@ function createAccountApi(store, config) {
   let wrapCache = null;
   async function getWrap(user) {
     const t = now();
+    const users = await store.listUsers();
     if (!wrapCache || t - wrapCache.at > WRAP_CACHE_MS) {
-      const [lists, users] = await Promise.all([
-        Promise.all(Wrap.logDays(t).map((d) => store.listAllLogs(d))),
-        store.listUsers(),
-      ]);
+      const lists = await Promise.all(Wrap.logDays(t).map((d) => store.listAllLogs(d)));
       const admins = new Set(users.filter(isAdmin).map((u) => u.loginId));
       wrapCache = { at: t, agg: Wrap.aggregate(lists.flat(), admins) };
     }
-    return json(200, Wrap.view(wrapCache.agg, user, t));
+    // medals and my outfit come from the public cards (fresh each time)
+    const self = users.find((u) => u.uid === user.uid) || user;
+    return json(200, {
+      ...Wrap.view(wrapCache.agg, user, t),
+      medals: Wrap.medals(users.filter((u) => !isAdmin(u)), user),
+      outfit: (self.card && self.card.outfit) || null,
+    });
   }
 
   // POST /errors — no login needed (guests' errors count too). A logged-in
