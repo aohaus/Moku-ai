@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="shared/moku-scores.js?v=20261210b"></script>
+<script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
+<script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
 <style>
   :root {
     --hi: #FF4B91;
@@ -633,6 +635,13 @@
     overflow-y: auto;
     padding: 2px;
   }
+  .results-moint { margin: 10px 0 4px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 201, 74, 0.12);
+    border: 1px solid rgba(255, 201, 74, 0.45); font-size: 12.5px; font-weight: 700; color: #FDE68A; text-align: center; line-height: 1.55; }
+  .results-moint[hidden] { display: none; }
+  .results-moint b { font-size: 17px; color: var(--accent-gold); }
+  .results-moint .mc { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(180deg, #FFE7A3, #F5B83D);
+    border: 1.5px solid #9A6512; color: #6B3A06; font-size: 10px; font-weight: 900; font-style: normal; vertical-align: -3px; margin-right: 4px; }
+  .results-moint small { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.62); }
   .results-prize-card {
     background: linear-gradient(145deg, rgba(34, 211, 238, 0.12) 0%, rgba(255, 75, 145, 0.12) 100%);
     border: 1.5px solid rgba(255, 201, 74, 0.5);
@@ -707,7 +716,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.0.3 · Updated Dec 4, 2026</div>
+<div id="buildInfo">v1.1.0 · Updated Dec 10, 2026</div>
 
 <canvas id="confetti-canvas"></canvas>
 
@@ -806,6 +815,7 @@
     <div class="results-shelf" id="resultsPrizesShelf">
       <!-- Injected by JS -->
     </div>
+    <div class="results-moint" id="resultsMoint" hidden></div>
 
     <div class="results-actions">
       <button class="menu-btn primary" id="btnPlayAgain">🕹️ PLAY AGAIN (60s)</button>
@@ -1823,6 +1833,55 @@
 
   var roundPrizesWon = [];
   var roundScoreEarned = 0;
+  var roundNewKinds = [];   // plushies won for the very first time this round (one-time Moints)
+  var roundPaid = false;    // Moints for this round were already paid
+
+  /* ================= MOINT REWARDS (SPEC.md §13, 2026-12-10) =================
+     Paid when a 60s game ends. Every plushie pays points / 20 (Chibi-Nezumi 14 … King Moku 60),
+     PERFECT all clear +50, toward the daily cap (MokuMoint.DAILY_GAME_CAP). The first time you win
+     each of the 13 plushies: +30, all 13: +300 (once each, outside the cap). Plushies won before
+     Moints came are not paid for. Claims are kept in progress.mointClaims. No Moints are ever spent
+     to play: this is not a real claw machine. */
+  var MOINT_GAME = 'moku-rane';
+  function mointPay(out, label, amount, capped) {
+    if (!window.MokuMoint || amount <= 0) return 0;
+    var got = MokuMoint.earn(MOINT_GAME, amount, { capped: capped });
+    if (capped && got < amount) out.capHit = true;
+    if (got) out.lines.push([label, got]);
+    return got;
+  }
+  function payMoints(perfect) {
+    if (!window.MokuMoint || !roundPrizesWon.length || roundPaid) return null;
+    roundPaid = true;
+    var out = { lines: [], capHit: false };
+    var plush = roundPrizesWon.reduce(function (a, p) { return a + Math.floor(p.points / 20); }, 0);
+    mointPay(out, roundPrizesWon.length + ' plushie' + (roundPrizesWon.length > 1 ? 's' : ''), plush, true);
+    if (perfect) mointPay(out, 'Perfect all clear', 50, true);
+    progress.mointClaims = progress.mointClaims || {};
+    roundNewKinds.forEach(function (t) {
+      if (progress.mointClaims['p:' + t.id]) return;
+      progress.mointClaims['p:' + t.id] = true;
+      mointPay(out, 'New: ' + t.name, 30, false);
+    });
+    var all = PRIZE_TYPES.every(function (t) { return progress.collection[t.id] > 0; });
+    if (all && roundNewKinds.length && !progress.mointClaims.all) {
+      progress.mointClaims.all = true;
+      mointPay(out, 'All 13 plushies!', 300, false);
+    }
+    saveProgress();
+    return out;
+  }
+  function renderMoints(m) {
+    var el = document.getElementById('resultsMoint');
+    if (!el) return;
+    if (!m || (!m.lines.length && !m.capHit)) { el.hidden = true; el.innerHTML = ''; return; }
+    var total = m.lines.reduce(function (a, l) { return a + l[1]; }, 0);
+    el.innerHTML = (total ? '<i class="mc">M</i><b>+' + total + '</b> Moints' : '') +
+      '<small>' + m.lines.map(function (l) { return l[0] + ' +' + l[1]; }).join(' · ') + '</small>' +
+      (m.capHit ? '<small>You got all of today\'s Moku-rane Moints!</small>'
+                : '<small>Today ' + MokuMoint.earnedToday(MOINT_GAME) + ' / ' + MokuMoint.DAILY_GAME_CAP + '</small>');
+    el.hidden = false;
+  }
 
   function respawnAllPrizes() {
     if (prizes && prizes.length > 0) {
@@ -1856,6 +1915,7 @@
     // Progress updates & persistence
     progress.score += prize.type.points;
     progress.prizesWon += 1;
+    if (!progress.collection[prize.type.id]) roundNewKinds.push(prize.type);
     progress.collection[prize.type.id] = (progress.collection[prize.type.id] || 0) + 1;
     progress.highScore = Math.max(progress.highScore, progress.score);
     saveProgress();
@@ -1953,6 +2013,8 @@
     roundTime = 60;
     progress.score = 0;
     roundPrizesWon = [];
+    roundNewKinds = [];
+    roundPaid = false;
     roundScoreEarned = 0;
 
     // Fresh full bed of prizes for the round
@@ -2004,6 +2066,7 @@
 
     var titleEl = document.getElementById('resultsModalTitle');
     var remaining = prizes.filter(function(p) { return !p.collected; }).length;
+    renderMoints(payMoints(remaining === 0 && roundPrizesWon.length > 0));
     if (remaining === 0 && roundPrizesWon.length > 0) {
       titleEl.innerHTML = '👑 PERFECT ALL CLEAR!';
     } else if (roundPrizesWon.length > 0) {

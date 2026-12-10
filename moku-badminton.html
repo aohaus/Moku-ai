@@ -113,6 +113,7 @@
     右のカードの上は今の部の名前だけ(🧍 Singles · Moku is your coach)。?mode= がない時は前に遊んだ部。
   - v0.15.1(2026-12-08、保護者の依頼): ベンチの Moku とコーチの画面の Moku を正面向きに(drawMokuFront。顔・眉・くちばし・葉っぱの蝶ネクタイ)。
   - v0.15.2(2026-12-08、保護者の依頼「Moku コーチはこれを小さく」): コーチの Moku(ベンチとコーチの画面)を、ヒーローの絵に Closet の 青い帽子・Cool Shades・金メダル を重ねた絵に(COACH_LOOK / coachArt。shared/moku-moint.js を data-mode="none" で読む)。よろこぶと跳ねる・取られるとうなだれる。
+  - v0.17.0(2026-12-10、保護者の依頼「Moint 対応を増やす」): 試合の結果に Moint(SPEC.md §13)。勝ち 30 + 12 × 強さ(⚡ +20)・負けても +10・10 本以上のラリー +10(1日 500 まで)、大会の初勝利 50〜300・24 大会ぜんぶ +500(ダブルスとシングルスは別々)。
   - v0.16.2(2026-12-09、子どもの声「操作ボタンが透けすぎて見えない」): 打てない時のショットのボタンとサーブのボタンの透け具合を少しだけ弱めた
     (opacity .32 → .48、押した時のサーブは .6 → .75)。打てる時(ready)は今までどおり不透明。
   - v0.16.1(2026-12-08、保護者の依頼): PC では矢印キーを十字のボタンと同じ向きに(↑ SMASH(長押しで JUMP)・← DROP・↓ NET(長押しで HAIRPIN)・→ CLEAR。
@@ -329,6 +330,13 @@ body.ov #hub-link, body.ov #buildInfo, body:not(.on-title) #title-frame, body:no
 .stat.new { background:#FFF3C4; border-color:#E0A21B; }
 .stat i { position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:#E2573C; color:#fff; font-style:normal; font-size:9px;
   font-weight:800; padding:1px 6px; border-radius:999px; white-space:nowrap; border:1.5px solid var(--ink); animation:pop .4s; }
+.moint-line { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 8px; margin:6px auto 2px; padding:5px 12px;
+  background:#FFF3D6; border:2px solid #E0A21B; border-radius:12px; font-size:12px; font-weight:700; max-width:520px; }
+.moint-line[hidden] { display:none; }
+.moint-line b { font-size:15px; font-weight:800; color:#8A5A0A; }
+.moint-line .mc { display:inline-grid; place-items:center; width:17px; height:17px; border-radius:50%; background:linear-gradient(180deg,#FFE7A3,#F5B83D);
+  border:1.5px solid #9A6512; color:#6B3A06; font-size:10px; font-weight:900; font-style:normal; vertical-align:-3px; margin-right:3px; }
+.moint-line small { opacity:.65; font-weight:700; }
 #resultBadges, #recordsBadges { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:4px; }
 .badge { background:var(--paper); border:2px solid #E0A21B; border-radius:999px; padding:2px 10px; font-size:11.5px; font-weight:700; }
 .badge b { color:#C2410C; }
@@ -505,7 +513,7 @@ body.playing.serving.you-serve #serves { display:block; }
 </head>
 <body class="on-title">
 <div id="rotate-hint"><span>📱</span><p>Turn your device sideways to play!</p></div>
-<div id="buildInfo">v0.16.2 · Updated Dec 9, 2026</div>
+<div id="buildInfo">v0.17.0 · Updated Dec 10, 2026</div>
 
 <canvas id="cv"></canvas>
 
@@ -602,6 +610,7 @@ body.playing.serving.you-serve #serves { display:block; }
   <div id="resultSub"></div>
   <div id="resultBadges"></div>
   <div id="resultStats" class="stats"></div>
+  <div class="moint-line" id="mointLine" hidden></div>
   <div class="titleMenu row"><button class="titleMenuItem" id="againBtn">▶ Play Again</button>
   <button class="titleMenuItem review-btn" id="reviewBtn">🧠 Review</button>
   <button class="titleMenuItem plain" id="menuBtn">Menu</button></div>
@@ -1596,6 +1605,52 @@ body.playing.serving.you-serve #serves { display:block; }
     setupServe();
   }
   var nextStage = 0, review = { cards: [] };
+
+  // ── Moint(SPEC.md §13、2026-12-10)──
+  // 毎回(1日 500 まで): 勝ち 30 + 12 × 強さ(lv 0〜5)、⚡ の大会は +20、負けても Good Game +10、10 本以上のラリー +10。
+  // 1回きり: その大会の初勝利 50 + 20 × lv(⚡ は 200 + 20 × lv)、24 大会ぜんぶ +500。ダブルスとシングルスは別々に数える。
+  // 受け取り済みは progress.mointClaims('d:<大会>' / 's:<大会>' / 'd:all' / 's:all')。Moint を入れる前に勝った大会にはさかのぼらない
+  // (初勝利は「この試合の前に1回も勝っていない」時だけ)。
+  var MOINT_GAME = 'moku-badminton';
+  function mointPay(out, label, amount, capped) {
+    if (!window.MokuMoint || amount <= 0) return 0;
+    var got = MokuMoint.earn(MOINT_GAME, amount, { capped: capped });
+    if (capped && got < amount) out.capHit = true;
+    if (got) out.lines.push([label, got]);
+    return got;
+  }
+  function payMoints(won, st, firstWin, rally) {
+    if (!window.MokuMoint) return null;
+    var out = { lines: [], capHit: false }, S0 = STAGES[st], lv = S0.lv || 0, mode = sgl() ? 's' : 'd';
+    if (won) mointPay(out, (S0.boss ? '⚡ ' : '') + 'Win', Math.round(30 + 12 * lv) + (S0.boss ? 20 : 0), true);
+    else mointPay(out, 'Good game', 10, true);
+    if (rally >= 10) mointPay(out, rally + '-shot rally', 10, true);
+    if (won && firstWin) {
+      progress.mointClaims = progress.mointClaims || {};
+      var ck = mode + ':' + S0.key;
+      if (!progress.mointClaims[ck]) {
+        progress.mointClaims[ck] = true;
+        mointPay(out, 'First win: ' + S0.cup.replace(/^Moku /, ''), Math.round((S0.boss ? 200 : 50) + 20 * lv), false);
+      }
+      var tr = T(), allBeaten = STAGES.every(function (d) { return tr.beaten[d.key] > 0; });
+      if (allBeaten && !progress.mointClaims[mode + ':all']) {
+        progress.mointClaims[mode + ':all'] = true;
+        mointPay(out, 'All 24 cups' + (mode === 's' ? ' (singles)' : ''), 500, false);
+      }
+    }
+    return out;
+  }
+  function renderMoints(m) {
+    var el = document.getElementById('mointLine');
+    if (!el) return;
+    if (!m || (!m.lines.length && !m.capHit)) { el.hidden = true; el.innerHTML = ''; return; }
+    var total = m.lines.reduce(function (a, l) { return a + l[1]; }, 0);
+    el.innerHTML = (total ? '<span><i class="mc">M</i><b>+' + total + '</b> Moints</span>' : '') +
+      m.lines.map(function (l) { return '<small>' + esc(l[0]) + ' +' + l[1] + '</small>'; }).join('') +
+      (m.capHit ? '<small>· All of today\'s badminton Moints!</small>'
+                : '<small>· Today ' + MokuMoint.earnedToday(MOINT_GAME) + ' / ' + MokuMoint.DAILY_GAME_CAP + '</small>');
+    el.hidden = false;
+  }
   function endMatch(w) {
     phase = 'over'; document.body.classList.remove('serving', 'you-serve'); hideHint();
     var st = settings.stage, opened = false;
@@ -1626,11 +1681,14 @@ body.playing.serving.you-serve #serves { display:block; }
     if (w === 0 && score[1] === 0) badges.push(['shutout', '🛡️ SHUTOUT!', 'Won without losing a point']);
     if (w === 0 && ms.maxBehind >= 5) badges.push(['comeback', '🔥 COMEBACK!', 'Won from ' + ms.maxBehind + ' points behind']);
     badges.forEach(function (b) { progress.badges[b[0]] = (progress.badges[b[0]] || 0) + 1; });
+    var firstWin = false;
     if (w === 0) {
-      var key = STAGES[st].key, tr = T(); tr.beaten[key] = (tr.beaten[key] || 0) + 1;
+      var key = STAGES[st].key, tr = T(); firstWin = !tr.beaten[key]; tr.beaten[key] = (tr.beaten[key] || 0) + 1;
       if (st + 1 < STAGES.length && tr.unlocked < st + 2) { tr.unlocked = st + 2; opened = true; pendingFly = { from: st, to: st + 1 }; }
     }
+    var moints = payMoints(w === 0, st, firstWin, matchBestRally);
     saveProgress();
+    renderMoints(moints);
     if (w === 0) sfx.fanfare();
     document.getElementById('resultTitle').textContent = w === 0 ? (STAGES[st].boss ? 'Champions! 👑' : 'You Win! 🏆') : 'Good Game!';
     document.getElementById('resultScore').textContent = score[0] + ' – ' + score[1];
