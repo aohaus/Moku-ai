@@ -51,7 +51,7 @@
 | Moku Night Jungle | `moku-night-jungle.html` | 夜の熱帯雨林を懐中電灯で照らし、手がかりと鳴き声で本当にいる生き物を探す(Night Walk+図鑑 Junglepedia)。Live in ASIA の第4弾 |
 | Moku Festival Lights | `moku-festival-lights.html` | 東南アジアのお祭りの飾り12種(バティック・コーラム・ホイアンのランタン・クラトン・パロル・月餅・ワウ・クトゥパ・コムローイ・パダウ・水祭りの舟・タイス)を指でなぞって色を選んで作る+できた飾りが集まる Festival Night。Live in ASIA の第5弾 |
 | Moku Kata-Kata | `moku-kata.html` | 絵を見てマレーシアのマレー語の4択から選ぶ単語クイズ(200 語・12 のテーマ+Word Book)。Live in ASIA の第6弾 |
-| Sir CEO Moku | `ceo-moku.html` | 社長の Moku と会話する部屋(CEO's Pick のボーナス・Pop Quiz・ゲームのアイデア相談・おしゃべり。ハブの左の端からひょっこり出てくる) |
+| Sir CEO Moku | `ceo-moku.html` | 社長の Moku と会話する部屋(CEO's Pick のボーナス・Pop Quiz・ゲームのアイデア相談・おしゃべり・社長のミッション・季節の飾り。ハブの左の端からひょっこり出てくる) |
 
 **Special Events**(2026-11-13〜): Moku とは関係ないが家族のイベントに合わせて作る特別アプリ。ハブの「⭐ Special Events」(`hub.html` の `EVENTS`)から開く。Moku のゲームではないので上の表・`CATALOG`・Achievements・Moint には入れない。保護者が頼んだ時は、見た目(暗い配色など)とことば(日英の切り替え)を §4 の例外にしてよい。足し方は SPEC.md §15。第1弾は `event-japan-brazil.html`(2026-11-14 の日本 vs ブラジルの選手ガイド+横持ちのミニサッカー)。第2弾は `event-japan-paraguay.html`(2026-11-17 の日本 vs パラグアイ。ブラジル戦と同じ作り)。第3弾は `event-moku-ristmas.html`(2026-12-06〜、Moku-ristmas のアドベントカレンダー。Moku Closet のクリスマスのアイテムを1日1つ。**開け忘れた日の分は取れない・その年だけ**のアイテムで、お店や Blind Box には出さない。保護者と決定)。第4弾は `event-moku-wrap.html`(2026-12-12〜2027-01-11、**Moku Wrap 2026**。アクセスログ(`GET /wrap`)と Ontology から自分のシーズンをストーリー形式でふり返る。記録は 2026-10-24 からなので「Your first season with Moku」と見せる。時間帯は割合だけで、夜おそくの数字は出さない。**クラウドのデータだけを使う**(端末とクラウドを選ばせない)。Achievements のメダルの数と、最後に Sir CEO Moku から「来年も一緒にゲームをつくって遊ぼう」の手紙。保護者と決定)。第5弾は `event-moku-new-year.html`(2027-01-01〜03 の三が日。Moku Closet のお正月のアイテムを1日1つ+1/1 はお年玉 2,027 Moint。決まりは Moku-ristmas と同じ。2026-12-06、保護者の依頼)。
 

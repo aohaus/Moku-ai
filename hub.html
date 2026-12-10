@@ -3299,6 +3299,7 @@ html.me-open #ceoPeek { display: none; }
         var line = '🎩 ' + (m.days | 0) + (m.days === 1 ? ' visit' : ' visits');
         var wins = m.quiz ? m.quiz.wins | 0 : 0;
         if (wins) line += ' · 🧩 ' + wins + ' quiz' + (wins === 1 ? '' : 'zes');
+        if (m.missionsDone) line += ' · 📋 ' + m.missionsDone + ' mission' + (m.missionsDone === 1 ? '' : 's');
         if (m.bonusTotal) line += ' · 🎁 +' + num(m.bonusTotal);
         return line;
       }
@@ -5697,9 +5698,32 @@ html.me-open #ceoPeek { display: none; }
     var list = window.MOKU_NEW_EVENTS ? window.MOKU_NEW_EVENTS() : [];
     return list[0] || null;
   }
+  // ceo-moku.html の saveFingerprint() と同じ(セーブのキーの頭 → 指紋)
+  function saveFingerprint(saves) {
+    var parts = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && saves.some(function (pre) { return k.indexOf(pre) === 0; })) parts.push(k + '=' + localStorage.getItem(k));
+      }
+    } catch (e) {}
+    parts.sort();
+    var h = 5381, str = parts.join('|');
+    for (var j = 0; j < str.length; j++) h = ((h << 5) + h + str.charCodeAt(j)) | 0;
+    return String(h >>> 0) + ':' + str.length;
+  }
   function line() {
     var m = readJSON('moku:ceo-moku:memory');
     if (!m || !m.visits) return 'Psst! I am Sir CEO Moku. Come visit my office, moku!';
+    // 社長のミッション(ceo-moku.html の missionProgress() と同じ判定。片方を変えたらもう片方も)
+    var ms = m.mission, MM = window.MokuMoint;
+    if (ms && ms.day === today() && !ms.paid) {
+      var done = ms.kind === 'earn'
+        ? !!(MM && MM.earnedToday && MM.earnedToday(ms.id) - (ms.base | 0) >= ms.n)
+        : saveFingerprint(ms.saves || []) !== ms.fp;
+      if (done) return 'Mission complete? Come report it to me for +50 Moints, moku! 📋';
+      if (Math.random() < 0.3) return 'How is my secret mission going, agent? 🕵️';
+    }
     var p = m.pick;
     if (!p || p.day !== today()) return 'Today\'s Pick is MY pick. Come hear about it, moku!';
     var M = window.MokuMoint;
@@ -5707,6 +5731,7 @@ html.me-open #ceoPeek { display: none; }
       var bonus = Math.floor(Math.max(0, M.earnedToday(p.gameId) - (p.base | 0)) * 0.2) - (p.paid | 0);
       if (bonus > 0) return 'Your CEO Bonus is ready! Come get +' + bonus + ' Moints, moku!';
     }
+    if (!ms || ms.day !== today()) { if (Math.random() < 0.35) return 'Psst… I have a secret mission for you today, moku! 📋'; }
     return RANDOM[Math.floor(Math.random() * RANDOM.length)];
   }
   function blocked() {

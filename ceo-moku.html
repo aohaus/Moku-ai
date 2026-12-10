@@ -37,6 +37,7 @@
   - ハブの「ひょっこり」(v0.4.0〜): hub.html の左の端から社長が顔を出し、押すと ?from=peek でここへ来て、左から入ってくる。
   - 季節(v0.6.0〜): 12/1〜25 はツリー・ガーランド・プレゼント・窓の雪・社長はサンタの帽子、12/26〜31 はツリーと雪、1/1〜7 は門松・しめ飾り・鏡もち。
     季節のあいさつ・話題・ひとりごと。Moku-ristmas / Moku New Year の今日のとびらが閉まっていれば知らせる(seasonNow / doorWaiting)。
+  - 社長のミッション(v0.7.0〜): 1日1つ、ほかのゲームの「お仕事」(Moint をかせぐ / 遊んで記録を作る)。報告で 50 Moint(上限の外)。
   - 表情: Moku Closet の Moods(表情)と、CEO の服(Top Hat / Monocle / Moint Medallion)を MokuMoint.outfitSVG() で重ねる。
     大事なセリフでは Moku に寄る(#stage.close)。
 -->
@@ -252,6 +253,11 @@ body {
 }
 #pickPill { display: none; }
 #pickPill.on { display: inline-flex; }
+/* 社長からのミッション(v0.7.0〜)。報告できる時は光る */
+#missionPill { display: none; order: 4; white-space: nowrap; }
+#missionPill.on { display: inline-flex; }
+#missionPill.ready { background: linear-gradient(180deg, #E9A86C, #C97B43); color: #fff; animation: pillGlow 1.4s ease-in-out infinite; }
+@keyframes pillGlow { 0%, 100% { box-shadow: 0 2px 8px rgba(0,0,0,0.25); } 50% { box-shadow: 0 0 0 4px rgba(255,213,106,0.55), 0 2px 8px rgba(0,0,0,0.25); } }
 
 /* ---------- 共通フレーム(SPEC.md §4・§5)。メニューの時だけ出す ---------- */
 /* 外枠(#title-frame)はこのページでは出さない(2026-11-10、保護者の声。社長室の絵をじゃましないように) */
@@ -326,7 +332,7 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
 .tw { animation: twinkle 1.4s ease-in-out infinite alternate; }
 @keyframes twinkle { 0% { opacity: .35; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  #ceo .bob, #next, #hub-link, .flake, .tw { animation: none; }
+  #ceo .bob, #next, #hub-link, .flake, .tw, #missionPill.ready { animation: none; }
 }
 </style>
 </head>
@@ -528,6 +534,7 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
 <div id="topBar">
   <button class="pill coin" id="coinPill" type="button" aria-label="Moints"><span class="mcoin" aria-hidden="true">M</span><b id="coinVal">0</b></button>
   <span class="pill" id="pickPill"></span>
+  <button class="pill" id="missionPill" type="button" aria-label="CEO Mission"></button>
 </div>
 
 <div class="sheetWrap" id="logSheet" role="dialog" aria-modal="true" aria-label="Our talks">
@@ -539,7 +546,7 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
 </div>
 
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.6.0 · Updated Dec 10, 2026</div>
+<div id="buildInfo">v0.7.0 · Updated Dec 10, 2026</div>
 
 <script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
 <script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
@@ -1037,6 +1044,152 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
     ]);
   }
 
+  // ---------- 社長からのミッション(v0.7.0〜、2026-12-10) ----------
+  // 1日1つ、社長がほかのゲームの「お仕事」を頼む。引き受けたら、そのゲームで達成して社長室に報告すると MISSION_MOINTS(上限の外)。
+  // 判定は CEO's Pick と同じくゲームの外から: earn = 引き受けた後にそのゲームで今日「毎回もらえる分」を n Moint かせいだ
+  // (MokuMoint.earnedToday の増え方)/ play = 引き受けた後にそのゲームのセーブが変わった(新しい記録)。ゲーム本体は変えない。
+  // 遊んだことのあるゲームを6割、まだ遊んでいないゲームを4割(新しいゲームを知ってもらう)。今日の CEO's Pick は選ばない。
+  // 1日1回だけ「ほかのミッション」に変えられる。記録は memory の mission = { day, id, kind, n, base, fp, saves, done, paid, swaps }、
+  // missionsDone(今までの報告の数)。hub.html のひょっこりもこれを読んで「報告においで」と言う(片方を変えたらもう片方も)。
+  var MISSION_MOINTS = 50;
+  var MISSIONS = [
+    { id: 'moku-drop', name: 'Moku Drop', icon: '🫧', kind: 'earn', n: 40 },
+    { id: 'moyomoyo', name: 'Moyomoyo', icon: '🟣', kind: 'earn', n: 40 },
+    { id: 'moku-fight', name: 'Moku Fight', icon: '🥋', kind: 'earn', n: 60 },
+    { id: 'mk-mobile', name: 'MK Mobile', icon: '⚽', kind: 'earn', n: 25 },
+    { id: 'moku-future-run', name: 'Moku Future Run', icon: '🏃', kind: 'earn', n: 45 },
+    { id: 'moku-rhythm', name: 'Moku Rhythm Cafe', icon: '🎵', kind: 'earn', n: 30 },
+    { id: 'moku-bento', name: 'Moku Bento', icon: '🍱', kind: 'earn', n: 30 },
+    { id: 'moku-bridge', name: 'Moku Bridge', icon: '🌉', kind: 'earn', n: 100 },
+    { id: 'moku-chess', name: 'Moku Chess', icon: '♟️', kind: 'earn', n: 30 },
+    { id: 'moku-word-riddles', name: 'Moku Word Riddles', icon: '🧩', kind: 'earn', n: 30 },
+    { id: 'moku-dropper', name: 'Moku Dropper', icon: '🌳', kind: 'earn', n: 15 },
+    { id: 'moku-mall', name: 'Moku Mall', icon: '🛍️', kind: 'earn', n: 30 },
+    { id: 'wheres-moku', name: "Where's Moku?", icon: '🌏', kind: 'earn', n: 20 },
+    { id: 'moku-money-market', name: 'Moku Money Market', icon: '🛒', kind: 'earn', n: 20 },
+    { id: 'moku-fact-or-fib', name: 'Fact or Fib? Asia', icon: '🤔', kind: 'earn', n: 20 },
+    { id: 'moku-night-jungle', name: 'Moku Night Jungle', icon: '🔦', kind: 'earn', n: 20 },
+    { id: 'moku-festival-lights', name: 'Moku Festival Lights', icon: '🏮', kind: 'earn', n: 20 },
+    { id: 'moku-kata', name: 'Moku Kata-Kata', icon: '📗', kind: 'earn', n: 20 },
+    { id: 'moku-funny-bowl', name: 'Moku Funny Bowl', icon: '🎳', kind: 'earn', n: 20 },
+    { id: 'moku-kart', name: 'Moku Kart Dash', icon: '🏎️', kind: 'play', saves: ['moku_kart_'] },
+    { id: 'angry-mokumoku', name: 'Angry Mokumoku', icon: '🪶', kind: 'play', saves: ['amoku-', 'moku:angry-mokumoku:'] },
+    { id: 'mokucity', name: 'Moku City', icon: '🏙️', kind: 'play', saves: ['moku:mokucity:'] },
+    { id: 'moku-fishing', name: 'Moku Fishing Pond', icon: '🎣', kind: 'play', saves: ['moku_fishing_', 'moku:moku-fishing:'] },
+    { id: 'flying-moku', name: 'Flying Moku', icon: '🕊️', kind: 'play', saves: ['moku:flying-moku:'] },
+    { id: 'moku-rane', name: 'Moku-rane', icon: '🧸', kind: 'play', saves: ['moku:moku-rane:progress'] },
+    { id: 'shiri-of-moku', name: 'Shiri of Moku', icon: '💬', kind: 'play', saves: ['moku:shiri-of-moku:'] },
+    { id: 'moku-badminton', name: 'Moku Badminton', icon: '🏸', kind: 'play', saves: ['moku:moku-badminton:progress'] }
+  ];
+  MISSIONS.forEach(function (g) { g.file = g.id + '.html'; if (!g.saves) g.saves = ['moku:' + g.id + ':']; });
+  var MISSION_WHY = [
+    ['I need a report on {game} for my big meeting. Send my best agent: you!', '会議で {game} の報告がいるモク。いちばんのエージェントを送るモク。キミモク!'],
+    ['Our players say {game} is fun. I must be sure. VERY sure, moku.', 'みんなが {game} は楽しいって言ってるモク。ほんとか確かめたいモク。ぜったいに、モク。'],
+    ['I think I dropped my cookie somewhere in {game}. Look around while you play, moku.', '{game} のどこかにクッキーを落としたかもしれないモク。遊びながら探してほしいモク。'],
+    ['{game} needs a hero today. The company is counting on you, moku!', '今日の {game} にはヒーローが必要モク。会社はキミにかかってるモク!']
+  ];
+  function missionById(id) { for (var i = 0; i < MISSIONS.length; i++) if (MISSIONS[i].id === id) return MISSIONS[i]; return null; }
+  function hasSave(g) {
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && g.saves.some(function (pre) { return k.indexOf(pre) === 0; })) return true; } } catch (e) {}
+    return false;
+  }
+  function missionToday() { var m = mem.mission; return m && m.day === today ? m : null; }
+  function missionGame() { var m = missionToday(); return m ? missionById(m.id) : null; }
+  // { cur, goal, done }
+  function missionProgress() {
+    var m = missionToday();
+    if (!m) return null;
+    if (m.kind === 'earn') { var cur = Math.max(0, earnedIn(m.id) - (m.base | 0)); return { cur: Math.min(cur, m.n), goal: m.n, done: cur >= m.n }; }
+    var g = missionById(m.id) || { saves: m.saves || [] };
+    var changed = saveFingerprint(g) !== m.fp;
+    return { cur: changed ? 1 : 0, goal: 1, done: changed };
+  }
+  function missionReady() { var m = missionToday(); var p = missionProgress(); return !!(m && !m.paid && p && p.done); }
+  function chooseMission(skipId) {
+    var pool = MISSIONS.filter(function (g) {
+      if (g.id === pick.id || g.id === skipId) return false;
+      if (g.kind === 'earn' && earnedIn(g.id) + g.n > 500) return false;   // 今日の上限(1ゲーム 500)で取れない
+      return true;
+    });
+    var played = pool.filter(hasSave), fresh = pool.filter(function (g) { return !hasSave(g); });
+    var list = played.length && (!fresh.length || Math.random() < 0.6) ? played : fresh.length ? fresh : pool;
+    return list.length ? rand(list) : null;
+  }
+  function missionText(g, n) {
+    var tag = gameTag(g);
+    return g.kind === 'earn'
+      ? tr('Earn <b>' + n + ' Moints</b> in ' + tag + ' today.', '今日 ' + tag + ' で <b>' + n + ' Moint</b> かせぐ。')
+      : tr('Play ' + tag + ' today and make a new record.', '今日 ' + tag + ' で遊んで、記録を作る。');
+  }
+  function paintMission() {
+    var el = $('missionPill'), m = missionToday(), g = missionGame();
+    if (!m || !g || m.paid) { el.classList.remove('on', 'ready'); return; }   // 報告したら消す(上の帯がスマホで3段にならないように)
+    var p = missionProgress();
+    el.textContent = '📋 ' + g.icon + ' ' + (p.done ? tr('Report!', '報告!') : g.kind === 'earn' ? p.cur + '/' + p.goal : tr('Go!', 'GO!'));
+    el.classList.add('on');
+    el.classList.toggle('ready', p.done);
+  }
+  window.addEventListener('pageshow', function () { paintMission(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) paintMission(); });
+  $('missionPill').addEventListener('click', function () {
+    var m = missionToday(), g = missionGame();
+    if (!m || !g) return;
+    if (m.paid) { think(tr('Mission complete! You are my best agent, moku.', 'ミッション完了モク!キミはワタクシのいちばんのエージェントモク。'), 'showOff', 3000); return; }
+    var p = missionProgress();
+    think(p.done ? tr('You did it! Come report to me, moku!', 'できたモク!ワタクシに報告するモク!')
+                 : (missionText(g, m.n) + (g.kind === 'earn' ? ' (' + p.cur + '/' + p.goal + ')' : '')).replace(/<[^>]+>/g, ''), p.done ? 'star' : 'sideEye', 3600);
+  });
+
+  // ミッションを伝える(メニューの「📋 CEO Mission」)
+  function missionTalk() {
+    var g = chooseMission();
+    if (!g) return menu(tr('No missions today. Even agents need a day off, moku.', '今日はミッションなしモク。エージェントにもお休みが必要モク。'));
+    var swaps = 0;
+    function offer(first) {
+      var why = L(rand(MISSION_WHY)).replace(/\{game\}/g, gameTag(g));
+      var lines = first
+        ? [{ t: tr('Agent {name}. Come closer. I have a <b>secret mission</b> for you, moku. 🕵️', 'エージェント {name}。ちょっとこっちに来るモク。キミに<b>ひみつのミッション</b>があるモク。🕵️'), mood: 'sideEye', close: true }]
+        : [{ t: tr('Hmm, a different one? Okay. Let me look in my drawer…', 'うーん、ほかのがいいモク?じゃあ、引き出しを見てみるモク…'), mood: 'sweat' }];
+      lines.push({ t: why, mood: 'star' });
+      lines.push({ t: tr('Mission: ', 'ミッション:') + missionText(g, g.n) + tr(' Then come back and report. Reward: <b>' + MISSION_MOINTS + ' Moints</b>!', 'できたら社長室に報告しにくるモク。ほうび:<b>' + MISSION_MOINTS + ' Moint</b>!'), mood: 'moint', close: true });
+      return talk(lines).then(function () {
+        var opts = [{ label: tr('🫡 Accept!', '🫡 引き受けた!'), value: 'yes', cls: 'main', tag: '+' + MISSION_MOINTS }];
+        if (swaps < 1) opts.push({ label: tr('🔄 Another mission', '🔄 ほかのミッション'), value: 'swap' });
+        opts.push({ label: tr('Not today', '今日はやめとく'), value: 'no', cls: 'soft' });
+        return ask(opts);
+      }).then(function (v) {
+        if (v === 'swap') { swaps += 1; var g2 = chooseMission(g.id); if (g2) g = g2; return offer(false); }
+        if (v === 'no') return menu(tr('No problem. The mission will wait for you. Like me, moku.', 'だいじょうぶモク。ミッションは待ってるモク。ワタクシみたいにモク。'));
+        mem.mission = { day: today, id: g.id, kind: g.kind, n: g.n || 1, base: earnedIn(g.id), fp: saveFingerprint(g), saves: g.saves, done: false, paid: false, swaps: swaps };
+        saveMem();
+        paintMission();
+        return talk([{ t: tr('Excellent! This message will self-destruct… just kidding. Good luck, agent, moku!', 'さすがモク!このメッセージは自動的に消滅する…うそモク。がんばってモク、エージェント!'), mood: 'wink', hop: true }]).then(function () {
+          return ask([
+            { label: g.icon + tr(' Go to ', ' ') + g.name + tr('', ' へ行く'), href: g.file, cls: 'main' },
+            { label: tr('↩ Later', '↩ あとで'), value: 'later', cls: 'soft' }
+          ]);
+        }).then(function () { return menu(menuLine()); });
+      });
+    }
+    return offer(true);
+  }
+  // 報告を聞いてごほうびを払う
+  function missionReport() {
+    var m = missionToday(), g = missionGame();
+    if (!m || !g || m.paid || !missionReady()) return Promise.resolve();
+    m.done = true; m.paid = true;
+    mem.missionsDone = (mem.missionsDone | 0) + 1;
+    saveMem();                                   // 払う前に記録する(読み直しても二重にならない)
+    var got = M ? M.earn(GAME_ID, MISSION_MOINTS, { capped: false }) : 0;
+    paintMission();
+    coin(); setTimeout(chime, 250); confetti();
+    return talk([
+      { t: tr('Agent {name}! Your report on ' + gameTag(g) + '… let me read it… MISSION COMPLETE! 🎉', 'エージェント {name}!' + gameTag(g) + ' の報告書…読むモク…ミッション完了モク!🎉'), mood: 'star', close: true, hop: true },
+      { t: tr('Here is your reward: <b>+' + got + ' Moints</b>. Missions done so far: <b>' + mem.missionsDone + '</b>. You are my best agent, moku!',
+              'ほうびの <b>+' + got + ' Moint</b> モク。これまでのミッション:<b>' + mem.missionsDone + '</b>。キミはワタクシのいちばんのエージェントモク!'), mood: 'moint' }
+    ]);
+  }
+
   // ---------- あいさつ ----------
   function greeting() {
     var lines = [];
@@ -1103,10 +1256,15 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
     return p.then(function () {
       var opts = [];
       var bonus = pendingBonus();
-      if (bonus) opts.push({ label: tr('🎁 Get my CEO Bonus', '🎁 社長ボーナスをもらう'), value: 'bonus', cls: 'main', tag: '+' + bonus });
+      if (bonus) opts.push({ label: tr('🎁 Get my CEO Bonus', '🎁 社長ボーナスをもらう'), value: 'bonus', cls: missionReady() ? '' : 'main', tag: '+' + bonus });
       var door = doorWaiting();
-      if (door) opts.push({ label: tr('🎁 Open today\'s door', '🎁 今日のとびらを開ける'), href: door.file, cls: bonus ? '' : 'main', tag: door.name });
-      opts.push({ label: pick.icon + tr(' Play ', ' ') + pick.name + tr('', ' で遊ぶ'), value: 'play', cls: bonus || door ? '' : 'main', tag: pickIsOn() && mem.pick.paid && !pick.moint ? '' : (pick.moint ? '+20%' : '+' + PLAY_BONUS), href: pick.file });
+      var ready = missionReady();
+      if (door) opts.push({ label: tr('🎁 Open today\'s door', '🎁 今日のとびらを開ける'), href: door.file, cls: bonus || ready ? '' : 'main', tag: door.name });
+      opts.push({ label: pick.icon + tr(' Play ', ' ') + pick.name + tr('', ' で遊ぶ'), value: 'play', cls: bonus || door || ready ? '' : 'main', tag: pickIsOn() && mem.pick.paid && !pick.moint ? '' : (pick.moint ? '+20%' : '+' + PLAY_BONUS), href: pick.file });
+      var mt = missionToday(), mg = missionGame();
+      if (missionReady()) opts.unshift({ label: tr('📋 Report my mission', '📋 ミッションを報告する'), value: 'report', cls: 'main', tag: '+' + MISSION_MOINTS });
+      else if (!mt) opts.push({ label: tr('📋 CEO Mission', '📋 社長のミッション'), value: 'mission', tag: '+' + MISSION_MOINTS });
+      else if (mg && !mt.paid) { var mp = missionProgress(); opts.push({ label: tr('📋 Mission: ', '📋 ミッション:') + mg.icon + ' ' + mg.name, href: mg.file, tag: mg.kind === 'earn' ? mp.cur + '/' + mp.goal : tr('Go!', 'GO!') }); }
       opts.push({ label: tr('💡 I have a game idea', '💡 ゲームのアイデアがある'), value: 'idea' });
       opts.push({ label: tr('💬 Let\'s chat', '💬 おしゃべりしよう'), value: 'chat' });
       opts.push({ label: tr('📜 Our talks', '📜 これまでの話'), value: 'log', cls: 'soft', log: false });
@@ -1119,6 +1277,8 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
       document.body.classList.remove('on-title');
       if (v === 'bonus') return bonusTalk().then(function () { return menu(menuLine()); });
       if (v === 'idea') return ideaTalk();
+      if (v === 'mission') return missionTalk();
+      if (v === 'report') return missionReport().then(function () { return menu(menuLine()); });
       if (v === 'chat') return freeTalk(false);
       if (v === 'log') { openLog(); return menu(); }
       if (v === 'bye') return bye();
@@ -1770,6 +1930,7 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
     $('logClose').textContent = tr('Close', 'とじる');
     if (typeof freeOn !== 'undefined' && freeOn) freeBoxShow(true);
     paintPick();
+    paintMission();
   }
   $('langBtn').addEventListener('click', function () {
     settings.lang = ja() ? 'en' : 'ja';
@@ -1838,7 +1999,7 @@ body.s-xmas .dp, body.s-yearend .dp, body.s-newyear .dp { display: none; }
   (fromPeek ? talk([{ t: tr('You found me! Come in, come in, moku.', 'みつかったモク!どうぞどうぞ、入ってモク。'), mood: 'wink', hop: true }]) : Promise.resolve()).then(greeting).then(function () {
     var first = !pickIsOn();
     var p = first ? announcePick() : bonusTalk();
-    return p.then(function () {
+    return p.then(missionReport).then(function () {
       return menu(first ? tr('So, what shall we do, moku?', 'さて、なにするモク?') : menuLine());
     });
   });
