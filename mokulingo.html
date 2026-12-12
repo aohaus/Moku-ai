@@ -13,6 +13,8 @@
   Mokulingo(v0.1.0、2026-12-12)— 大人向けの IELTS 文法の練習(棚「Puzzle & Brain」)。保護者の案:
   「IELTS 5.0・6.0 クラスで理解が必須な全ての Grammar の、特に Common mistakes をミックスでクイズ形式
    (ただ設問のスタイルは IELTS に寄せる)で出題し、身につける。最初は 100 問程度、Moku からの解説あり。
+   v0.2.0(同じ日): 保護者の依頼「信頼できる IELTS の学習サイトなどから Common Mistake になりそうな問題を3倍に」で 300 問
+   (British Council / IDP・IELTS Australia / IELTS Liz / Magoosh / Cambridge の IELTS Common Mistakes が挙げる間違いから作った、オリジナルの問題)。
    すべて英語で。達成度がわかる Dashboard も欲しい。Grammar ごとに理解度の偏りに気づきたい」。
   2026-12-12 保護者と決定: 大人向け / 名前は Mokulingo のまま / Puzzle & Brain の棚。
   見た目はシリーズの絵本の画風(紙と木・こげ茶の輪郭)。ほかの語学アプリの見た目(緑のフクロウ・炎の連続記録など)はまねない。
@@ -23,11 +25,11 @@
     choice(A〜D)/ gap(NO MORE THAN n WORDS を打つ。短縮形は1語)/ error(まちがいの語を押す)/ best(正しい文を選ぶ)。
   - 📝 Practice Test: 10問ミックス(前にまちがえた問題 → まだの問題 → 正解の少ない問題。同じ文法は2問まで)。
     答える前は文法の名前を出さない(本番と同じく、自分で見抜く練習)。
-  - 🎯 Weak Spots: 理解度の低い3つの文法から 10問。 📚 Grammar Topics: 1つの文法だけ。
+  - 🎯 Weak Spots: 理解度の低い3つの文法から 10問。 📚 Grammar Topics: 1つの文法から 10問。
   - 📊 Dashboard: 文法ごとの理解度(最近の8回。新しいほど重く数え、4回未満は割り引く)・苦手 Top3・
     問題の形ごと / IELTS のパートごとの正答率・最近のセット。公式のバンドスコアではないと画面にも書く。
   - Moint: 正解 +5・10問全問正解(5問以上のセットで全問)+20(1日 500 の上限の中)。
-    1回きり = 文法を Mastered +50(`g:<id>`)、100問すべて一度は正解 +300(`all`)。
+    1回きり = 文法を Mastered +50(`g:<id>`)、全問(今は 300)を一度は正解 +300(`all`)。
   記録は moku:mokulingo:progress、設定は moku:mokulingo:settings。問題の Markdown の写しは同期しない mokulg-grammar-db。
 -->
 <style>
@@ -244,7 +246,7 @@ body.on-title #playScreen { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.1.0 · Updated Dec 12, 2026</div>
+<div id="buildInfo">v0.2.0 · Updated Dec 12, 2026</div>
 
 <div id="titleScreen">
   <span class="bgw" style="left:6%;top:12%">has been</span><span class="bgw" style="right:7%;top:24%;animation-delay:-2s">the</span>
@@ -488,7 +490,8 @@ body.on-title #playScreen { display: none; }
     });
     return shuffle(out);
   }
-  function pickTopic(gid) { var r = ranked(qsOf(gid)); return shuffle(r.due.concat(r.unseen, r.rest)); }
+  // 1つの文法から 10問(まちがえた問題 → まだの問題 → 正解の少ない問題)。v0.2.0 で1つの文法が 18〜19問になったので全問から 10問に。
+  function pickTopic(gid) { var r = ranked(qsOf(gid)); return shuffle(r.due.concat(r.unseen, r.rest).slice(0, SET_LEN)); }
 
   // =====================================================================
   // セット(Practice Test / Weak Spots / Topic は同じ流れ)
