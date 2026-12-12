@@ -246,7 +246,7 @@ body.on-title #playScreen { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.2.0 · Updated Dec 12, 2026</div>
+<div id="buildInfo">v0.2.1 · Updated Dec 12, 2026</div>
 
 <div id="titleScreen">
   <span class="bgw" style="left:6%;top:12%">has been</span><span class="bgw" style="right:7%;top:24%;animation-delay:-2s">the</span>
@@ -372,7 +372,9 @@ body.on-title #playScreen { display: none; }
     return a === null ? null : Math.round(a * Math.min(1, tries(gid) / 4) * 100);
   }
   function recentText(gid) { var h = progress.hist[gid] || []; return h.filter(Boolean).length + ' / ' + h.length + ' recent right'; }
-  function isMastered(gid) { var m = mastery(gid); return m !== null && m >= 85 && solvedCount(gid) >= qsOf(gid).length; }
+  // Mastered = 理解度 85 以上 かつ その文法の問題の 8 割(MASTER_SOLVED)を一度は正解(v0.2.1、保護者「8割正解でOK」。前は全問)。
+  var MASTER_SOLVED = 0.8;
+  function isMastered(gid) { var m = mastery(gid); return m !== null && m >= 85 && solvedCount(gid) >= Math.ceil(qsOf(gid).length * MASTER_SOLVED); }
   function masteredCount() { return GRAMMARS.filter(function (g) { return isMastered(g.id); }).length; }
   // 段階: 0 まだ / 1 Needs work / 2 Getting there / 3 Good / 4 Mastered / 5 Just started(3回未満。まだ判断しない)
   function level(gid) {
@@ -792,7 +794,7 @@ body.on-title #playScreen { display: none; }
       h += '<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="h" style="font-size:18px;flex:1">By grammar point</div>' +
         '<div class="seg"><button data-s="all" class="' + (sort === 'all' ? 'on' : '') + '">All</button><button data-s="weak" class="' + (sort === 'weak' ? 'on' : '') + '">Weakest first</button></div></div>' +
         '<div class="glist">' + rows.map(function (g) { return growHTML(g, weakIds); }).join('') + '</div>' +
-        '<div class="small">Understanding = your last 8 answers for that grammar point (newer answers count more; with fewer than 4 answers it stays lower). <b>Just started</b> = fewer than 3 answers so far. <b>Mastered ★</b> = 85% or more and every question in it solved at least once.</div></div>';
+        '<div class="small">Understanding = your last 8 answers for that grammar point (newer answers count more; with fewer than 4 answers it stays lower). <b>Just started</b> = fewer than 3 answers so far. <b>Mastered ★</b> = 85% or more, and at least 80% of its questions solved at least once.</div></div>';
       h += '<div class="card"><div class="h" style="font-size:18px">By question type</div><div class="minis">' +
         Object.keys(TYPES).map(function (t) { return miniRow(TYPES[t], progress.types[t]); }).join('') + '</div>' +
         '<div class="h" style="font-size:18px;margin-top:14px">By IELTS part</div><div class="minis">' +
