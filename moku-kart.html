@@ -2329,6 +2329,17 @@ body.kart-in-race .race-info-pill {
   }
 }
 </style>
+<style>
+.kart-moint { margin: 8px auto 10px; padding: 7px 14px; max-width: 320px; border-radius: 14px; background: rgba(255, 201, 74, 0.12);
+  border: 1px solid rgba(255, 201, 74, 0.5); color: #FDE68A; font: 700 12.5px -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; text-align: center; }
+.kart-moint[hidden] { display: none; }
+.kart-moint b { font-size: 17px; color: #FFC94A; }
+.kart-moint .mc { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(180deg, #FFE7A3, #F5B83D);
+  border: 1.5px solid #9A6512; color: #6B3A06; font-size: 10px; font-weight: 900; font-style: normal; vertical-align: -3px; margin-right: 4px; }
+.kart-moint small { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.65); }
+</style>
+<script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
+<script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
 </head>
 <body>
 
@@ -2494,6 +2505,7 @@ body.kart-in-race .race-info-pill {
         <div class="stats-value" id="modalTimeVal" style="font-size: 22px; margin-bottom: 8px;">00:45.2</div>
         <div class="stats-label" id="modalBestRecord" style="color: var(--accent-mint); font-size: 11px;">★ BEST TIME RECORD! ★</div>
       </div>
+      <div class="kart-moint" id="kartMointRace" hidden></div>
       <div class="modal-actions" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
         <button class="btn-large" id="modalActionBtn">▶ Next Level</button>
         <button class="btn-large" id="modalHomeBtn" style="background: rgba(255, 255, 255, 0.18); color: #FFF; box-shadow: none;">🏠 Home</button>
@@ -2534,6 +2546,7 @@ body.kart-in-race .race-info-pill {
         <div style="font-size: 11px; color: rgba(255,255,255,0.8);" id="cupElimCourseVal">Course: Suzuka GP</div>
         <div style="font-size: 10px; color: rgba(255,255,255,0.6); margin-top: 4px;">In MokuMoku Cup survival rules, the last-place racer is eliminated.</div>
       </div>
+      <div class="kart-moint" id="kartMointElim" hidden></div>
       <div class="modal-actions" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
         <button class="btn-large" id="cupRetryBtn" style="background: linear-gradient(135deg, #EF4444, #B91C1C); color: #FFF;">🔄 Retry Cup</button>
         <button class="btn-large" id="cupElimHomeBtn" style="background: rgba(255, 255, 255, 0.18); color: #FFF; box-shadow: none;">🏠 Home</button>
@@ -2613,6 +2626,7 @@ body.kart-in-race .race-info-pill {
           <span id="cupVictoryRewardVal">+200 Bank Coins</span>
         </div>
       </div>
+      <div class="kart-moint" id="kartMointCup" hidden></div>
 
       <table class="cup-standings-table">
         <tbody id="cupFinalStandingsBody">
@@ -5545,6 +5559,72 @@ body.kart-in-race .race-info-pill {
     }
   }
 
+  // --- MOINT (SPEC.md §13, 2026-12-12) ---
+  // Moku Kart keeps its own Bank Coins (karts and racers). Moints are paid on top,
+  // toward the daily cap (MokuMoint.DAILY_GAME_CAP): a single race 1st 30 + 5 × level,
+  // 2nd 20, 3rd 10, others 5; a MokuMoku Cup overall 1st 100, 2nd 60, 3rd 40, others 20,
+  // knocked out 5. Once, outside the cap: the first gold trophy on each level
+  // +50 + 25 × level, the first Grand Prix championship +300. Trophies won before
+  // Moints came are not paid for. Claims are kept in moku:moku-kart:progress.
+  var MOINT_GAME = 'moku-kart', MOINT_KEY = 'moku:moku-kart:progress';
+  function loadKartMoint() {
+    try {
+      var p = JSON.parse(localStorage.getItem(MOINT_KEY) || 'null');
+      if (p && typeof p === 'object') { if (!p.mointClaims) p.mointClaims = {}; return p; }
+    } catch (e) {}
+    return { version: 1, gameId: MOINT_GAME, mointClaims: {} };
+  }
+  function saveKartMoint(p) {
+    p.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(MOINT_KEY, JSON.stringify(p)); } catch (e) {}
+  }
+  function kartPay(out, label, amount, capped) {
+    if (!window.MokuMoint || amount <= 0) return 0;
+    var got = MokuMoint.earn(MOINT_GAME, amount, { capped: capped });
+    if (capped && got < amount) out.capHit = true;
+    if (got) out.lines.push([label, got]);
+    return got;
+  }
+  function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+  function payRaceMoints(rank, levelIdx, firstTrophy) {
+    if (!window.MokuMoint) return null;
+    var out = { lines: [], capHit: false }, lv = levelIdx + 1;
+    kartPay(out, ordinal(rank) + ' place', rank === 1 ? 30 + 5 * lv : rank === 2 ? 20 : rank === 3 ? 10 : 5, true);
+    if (firstTrophy) {
+      var p = loadKartMoint();
+      if (!p.mointClaims['lv' + lv]) {
+        p.mointClaims['lv' + lv] = true; saveKartMoint(p);
+        kartPay(out, 'First gold trophy: Lv.' + lv, 50 + 25 * lv, false);
+      }
+    }
+    return out;
+  }
+  function payCupMoints(overallRank) {   // 0 = knocked out
+    if (!window.MokuMoint) return null;
+    var out = { lines: [], capHit: false };
+    if (!overallRank) kartPay(out, 'Cup try', 5, true);
+    else kartPay(out, 'Cup ' + ordinal(overallRank) + ' overall', overallRank === 1 ? 100 : overallRank === 2 ? 60 : overallRank === 3 ? 40 : 20, true);
+    if (overallRank === 1) {
+      var p = loadKartMoint();
+      if (!p.mointClaims.cup) {
+        p.mointClaims.cup = true; saveKartMoint(p);
+        kartPay(out, 'First Grand Prix win!', 300, false);
+      }
+    }
+    return out;
+  }
+  function renderKartMoints(id, m) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (!m || (!m.lines.length && !m.capHit)) { el.hidden = true; el.innerHTML = ''; return; }
+    var total = m.lines.reduce(function (a, l) { return a + l[1]; }, 0);
+    el.innerHTML = (total ? '<i class="mc">M</i><b>+' + total + '</b> Moints' : '') +
+      '<small>' + m.lines.map(function (l) { return l[0] + ' +' + l[1]; }).join(' · ') + '</small>' +
+      (m.capHit ? '<small>You got all of today\'s Moku Kart Moints!</small>'
+                : '<small>Today ' + MokuMoint.earnedToday(MOINT_GAME) + ' / ' + MokuMoint.DAILY_GAME_CAP + '</small>');
+    el.hidden = false;
+  }
+
   function showCupVictoryModal() {
     var sorted = cupState.racers.slice().sort(function(a, b) {
       if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
@@ -5552,6 +5632,7 @@ body.kart-in-race .race-info-pill {
     });
 
     var playerOverallRank = sorted.findIndex(function(r) { return r.isPlayer; }) + 1;
+    renderKartMoints('kartMointCup', payCupMoints(playerOverallRank));
     var titleEl = document.getElementById('cupVictoryTitle');
     var subEl = document.getElementById('cupVictoryDesc');
     var standingText = document.getElementById('cupVictoryStandingText');
@@ -5693,6 +5774,7 @@ body.kart-in-race .race-info-pill {
 
     // 4. Check if Player was eliminated (Finished Last)
     if (lastRacerSummary.isPlayer) {
+      renderKartMoints('kartMointElim', payCupMoints(0));
       playSound('hit');
       showCupEliminatedModal(cupState.raceIndex + 1, playerFinishRank, activeRacers.length, timeStr);
       return;
@@ -5715,6 +5797,8 @@ body.kart-in-race .race-info-pill {
 
     document.getElementById('modalTimeVal').textContent = timeStr;
 
+    var firstTrophy = player.rank === 1 && wonTrophies.indexOf(currentLevelIdx) === -1;
+    renderKartMoints('kartMointRace', payRaceMoints(player.rank, currentLevelIdx, firstTrophy));
     if (player.rank === 1) {
       playSound('win');
       saveWonTrophy(currentLevelIdx);

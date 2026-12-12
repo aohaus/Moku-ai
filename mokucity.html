@@ -610,13 +610,15 @@ canvas#c.dragging { cursor: grabbing; }
   #hud .stat { padding-right: 6px; }
 }
 </style>
+<script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
+<script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
 </head>
 <body>
 <div id="rotate-hint"><span>📱</span><p>MokuCity is played in landscape.<br>Please rotate your device.</p></div>
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v2.9.1 · Updated Nov 26, 2026</div>
+<div id="buildInfo">v2.10.0 · Updated Dec 12, 2026</div>
 
 <section class="screen active" id="titleScreen">
   <img id="titleMascot" src="brand/mokumoku-hero.png" alt="Mokumoku">
@@ -1426,6 +1428,32 @@ canvas#c.dragging { cursor: grabbing; }
     });
   }
 
+  // ---------- Moint (SPEC.md §13, 2026-12-12) ----------
+  // Every Level Up (each quest is cleared only once) pays 20 + 2 × Lv, and +20 more
+  // when Moku is thriving (Nature above NATURE_HIGH) — keeping the town green pays.
+  // Perfect Harmony (Lv 39) +300, Moku's Dream Town (Lv 56) +500. All once, outside
+  // the daily cap. Kept in their own key moku:mokucity:moints (the save is shared
+  // with Classic, which doesn't pay). Levels reached before Moints came are not paid
+  // for: only a quest cleared here and now pays.
+  var MOINT_GAME = GAME_ID, MOINT_KEY = 'moku:' + GAME_ID + ':moints';
+  function payLevelMoints(qIndex, level) {
+    if (!window.MokuMoint) return 0;
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem(MOINT_KEY) || 'null'); } catch (e) {}
+    if (!m || typeof m !== 'object') m = { version: 1, gameId: GAME_ID, mointClaims: {} };
+    if (!m.mointClaims) m.mointClaims = {};
+    var key = 'q' + qIndex;
+    if (m.mointClaims[key]) return 0;
+    m.mointClaims[key] = true;
+    var amount = 20 + 2 * level;
+    if (stats.nature > NATURE_HIGH) amount += 20;
+    if (qIndex === HARMONY_END_INDEX) amount += 300;
+    if (qIndex === FINAL_QUEST_INDEX) amount += 500;
+    m.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(MOINT_KEY, JSON.stringify(m)); } catch (e) {}
+    return MokuMoint.earn(MOINT_GAME, amount, { capped: false });
+  }
+
   // Advances through as many quests as are already satisfied in one go
   // (e.g. loading a save that already qualifies), each paying its reward
   // and handing the player the next goal.
@@ -1441,7 +1469,8 @@ canvas#c.dragging { cursor: grabbing; }
       progress.questIndexMain = progress.questIndex;
       // 次のお題は、今から建てた分だけを数える
       progress.questStart = JSON.parse(JSON.stringify(progress.used || {}));
-      showToast('🎉 Level Up! Lv ' + progress.level + ' — +' + q.reward + ' coins');
+      var gotM = payLevelMoints(progress.questIndex, progress.level);
+      showToast('🎉 Level Up! Lv ' + progress.level + ' — +' + q.reward + ' coins' + (gotM ? ' · +' + gotM + ' Moints' : ''), gotM ? 2800 : 1400);
       stats.coins = progress.coins;
       advanced = true;
     }
@@ -1752,11 +1781,11 @@ canvas#c.dragging { cursor: grabbing; }
 
   var toastEl = document.getElementById('toast');
   var toastTimer = null;
-  function showToast(msg) {
+  function showToast(msg, ms) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1400);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 1400);
   }
 
   // ---------- palette ----------
