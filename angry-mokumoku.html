@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <script src="shared/moku-errors.js?v=20261210b"></script>
 <script src="shared/moku-gate.js?v=20261210b"></script>
+<script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
+<script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <title>Angry Mokumoku - Asia & Beyond Edition</title>
 
@@ -110,6 +112,16 @@ canvas { display: block; cursor: crosshair; width: 100%; height: auto; }
   pointer-events: all;
 }
 #overlay.hidden { display: none; }
+#ov-moint { margin: -12px 0 20px; padding: 8px 16px; border-radius: 14px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,214,90,0.55);
+  color: #FFE7A3; font: 700 13px -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; text-align: center; max-width: 92vw; }
+#ov-moint[hidden], #moint-toast[hidden] { display: none; }
+#ov-moint b, #moint-toast b { font-size: 18px; color: #FFD25A; }
+#ov-moint small, #moint-toast small { display: block; font-size: 11.5px; color: rgba(255,255,255,0.7); }
+.mc { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(180deg,#FFE7A3,#F5B83D);
+  border: 1.5px solid #9A6512; color: #6B3A06; font-size: 10px; font-weight: 900; font-style: normal; vertical-align: -3px; margin-right: 4px; }
+#moint-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); z-index: 60;
+  padding: 8px 16px; border-radius: 14px; background: rgba(20,14,8,0.82); border: 1px solid rgba(255,214,90,0.6); color: #FFE7A3;
+  font: 700 13px -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; pointer-events: none; max-width: 92vw; }
 #overlay h1 { color: #fff; font-size: 42px; margin-bottom: 8px; text-shadow: 0 2px 12px rgba(0,0,0,0.5); }
 #overlay p { color: #FFE066; font-size: 18px; margin-bottom: 24px; }
 #overlay .btn-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
@@ -199,7 +211,7 @@ canvas { display: block; cursor: crosshair; width: 100%; height: auto; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.1.2 · Updated Dec 3, 2026</div>
+<div id="buildInfo">v1.2.1 · Updated Dec 12, 2026</div>
 <div id="wrapper">
   <canvas id="c"></canvas>
   <img id="titleMascotImg" src="brand/mokumoku-hero.png" alt="">
@@ -211,9 +223,11 @@ canvas { display: block; cursor: crosshair; width: 100%; height: auto; }
     </div>
     <button id="pause-btn" title="Pause">⏸</button>
   </div>
+  <div id="moint-toast" hidden></div>
   <div id="overlay" class="hidden">
     <h1 id="ov-title"></h1>
     <p id="ov-sub"></p>
+    <div id="ov-moint" hidden></div>
     <div class="btn-row">
       <button id="ov-next-btn" style="display:none">次のレベルへ！🚀</button>
       <button id="ov-btn">もう一度！</button>
@@ -3591,6 +3605,74 @@ function nextBirdOrLose() {
   }
 }
 
+// ---------- Moint (SPEC.md §13, 2026-12-12) ----------
+// Clearing a level pays 10 + 3 × Lv (13 to 100), ★★★ +15, toward the daily cap
+// (MokuMoint.DAILY_GAME_CAP). Each level also pays a bonus of 30 + 5 × Lv
+// (35 to 180), Lv.10 +100, Lv.20 +200 and the last level +500, once, outside the cap —
+// also for levels cleared before Moints came (paid the next time you clear them). Claims are kept in
+// moku:angry-mokumoku:progress (mointClaims). Losing pays nothing.
+const MOINT_GAME = 'angry-mokumoku';
+const MOINT_KEY = 'moku:angry-mokumoku:progress';
+function loadMointProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(MOINT_KEY) || 'null');
+    if (p && typeof p === 'object') { if (!p.mointClaims) p.mointClaims = {}; return p; }
+  } catch (e) {}
+  return { version: 1, gameId: MOINT_GAME, mointClaims: {} };
+}
+function saveMointProgress(p) {
+  p.updatedAt = new Date().toISOString();
+  try { localStorage.setItem(MOINT_KEY, JSON.stringify(p)); } catch (e) {}
+}
+function mointPay(out, label, amount, capped) {
+  if (!window.MokuMoint || amount <= 0) return 0;
+  const got = MokuMoint.earn(MOINT_GAME, amount, { capped });
+  if (capped && got < amount) out.capHit = true;
+  if (got) out.lines.push([label, got]);
+  return got;
+}
+function payMoints(lvIdx, stars) {
+  if (!window.MokuMoint) return null;
+  const out = { lines: [], capHit: false }, lv = lvIdx + 1;
+  mointPay(out, 'Lv.' + lv + ' clear', 10 + 3 * lv, true);
+  if (stars === 3) mointPay(out, '⭐⭐⭐', 15, true);
+  // Once per level, also for levels cleared before Moints came (2026-12-12, parent).
+  const prog = loadMointProgress(), key = 'lv' + lv;
+  if (!prog.mointClaims[key]) {
+    prog.mointClaims[key] = true;
+    let bonus = 30 + 5 * lv;
+    if (lv === 10) bonus += 100;
+    if (lv === 20) bonus += 200;
+    if (lv === LEVEL_CONFIGS.length) bonus += 500;
+    mointPay(out, 'Lv.' + lv + ' bonus!', bonus, false);
+    saveMointProgress(prog);
+  }
+  return out;
+}
+function mointHTML(m) {
+  const total = m.lines.reduce((a, l) => a + l[1], 0);
+  return (total ? '<i class="mc">M</i><b>+' + total + '</b> Moints' : '') +
+    '<small>' + m.lines.map(l => l[0] + ' +' + l[1]).join(' · ') + '</small>' +
+    (m.capHit ? "<small>You got all of today's Angry Mokumoku Moints!</small>"
+              : '<small>Today ' + MokuMoint.earnedToday(MOINT_GAME) + ' / ' + MokuMoint.DAILY_GAME_CAP + '</small>');
+}
+function renderMoints(m) {
+  const el = document.getElementById('ov-moint');
+  if (!el) return;
+  if (!m || (!m.lines.length && !m.capHit)) { el.hidden = true; el.innerHTML = ''; return; }
+  el.innerHTML = mointHTML(m);
+  el.hidden = false;
+}
+let mointToastTimer = null;
+function showMointToast(m) {
+  const el = document.getElementById('moint-toast');
+  if (!el || !m || (!m.lines.length && !m.capHit)) return;
+  el.innerHTML = mointHTML(m);
+  el.hidden = false;
+  clearTimeout(mointToastTimer);
+  mointToastTimer = setTimeout(() => { el.hidden = true; }, 6000);
+}
+
 function showResult(result) {
   state = result;
   const ov      = document.getElementById('overlay');
@@ -3598,10 +3680,16 @@ function showResult(result) {
   const sub     = document.getElementById('ov-sub');
   const nextBtn = document.getElementById('ov-next-btn');
 
+  renderMoints(null);
   if (result === 'WIN') {
     const unused = Math.max(0, birdsLeft - 1);
     if (unused > 0) { score += unused * BIRD_BONUS; updateHUD(); }
+    const winCfg = LEVEL_CONFIGS[currentLevel], winScore = score - levelStartScore;
+    const winStars = winScore >= winCfg.stars[2] ? 3 : winScore >= winCfg.stars[1] ? 2 : 1;
+    const moints = payMoints(currentLevel, winStars);
     saveProgress();
+    if (currentLevel >= LEVEL_CONFIGS.length - 1 || currentLevel === 9 || currentLevel === 19) showMointToast(moints);
+    else renderMoints(moints);
 
     // All-clear: last level cleared
     if (currentLevel >= LEVEL_CONFIGS.length - 1) {
