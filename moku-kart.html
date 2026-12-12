@@ -5563,9 +5563,9 @@ body.kart-in-race .race-info-pill {
   // Moku Kart keeps its own Bank Coins (karts and racers). Moints are paid on top,
   // toward the daily cap (MokuMoint.DAILY_GAME_CAP): a single race 1st 30 + 5 × level,
   // 2nd 20, 3rd 10, others 5; a MokuMoku Cup overall 1st 100, 2nd 60, 3rd 40, others 20,
-  // knocked out 5. Once, outside the cap: the first gold trophy on each level
-  // +50 + 25 × level, the first Grand Prix championship +300. Trophies won before
-  // Moints came are not paid for. Claims are kept in moku:moku-kart:progress.
+  // knocked out 5. Once, outside the cap: a gold trophy on each level
+  // +50 + 25 × level, a Grand Prix championship +300 — also when it was won before
+  // Moints came (paid the next time you win it). Claims are kept in moku:moku-kart:progress.
   var MOINT_GAME = 'moku-kart', MOINT_KEY = 'moku:moku-kart:progress';
   function loadKartMoint() {
     try {
@@ -5594,7 +5594,7 @@ body.kart-in-race .race-info-pill {
       var p = loadKartMoint();
       if (!p.mointClaims['lv' + lv]) {
         p.mointClaims['lv' + lv] = true; saveKartMoint(p);
-        kartPay(out, 'First gold trophy: Lv.' + lv, 50 + 25 * lv, false);
+        kartPay(out, 'Gold trophy bonus: Lv.' + lv, 50 + 25 * lv, false);
       }
     }
     return out;
@@ -5608,7 +5608,7 @@ body.kart-in-race .race-info-pill {
       var p = loadKartMoint();
       if (!p.mointClaims.cup) {
         p.mointClaims.cup = true; saveKartMoint(p);
-        kartPay(out, 'First Grand Prix win!', 300, false);
+        kartPay(out, 'Grand Prix bonus!', 300, false);
       }
     }
     return out;
@@ -5797,8 +5797,8 @@ body.kart-in-race .race-info-pill {
 
     document.getElementById('modalTimeVal').textContent = timeStr;
 
-    var firstTrophy = player.rank === 1 && wonTrophies.indexOf(currentLevelIdx) === -1;
-    renderKartMoints('kartMointRace', payRaceMoints(player.rank, currentLevelIdx, firstTrophy));
+    // The gold trophy bonus is paid once per level, also when the trophy was won before Moints came.
+    renderKartMoints('kartMointRace', payRaceMoints(player.rank, currentLevelIdx, player.rank === 1));
     if (player.rank === 1) {
       playSound('win');
       saveWonTrophy(currentLevelIdx);

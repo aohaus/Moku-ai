@@ -618,7 +618,7 @@ canvas#c.dragging { cursor: grabbing; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v2.10.0 · Updated Dec 12, 2026</div>
+<div id="buildInfo">v2.10.1 · Updated Dec 12, 2026</div>
 
 <section class="screen active" id="titleScreen">
   <img id="titleMascot" src="brand/mokumoku-hero.png" alt="Mokumoku">
@@ -1433,8 +1433,8 @@ canvas#c.dragging { cursor: grabbing; }
   // when Moku is thriving (Nature above NATURE_HIGH) — keeping the town green pays.
   // Perfect Harmony (Lv 39) +300, Moku's Dream Town (Lv 56) +500. All once, outside
   // the daily cap. Kept in their own key moku:mokucity:moints (the save is shared
-  // with Classic, which doesn't pay). Levels reached before Moints came are not paid
-  // for: only a quest cleared here and now pays.
+  // with Classic, which doesn't pay). Levels already reached before Moints came are
+  // paid once, the next time the town opens (payPastLevels, no green bonus).
   var MOINT_GAME = GAME_ID, MOINT_KEY = 'moku:' + GAME_ID + ':moints';
   function payLevelMoints(qIndex, level) {
     if (!window.MokuMoint) return 0;
@@ -1449,6 +1449,28 @@ canvas#c.dragging { cursor: grabbing; }
     if (stats.nature > NATURE_HIGH) amount += 20;
     if (qIndex === HARMONY_END_INDEX) amount += 300;
     if (qIndex === FINAL_QUEST_INDEX) amount += 500;
+    m.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(MOINT_KEY, JSON.stringify(m)); } catch (e) {}
+    return MokuMoint.earn(MOINT_GAME, amount, { capped: false });
+  }
+
+  // Quests cleared before Moints came (or in Classic) can't be cleared again, so pay
+  // them all at once when the town opens (2026-12-12, parent: "already cleared is OK").
+  function payPastLevels() {
+    if (!window.MokuMoint) return 0;
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem(MOINT_KEY) || 'null'); } catch (e) {}
+    if (!m || typeof m !== 'object') m = { version: 1, gameId: GAME_ID, mointClaims: {} };
+    if (!m.mointClaims) m.mointClaims = {};
+    var amount = 0;
+    for (var i = 1; i <= progress.questIndex; i++) {
+      if (m.mointClaims['q' + i]) continue;
+      m.mointClaims['q' + i] = true;
+      amount += 20 + 2 * (i + 1);
+      if (i === HARMONY_END_INDEX) amount += 300;
+      if (i === FINAL_QUEST_INDEX) amount += 500;
+    }
+    if (!amount) return 0;
     m.updatedAt = new Date().toISOString();
     try { localStorage.setItem(MOINT_KEY, JSON.stringify(m)); } catch (e) {}
     return MokuMoint.earn(MOINT_GAME, amount, { capped: false });
@@ -2753,6 +2775,8 @@ canvas#c.dragging { cursor: grabbing; }
     ensureCars();
     ensurePlanes();
     announceQuest(questForIndex(progress.questIndex));
+    var pastM = payPastLevels();
+    if (pastM) showToast('🎁 Moints for the levels you cleared before: +' + pastM, 4000);
   }
 
   function handleMenuAction(item) {

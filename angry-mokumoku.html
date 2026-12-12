@@ -211,7 +211,7 @@ canvas { display: block; cursor: crosshair; width: 100%; height: auto; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v1.2.0 · Updated Dec 12, 2026</div>
+<div id="buildInfo">v1.2.1 · Updated Dec 12, 2026</div>
 <div id="wrapper">
   <canvas id="c"></canvas>
   <img id="titleMascotImg" src="brand/mokumoku-hero.png" alt="">
@@ -3607,9 +3607,9 @@ function nextBirdOrLose() {
 
 // ---------- Moint (SPEC.md §13, 2026-12-12) ----------
 // Clearing a level pays 10 + 3 × Lv (13 to 100), ★★★ +15, toward the daily cap
-// (MokuMoint.DAILY_GAME_CAP). The first clear of each level pays 30 + 5 × Lv
-// (35 to 180), Lv.10 +100, Lv.20 +200 and the last level +500, once, outside the cap.
-// Levels cleared before Moints came are not paid for. Claims are kept in
+// (MokuMoint.DAILY_GAME_CAP). Each level also pays a bonus of 30 + 5 × Lv
+// (35 to 180), Lv.10 +100, Lv.20 +200 and the last level +500, once, outside the cap —
+// also for levels cleared before Moints came (paid the next time you clear them). Claims are kept in
 // moku:angry-mokumoku:progress (mointClaims). Losing pays nothing.
 const MOINT_GAME = 'angry-mokumoku';
 const MOINT_KEY = 'moku:angry-mokumoku:progress';
@@ -3624,12 +3624,6 @@ function saveMointProgress(p) {
   p.updatedAt = new Date().toISOString();
   try { localStorage.setItem(MOINT_KEY, JSON.stringify(p)); } catch (e) {}
 }
-// Levels below `before` were already cleared when Moints came (amoku-level can go
-// down when you start again from Lv.1, so remember it once, the first time).
-(function () {
-  const p = loadMointProgress();
-  if (typeof p.before !== 'number') { p.before = Math.max(0, getSavedLevel()); saveMointProgress(p); }
-})();
 function mointPay(out, label, amount, capped) {
   if (!window.MokuMoint || amount <= 0) return 0;
   const got = MokuMoint.earn(MOINT_GAME, amount, { capped });
@@ -3637,22 +3631,21 @@ function mointPay(out, label, amount, capped) {
   if (got) out.lines.push([label, got]);
   return got;
 }
-function payMoints(lvIdx, stars, firstClear) {
+function payMoints(lvIdx, stars) {
   if (!window.MokuMoint) return null;
   const out = { lines: [], capHit: false }, lv = lvIdx + 1;
   mointPay(out, 'Lv.' + lv + ' clear', 10 + 3 * lv, true);
   if (stars === 3) mointPay(out, '⭐⭐⭐', 15, true);
-  if (firstClear) {
-    const prog = loadMointProgress(), key = 'lv' + lv;
-    if (!prog.mointClaims[key] && lvIdx >= (prog.before || 0)) {
-      prog.mointClaims[key] = true;
-      let bonus = 30 + 5 * lv;
-      if (lv === 10) bonus += 100;
-      if (lv === 20) bonus += 200;
-      if (lv === LEVEL_CONFIGS.length) bonus += 500;
-      mointPay(out, 'First clear!', bonus, false);
-      saveMointProgress(prog);
-    }
+  // Once per level, also for levels cleared before Moints came (2026-12-12, parent).
+  const prog = loadMointProgress(), key = 'lv' + lv;
+  if (!prog.mointClaims[key]) {
+    prog.mointClaims[key] = true;
+    let bonus = 30 + 5 * lv;
+    if (lv === 10) bonus += 100;
+    if (lv === 20) bonus += 200;
+    if (lv === LEVEL_CONFIGS.length) bonus += 500;
+    mointPay(out, 'Lv.' + lv + ' bonus!', bonus, false);
+    saveMointProgress(prog);
   }
   return out;
 }
@@ -3691,10 +3684,9 @@ function showResult(result) {
   if (result === 'WIN') {
     const unused = Math.max(0, birdsLeft - 1);
     if (unused > 0) { score += unused * BIRD_BONUS; updateHUD(); }
-    const firstClear = getSavedLevel() <= currentLevel;   // never cleared this level before
     const winCfg = LEVEL_CONFIGS[currentLevel], winScore = score - levelStartScore;
     const winStars = winScore >= winCfg.stars[2] ? 3 : winScore >= winCfg.stars[1] ? 2 : 1;
-    const moints = payMoints(currentLevel, winStars, firstClear);
+    const moints = payMoints(currentLevel, winStars);
     saveProgress();
     if (currentLevel >= LEVEL_CONFIGS.length - 1 || currentLevel === 9 || currentLevel === 19) showMointToast(moints);
     else renderMoints(moints);
