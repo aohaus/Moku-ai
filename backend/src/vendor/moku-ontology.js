@@ -131,6 +131,7 @@
     'moku-kata':               { name: 'Kata-Kata',         traits: { words: 1, travel: 0.6, collector: 0.4 } },
     'moku-badminton':          { name: 'Badminton',         traits: { action: 0.9, strategy: 0.7, party: 0.4 } },
     'moku-funny-bowl':         { name: 'Funny Bowl',        traits: { action: 0.7, party: 0.8, luck: 0.5 } },
+    'mokulingo':               { name: 'Mokulingo',         traits: { words: 1, puzzle: 0.6, patience: 0.5 } },
     'mokuball':                { name: 'Mokuball',          traits: { action: 0.5, luck: 0.4 } }
   };
 

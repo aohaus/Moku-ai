@@ -21,7 +21,7 @@ const CARD_GAMES = {
   mrc: "moku-rhythm", mb: "moku-bento", fm: "flying-moku", mw: "moku-wolf", mw6: "moku-watch-6-lazy", mr: "moku-rane",
   mbr: "moku-bridge", mch: "moku-chess", mwr: "moku-word-riddles", mdp: "moku-dropper", mml: "moku-mall", ceo: "ceo-moku",
   wm: "wheres-moku", mmm: "moku-money-market", mff: "moku-fact-or-fib", mnj: "moku-night-jungle",
-  mfl: "moku-festival-lights", mkk: "moku-kata", mbd: "moku-badminton", mfb: "moku-funny-bowl",
+  mfl: "moku-festival-lights", mkk: "moku-kata", mbd: "moku-badminton", mfb: "moku-funny-bowl", mlg: "mokulingo",
 };
 const GAME_IDS = new Set(Object.values(CARD_GAMES).concat(["mokuball", "moku-mall-3d", "angry-moku-battle-royal-classic", "mokucity-classic"]));
 // Old key styles (hub.html LEGACY_SAVE_PREFIXES / admin.html LEGACY_PREFIXES).

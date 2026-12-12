@@ -62,6 +62,7 @@ UMD(ブラウザでは `window.<名前>`、Node では `require`)または IIFE�
 | `moku-chess-rules.js` | `MokuChessRules` | チェスのルール(0x88 盤・FEN・UCI)。サーバーでも使う |
 | `moku-chess-engine.js` | `MokuChessEngine` | チェスの CPU(10段階)。Moku Chess と、サーバーの Moku Alley の CPU の友達 |
 | `moku-riddles.js` | `MokuRiddles` | Word Riddles の問題データと判定。サーバーでも使う |
+| `moku-grammar.js` | `MokuGrammar` | Mokulingo の問題(`data/grammar-db.md`)の読み込みと判定。テストでも使う |
 | `moku-wolf-words.js` | — | Moku Wolf のお題。サーバーでも使う |
 | `moku-ontology.js` | `MokuOntology` | Hollow の意味ネットワーク。サーバーでも使う |
 
