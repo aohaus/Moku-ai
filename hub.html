@@ -1897,6 +1897,8 @@ html.me-open #ceoPeek { display: none; }
 }
 #ceoPeek.event .peek-bubble { border-color: #E8A33A; box-shadow: 0 6px 18px rgba(0,0,0,0.35), 0 0 0 3px rgba(255,211,90,0.55); }
 #ceoPeek.event .peek-bubble::before { content: '⭐ SPECIAL EVENT'; display: block; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #B5652F; margin-bottom: 3px; }
+#ceoPeek.news .peek-bubble { border-color: #E8A33A; box-shadow: 0 6px 18px rgba(0,0,0,0.35), 0 0 0 3px rgba(255,211,90,0.55); }
+#ceoPeek.news .peek-bubble::before { content: '✨ MOINT NEWS'; display: block; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #B5652F; margin-bottom: 3px; }
 #ceoPeek .peek-bubble small { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 800; color: #B5652F; letter-spacing: .02em; }
 #ceoPeek.on .peek-bubble { opacity: 1; transform: none; }
 #ceoPeek.bye .peek-bubble, #ceoPeek.go .peek-bubble { opacity: 0; transition-delay: 0s; }
@@ -3928,7 +3930,7 @@ html.me-open #ceoPeek { display: none; }
     return liveEvents().filter(function (ev) { return !seen[ev.gameId] || (ev.fresh && ev.fresh()); })
       .map(function (ev) {
         var peek = (seen[ev.gameId] || ev.freshFirst) && ev.freshPeek && ev.fresh && ev.fresh() ? ev.freshPeek : ev.peek;
-        return { gameId: ev.gameId, name: ev.name, peek: peek || ('Special Event: ' + ev.name + '! Take a look, moku!') };
+        return { gameId: ev.gameId, name: ev.name, reminder: !!seen[ev.gameId], peek: peek || ('Special Event: ' + ev.name + '! Take a look, moku!') };
       });
   };
   // A card that opens while the hub is open shows up right away, and the CEO comes to tell.
@@ -4987,6 +4989,7 @@ html.me-open #ceoPeek { display: none; }
   }
   function openMe() { openPage('me'); }
   window.MOKU_PROFILE_PAGE = { open: openMe, isOpen: meIsOpen };
+  window.MOKU_OPEN_SHEET = function (key) { if (CATALOG[key]) openSheet(key); };
   window.addEventListener('popstate', syncPagesToHash);
   window.addEventListener('hashchange', syncPagesToHash);
   document.querySelector('#bottomNav [data-nav-home]').addEventListener('click', function () {
@@ -5988,6 +5991,27 @@ html.me-open #ceoPeek { display: none; }
     var list = window.MOKU_NEW_EVENTS ? window.MOKU_NEW_EVENTS() : [];
     return list[0] || null;
   }
+  // Moint news (2026-12-12, parent): Angry Mokumoku, Moku City and Moku Kart Dash now pay
+  // Moints, and levels cleared before get a bonus too. Sir CEO Moku tells it (after a new
+  // Special Event; before a daily door reminder) every time the hub opens, until the player taps it or NEWS.until passes.
+  // Tapping opens the detail sheet of the one of the three played last (Moku City if none).
+  var NEWS = { id: 'moint-2026-12-12', until: '2026-12-26', cards: ['mc', 'am', 'mkt'],
+    text: 'Big news! Angry Mokumoku, Moku City and Moku Kart now give Moints. Levels you cleared before get a bonus too, moku!' };
+  var newsNow = false;
+  function pickNews() {
+    if (today() > NEWS.until) return false;
+    var seen = readJSON('moku:hub:events-seen') || {};
+    return !seen['news:' + NEWS.id];
+  }
+  function newsCard() {
+    var best = NEWS.cards[0], at = 0;
+    NEWS.cards.forEach(function (c) {
+      var t = 0;
+      try { t = Number(localStorage.getItem('moku:played:' + c)) || Date.parse(localStorage.getItem('moku:played:' + c)) || 0; } catch (e) {}
+      if (t > at) { at = t; best = c; }
+    });
+    return best;
+  }
   function line() {
     var m = readJSON('moku:ceo-moku:memory');
     if (!m || !m.visits) return 'Psst! I am Sir CEO Moku. Come visit my office, moku!';
@@ -6020,12 +6044,16 @@ html.me-open #ceoPeek { display: none; }
     if (shown) return;
     if (blocked()) { clearTimeout(waitTimer); waitTimer = setTimeout(show, 2000); return; }   // ポップアップなどが閉じるまで待つ
     shown = true;
+    // Order: a Special Event not opened yet > Moint news > today's door reminder of an event already opened.
     eventNow = pickEvent();
-    document.getElementById('ceoPeekText').textContent = eventNow ? eventNow.peek : line();
-    el.querySelector('.peek-bubble small').textContent = eventNow ? 'Tap to see it ›' : HOME_TIP;
+    newsNow = (!eventNow || eventNow.reminder) && pickNews();
+    if (newsNow) eventNow = null;
+    document.getElementById('ceoPeekText').textContent = eventNow ? eventNow.peek : newsNow ? NEWS.text : line();
+    el.querySelector('.peek-bubble small').textContent = (eventNow || newsNow) ? 'Tap to see it ›' : HOME_TIP;
     el.setAttribute('href', eventNow ? eventNow.gameId + '.html' : HOME_HREF);
-    el.setAttribute('aria-label', eventNow ? 'Special Event: ' + eventNow.name : 'Visit Sir CEO Moku');
+    el.setAttribute('aria-label', eventNow ? 'Special Event: ' + eventNow.name : newsNow ? 'Moint news' : 'Visit Sir CEO Moku');
     el.classList.toggle('event', !!eventNow);
+    el.classList.toggle('news', !!newsNow);
     var M = window.MokuMoint;
     if (M && M.outfitSVG) document.getElementById('ceoPeekOutfit').innerHTML = M.outfitSVG({ head: 'top-hat', face: 'monocle', neck: 'moint-medallion', mood: 'mood-wink' });
     el.hidden = false;
@@ -6049,6 +6077,18 @@ html.me-open #ceoPeek { display: none; }
         seen[eventNow.gameId] = new Date().toISOString();
         localStorage.setItem('moku:hub:events-seen', JSON.stringify(seen));
       } catch (err) { /* private mode */ }
+    }
+    if (newsNow) {
+      try {
+        var seenN = JSON.parse(localStorage.getItem('moku:hub:events-seen') || '{}') || {};
+        seenN['news:' + NEWS.id] = new Date().toISOString();
+        localStorage.setItem('moku:hub:events-seen', JSON.stringify(seenN));
+      } catch (err) { /* private mode */ }
+      goTimer = setTimeout(function () {
+        el.classList.remove('go'); el.hidden = true;
+        if (window.MOKU_OPEN_SHEET) window.MOKU_OPEN_SHEET(newsCard());
+      }, 320);
+      return;
     }
     goTimer = setTimeout(function () { location.href = el.getAttribute('href'); }, 320);
   });
