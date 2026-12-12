@@ -384,7 +384,7 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.10.0 · Updated Dec 10, 2026</div>
+<div id="buildInfo">v0.11.0 · Updated Dec 12, 2026</div>
 
 <div id="wrapper">
   <canvas id="c"></canvas>
@@ -436,7 +436,7 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
   <section class="screen" id="howScreen">
     <h2 class="screenTitle">Move List — MOKU</h2>
     <div class="moveCols">
-      <div class="moveList"><h3>BASICS</h3><span class="nm">Walk</span><span class="cmd"><span class="ar">←</span><span class="ar">→</span></span><span class="nm">Jump</span><span class="cmd"><span class="ar">↖</span><span class="ar">↑</span><span class="ar">↗</span></span><span class="nm">Crouch</span><span class="cmd"><span class="ar">↓</span></span><span class="nm">Guard <i>hold away</i></span><span class="cmd"><span class="ar">←</span></span><span class="nm">Low Guard</span><span class="cmd"><span class="ar">↙</span></span><span class="nm">Peck</span><span class="cmd"><span class="bt p">P</span></span><span class="nm">Wing Slap</span><span class="cmd"><span class="bt k">K</span></span><span class="nm">Low Attacks</span><span class="cmd"><span class="ar">↓</span><span class="pl">+</span><span class="bt p">P</span><span class="pl">/</span><span class="bt k">K</span></span><span class="nm">Air Attacks</span><span class="cmd"><span class="pl">in the air</span><span class="bt p">P</span><span class="pl">/</span><span class="bt k">K</span></span></div>
+      <div class="moveList"><h3>BASICS</h3><span class="nm">Walk</span><span class="cmd"><span class="ar">←</span><span class="ar">→</span></span><span class="nm">Jump</span><span class="cmd"><span class="ar">↖</span><span class="ar">↑</span><span class="ar">↗</span></span><span class="nm">Crouch</span><span class="cmd"><span class="ar">↓</span></span><span class="nm">Guard <i>hold away</i></span><span class="cmd"><span class="ar">←</span></span><span class="nm">Low Guard</span><span class="cmd"><span class="ar">↙</span></span><span class="nm">Peck</span><span class="cmd"><span class="bt p">P</span></span><span class="nm">Wing Slap</span><span class="cmd"><span class="bt k">K</span></span><span class="nm">Moku Spin 🌀 <i>quick!</i></span><span class="cmd"><span class="ar">←</span><span class="ar">→</span><span class="ar">←</span><span class="ar">→</span></span><span class="nm">Low Attacks</span><span class="cmd"><span class="ar">↓</span><span class="pl">+</span><span class="bt p">P</span><span class="pl">/</span><span class="bt k">K</span></span><span class="nm">Air Attacks</span><span class="cmd"><span class="pl">in the air</span><span class="bt p">P</span><span class="pl">/</span><span class="bt k">K</span></span></div>
       <div class="moveList"><h3>NEW MOVES (win matches to learn)</h3><span class="nm" data-move="leaf">Razor Leaf 🍃</span><span class="cmd" data-move="leaf"><span class="ar">↓</span><span class="ar">↘</span><span class="ar">→</span><span class="pl">+</span><span class="bt p">P</span></span><span class="nm" data-move="throw">Owl Toss 🤼 <i>close</i></span><span class="cmd" data-move="throw"><span class="ar">→</span><span class="pl">+</span><span class="bt p">P</span></span><span class="nm" data-move="counter">Wing Counter ✨ <i>just before a hit</i></span><span class="cmd" data-move="counter"><span class="ar">←</span><span class="pl">+</span><span class="bt p">P</span></span><span class="nm" data-move="storm">Leaf Storm 🌪 <i>reward · gauge full</i></span><span class="cmd" data-move="storm"><span class="bt p">P</span><span class="pl">+</span><span class="bt k">K</span><span class="pl">together</span></span><h3>COMBOS</h3><span class="nm">Owl Rush!</span><span class="cmd"><span class="bt p">P</span><span class="pl">▸</span><span class="bt p">P</span><span class="pl">▸</span><span class="bt k">K</span></span><span class="nm">Low Owl Rush!</span><span class="cmd"><span class="ar">↓</span><span class="bt p">P</span><span class="pl">▸</span><span class="ar">↓</span><span class="bt p">P</span><span class="pl">▸</span><span class="ar">↓</span><span class="bt k">K</span></span><span class="nm" data-move="leaf">Leaf Cutter!</span><span class="cmd" data-move="leaf"><span class="bt k">K</span><span class="pl">▸</span><span class="ar">↓</span><span class="ar">↘</span><span class="ar">→</span><span class="pl">+</span><span class="bt p">P</span></span><span class="nm">Air Combo</span><span class="cmd"><span class="pl">jump</span><span class="bt p">P</span><span class="pl">▸</span><span class="bt k">K</span></span></div>
     </div>
     <p class="howNote">→ means toward your rival (commands flip when you switch sides). ▸ = then: for combos, press the next button just as the hit lands. Win 2 rounds to win! Keyboard: Arrows / WASD to move, P = Punch, K = Kick, Esc = Pause.</p>
@@ -926,6 +926,8 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       for (var p in BASE_ATTACKS[k]) out[k][p] = BASE_ATTACKS[k][p];
       if (over && over[k]) for (var q in over[k]) out[k][q] = over[k][q];
     }
+    // moves only one character has (Moku Spin)
+    if (over) for (var x in over) if (!out[x]) out[x] = over[x];
     return out;
   }
   // Once a move connects (hit or guarded) it can be cancelled into these.
@@ -938,7 +940,9 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       combos: { AAB: 'OWL RUSH!', BP: 'LEAF CUTTER!' },
       proj: { kind: 'razor', speed: 9, r: 18 }, superProj: { kind: 'storm', speed: 7.2, r: 30 },
       portrait: { dy: 46, s: 0.95, bg: ['#f2a874', '#a8524a'] },
-      attacks: attacks()
+      // Moku Spin (2026-12-12, the kids' idea): ← → ← → spins Moku like a tornado. 4 hits, the last one knocks back
+      attacks: attacks({ SPIN: { startup: 8, active: 36, recovery: 18, dmg: 4, range: 72, height: 'mid', stun: 15, push: 2, chip: 1, yOff: 56, sfx: 'hit',
+        spin: true, every: 9, drift: 2.4, finish: { dmg: 8, push: 9, stun: 24, launch: true, sfx: 'heavy', comboName: 'MOKU SPIN!', comboKind: 'SPECIAL MOVE' } } })
     },
     kon: {
       name: 'KON', title: 'Trickster Fox', style: 'Balanced', theme: 'sunset',
@@ -1119,7 +1123,7 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
   function allMovesLearned() { return MOVES.every(function (m) { return hasMove(m.id); }); }
   function nextMove() { return MOVES.filter(function (m) { return !hasMove(m.id); })[0]; }
 
-  function makeInput() { return { left: false, right: false, up: false, down: false, guard: false, buf: { up: 0, a: 0, b: 0, p: 0, sp: 0, t: 0, c: 0 } }; }
+  function makeInput() { return { left: false, right: false, up: false, down: false, guard: false, buf: { up: 0, a: 0, b: 0, p: 0, sp: 0, t: 0, c: 0, spin: 0 } }; }
 
   function Fighter(charId, x, facing) {
     this.c = CHARS[charId];
@@ -1230,12 +1234,13 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       if (inp.buf.sp && this.meter >= 100 && this.chain.length === 1 && this.atkFrame <= 12 && /^c?[AB]$/.test(this.atkKey)) {
         inp.buf.sp = 0; this.startAttack('SP'); return;
       }
+      if (a.spin) { this.stepSpin(a); a = this.atk; }
       if (a.special || a.proj) {
         if (this.atkFrame === a.startup) spawnProjectile(this, !!a.special);
       } else if (this.atkFrame > a.startup && this.atkFrame <= a.startup + a.active && !this.hasHit) {
         tryHit(this, opp, a);
       }
-      if (this.hasHit) {
+      if (this.hasHit && !a.spin) {
         var next = this.chainInput(inp);
         if (next && this.startAttack(next, true)) { this.physics(); return; }
       }
@@ -1271,6 +1276,7 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       inp.buf.p = 0;
       if (!this.hasProjectile()) { this.vx = 0; this.startAttack('P'); return; }
     }
+    if (inp.buf.spin) { inp.buf.spin = 0; if (this.c.attacks.SPIN) { this.vx = 0; this.startAttack('SPIN'); return; } }
     if (inp.buf.a) { inp.buf.a = 0; this.vx = 0; this.startAttack(inp.down ? 'cA' : 'A'); return; }
     if (inp.buf.b) { inp.buf.b = 0; this.vx = 0; this.startAttack(inp.down ? 'cB' : 'B'); return; }
     if (inp.buf.up) {
@@ -1324,6 +1330,32 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
     if (this.t > 30) this.state = 'idle';
   };
 
+  // Moku Spin: drifts forward while spinning and may hit again every few frames; the 4th hit is the finisher
+  Fighter.prototype.stepSpin = function (a) {
+    var fr = this.atkFrame, rel = fr - a.startup;
+    if (fr === a.startup + 1) this.spinHits = 0;
+    if (rel > 0 && rel <= a.active) {
+      this.vx = this.facing * a.drift;
+      if (rel % a.every === 1) {
+        if (rel > 1) sfx.swing();
+        this.hasHit = false;
+        this.spinHits = (rel - 1) / a.every;
+        // the last swing uses the finisher stats
+        if (this.spinHits === Math.floor((a.active - 1) / a.every) && a.finish && !a.isFinish) {
+          var fin = {};
+          for (var k in a) fin[k] = a[k];
+          for (var q in a.finish) fin[q] = a.finish[q];
+          fin.isFinish = true;
+          this.atk = fin;
+        }
+      }
+      if (rel % 4 === 0) {
+        var p = makeParticle(this.x + (Math.random() - 0.5) * 70, this.y - 20 - Math.random() * 80, 'leaf');
+        p.vx = -this.facing * 1.5 + (Math.random() - 0.5) * 3; p.vy = -2.5 - Math.random() * 2;
+        particles.push(p);
+      }
+    }
+  };
   Fighter.prototype.physics = function () {
     this.x += this.vx;
     if (!this.onGround() || this.vy < 0) {
@@ -1434,7 +1466,7 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       def.meter = Math.min(100, def.meter + 5);
       if (att.combo >= 2) att.comboShow = 70;
       if (a.comboName) {
-        att.comboName = a.comboName; att.comboKind = 'COMBO FINISH'; att.comboNameT = 80; sfx.combo();
+        att.comboName = a.comboName; att.comboKind = a.comboKind || 'COMBO FINISH'; att.comboNameT = 80; sfx.combo();
         // player's named combo: brief slow motion + zoom on the hit (CPU combos stay plain)
         playerSlowmo(att, hx, hy);
       }
@@ -1602,7 +1634,13 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       case 'attack':
         var a = f.atk, fr = f.atkFrame, act = fr > a.startup && fr <= a.startup + a.active, pre = fr <= a.startup;
         var k = f.atkKey;
-        if (k === 'SP') {
+        if (k === 'SPIN') {
+          var after = fr > a.startup + a.active;
+          P.armF = pre ? -0.6 : after ? -0.4 : -1.57; P.armB = pre ? 0.6 : after ? 0.4 : 1.57; P.armLen = act ? 1.25 : 1;
+          if (pre) { P.sy = 0.88; P.sx = 1.08; }
+          if (act) P.dy = -6 - Math.sin(fr * 0.5) * 3;
+          if (after) P.eyes = 'hurt';   // a little dizzy afterwards
+        } else if (k === 'SP') {
           P.armF = pre ? -2.8 : -1.5; P.armB = pre ? 2.8 : 1.2; P.armLen = 1.2; P.lean = pre ? -0.1 : 0.15;
         } else if (k === 'P') {
           P.armF = pre ? -2.6 : -1.5; P.armLen = pre ? 1 : 1.3; P.armB = 0.4; P.lean = pre ? -0.08 : 0.14;
@@ -2292,10 +2330,14 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
     var P = poseOf(f);
     c.save();
     c.translate(f.x, f.y);
-    c.scale(f.facing * s, s);
+    var spinning = f.state === 'attack' && f.atk && f.atk.spin && f.atkFrame > f.atk.startup && f.atkFrame <= f.atk.startup + f.atk.active;
+    // spinning: squash the drawing side to side so Moku looks like it turns round and round
+    var turn = spinning ? Math.cos(f.atkFrame * 0.7) : 1;
+    c.scale(f.facing * s * (spinning ? (Math.abs(turn) < 0.18 ? 0.18 * Math.sign(turn || 1) : turn) : 1), s);
     if (f.flash > 0 && 'filter' in c) c.filter = 'brightness(2.2)';
     DRAW[f.charId](c, f, P, time);
     c.restore();
+    if (spinning) drawTornado(c, f, s);
     if ('filter' in c) c.filter = 'none';
     if (f.powered && f.state !== 'ko') {
       var ay = f.y - f.height() / 2;
@@ -2323,6 +2365,22 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
       c.fillStyle = g; c.beginPath(); c.arc(f.x, cy, r, 0, Math.PI * 2); c.fill();
       c.strokeStyle = hexA(f.c.color, bright + 0.5); c.lineWidth = 3; c.stroke();
     }
+  }
+
+  // the wind around Moku Spin: green swirls that wrap around the body
+  function drawTornado(c, f, s) {
+    var fr = f.atkFrame - f.atk.startup, cy = f.y - 62 * s;
+    var fade = Math.min(1, fr / 6, (f.atk.active - fr + 1) / 6);
+    c.save();
+    c.lineCap = 'round';
+    for (var i = 0; i < 4; i++) {
+      var yy = cy + (i - 1.5) * 24 * s, rx = (46 + i * 7) * s, ry = 10 * s;
+      var start = fr * 0.55 + i * 1.3;
+      c.strokeStyle = i % 2 ? 'rgba(166,224,138,' + (0.75 * fade).toFixed(2) + ')' : 'rgba(255,255,255,' + (0.6 * fade).toFixed(2) + ')';
+      c.lineWidth = (5 - i * 0.6) * s;
+      c.beginPath(); c.ellipse(f.x, yy, rx, ry, 0, start, start + Math.PI * 1.25); c.stroke();
+    }
+    c.restore();
   }
 
   function drawProjectiles(c, time) {
@@ -2771,9 +2829,25 @@ body:not(.deck) #pad, body:not(.deck) .actBtn { opacity: 0.72; }
     if (inputLog.length > 10) inputLog.shift();
   }
   var lastPress = { a: -1e9, b: -1e9 };
+  // Moku Spin: four quick taps left, right, left, right (or starting right). Counted when the stick changes side.
+  var SPIN_WINDOW = 60;     // frames (~1 s) for all four taps
+  var hTaps = [], lastH = 'n';
+  function recordSpinTaps(i, f) {
+    var h = i.down || i.up ? 'n' : i.left && !i.right ? 'L' : i.right && !i.left ? 'R' : 'n';
+    if (h !== lastH && h !== 'n') {
+      if (hTaps.length && hTaps[hTaps.length - 1].d === h) hTaps.length = 0;   // same side twice: start again
+      hTaps.push({ d: h, t: game.time });
+      if (hTaps.length > 4) hTaps.shift();
+      if (hTaps.length === 4 && game.time - hTaps[0].t <= SPIN_WINDOW && f.c.attacks.SPIN) {
+        i.buf.spin = 10; hTaps.length = 0;
+      }
+    }
+    lastH = h;
+  }
   function recordMotion() {
     var i = game.in1, f = game.p1;
     if (!f) return;
+    recordSpinTaps(i, f);
     var fwd = f.facing === 1 ? i.right : i.left, back = f.facing === 1 ? i.left : i.right;
     var code = i.down ? (fwd ? 'df' : back ? 'db' : 'd') : i.up ? 'u' : fwd ? 'f' : back ? 'b' : 'n';
     if (code !== motion[motion.length - 1] && code !== 'n') logInput(ARROW[code]);
