@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script src="shared/moku-errors.js?v=20261210b"></script>
+<script src="shared/moku-gate.js?v=20261210b"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Mokulingo</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  Mokulingo(v0.1.0、2026-12-12)— 大人向けの IELTS 文法の練習(棚「Puzzle & Brain」)。保護者の案:
+  「IELTS 5.0・6.0 クラスで理解が必須な全ての Grammar の、特に Common mistakes をミックスでクイズ形式
+   (ただ設問のスタイルは IELTS に寄せる)で出題し、身につける。最初は 100 問程度、Moku からの解説あり。
+   すべて英語で。達成度がわかる Dashboard も欲しい。Grammar ごとに理解度の偏りに気づきたい」。
+  2026-12-12 保護者と決定: 大人向け / 名前は Mokulingo のまま / Puzzle & Brain の棚。
+  見た目はシリーズの絵本の画風(紙と木・こげ茶の輪郭)。ほかの語学アプリの見た目(緑のフクロウ・炎の連続記録など)はまねない。
+
+  - 問題は data/grammar-db.md(Markdown)だけ。足す・直す時はそのファイルだけ書き換える(書き方はファイル先頭)。
+    shared/moku-grammar.js が読み込み・判定をする。backend/test/grammarDb.test.js が全問を確かめる。
+  - 文法は下の GRAMMARS の 16 個(id はセーブのキー)。問題の形は IELTS に寄せた4つ:
+    choice(A〜D)/ gap(NO MORE THAN n WORDS を打つ。短縮形は1語)/ error(まちがいの語を押す)/ best(正しい文を選ぶ)。
+  - 📝 Practice Test: 10問ミックス(前にまちがえた問題 → まだの問題 → 正解の少ない問題。同じ文法は2問まで)。
+    答える前は文法の名前を出さない(本番と同じく、自分で見抜く練習)。
+  - 🎯 Weak Spots: 理解度の低い3つの文法から 10問。 📚 Grammar Topics: 1つの文法だけ。
+  - 📊 Dashboard: 文法ごとの理解度(最近の8回。新しいほど重く数え、4回未満は割り引く)・苦手 Top3・
+    問題の形ごと / IELTS のパートごとの正答率・最近のセット。公式のバンドスコアではないと画面にも書く。
+  - Moint: 正解 +5・10問全問正解(5問以上のセットで全問)+20(1日 500 の上限の中)。
+    1回きり = 文法を Mastered +50(`g:<id>`)、100問すべて一度は正解 +300(`all`)。
+  記録は moku:mokulingo:progress、設定は moku:mokulingo:settings。問題の Markdown の写しは同期しない mokulg-grammar-db。
+-->
+<style>
+:root {
+  --hi: #3E7CC4; --lo: #18355E;               /* 万年筆のインクの青 */
+  --ink: #3B2A20; --ink-soft: #8B6E57;
+  --paper: #FFF9EE; --paper2: #F4EBDD;
+  --wood: #7A4A2C; --wood-dark: #4E2C17; --line: #5A3A22;
+  --ok: #3E9B5A; --no: #E0607E; --mid: #E8A23A; --good: #6BAF5B;
+  --round: "Fredoka", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: #F3DCC6; color: var(--ink); font-family: var(--sans); overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input { -webkit-user-select: text; user-select: text; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+#hub-link { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 16px); right: calc(env(safe-area-inset-right, 0px) + 16px);
+  z-index: 41; font-size: 14px; font-weight: 800; color: var(--hi); text-decoration: none; text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+  animation: hubLinkPulse 2.2s ease-in-out infinite; }
+@keyframes hubLinkPulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+#buildInfo { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 18px);
+  z-index: 41; font-size: 10.5px; letter-spacing: 0.02em; color: rgba(255,255,255,0.28); text-shadow: 0 0 1px rgba(90,58,34,0.5); pointer-events: none; }
+body:not(.on-title) #hub-link, body:not(.on-title) #buildInfo,
+body:not(.on-title) #titleScreen { display: none; }
+body.on-title #playScreen { display: none; }
+
+/* ---------- title ---------- */
+#titleScreen { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#FBE3C6, #F1D7B6 50%, #C9D9EA); }
+/* うすいノートの罫線 */
+#titleScreen::before { content: ""; position: absolute; inset: 0; opacity: 0.35;
+  background: repeating-linear-gradient(transparent 0 31px, rgba(62,124,196,0.35) 31px 32px); }
+.bgw { position: absolute; font: 700 30px var(--round); color: rgba(90,58,34,0.22); animation: drift 7s ease-in-out infinite; }
+@keyframes drift { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-12px) rotate(6deg); } }
+#titleInner { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 44px) 24px calc(env(safe-area-inset-bottom, 0px) + 36px); }
+#titleCard { margin: auto; position: relative; width: min(430px, 100%); background: var(--paper); border-radius: 18px; border: 3px solid var(--line);
+  box-shadow: 0 10px 0 rgba(90,58,34,0.25), 0 18px 40px rgba(90,58,34,0.25); padding: 16px 18px; text-align: center; }
+#titleHead { position: relative; }
+#titleHero { position: relative; width: 108px; height: 108px; margin: 0 auto; animation: heroFloat 3.2s ease-in-out infinite; }
+#titleHero img, #titleHero svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#titleHero img { object-fit: cover; object-position: center 30%; filter: drop-shadow(0 4px 8px rgba(24,53,94,0.35)); }
+@keyframes heroFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+/* Moku の横の「赤ペン」の札 */
+.tag { position: absolute; top: 34px; padding: 4px 9px; border-radius: 9px; border: 3px solid var(--line); font: 700 14px var(--round); color: #fff;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.2); animation: wave 1.8s ease-in-out infinite; }
+.tag.l { left: 2%; background: #D9544B; text-decoration: line-through; text-decoration-thickness: 2px; }
+.tag.r { right: 2%; background: var(--ok); animation-delay: -0.9s; }
+@keyframes wave { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+#titleLogo { font: 700 36px/1.05 var(--round); color: var(--lo); margin-top: 6px; }
+#titleLogo span { color: var(--hi); }
+#titleSub { font: 600 12.5px var(--round); color: var(--ink-soft); letter-spacing: 0.12em; margin-top: 6px; text-transform: uppercase; }
+#titleMenu { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; }
+.titleMenuItem { width: 100%; max-width: 320px; font-size: 19px; font-weight: 800; padding: 8px 18px; border-radius: 14px; background: #fff;
+  border: 2px solid rgba(90,58,34,0.25); color: var(--ink); display: flex; align-items: center; gap: 10px; text-align: left; transition: transform 0.12s; }
+.titleMenuItem .ic { font-size: 22px; width: 28px; text-align: center; flex: none; }
+.titleMenuItem small { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); margin-top: 1px; }
+.titleMenuItem.primary { background: var(--hi); border-color: var(--lo); color: #fff; box-shadow: 0 4px 0 var(--lo); }
+.titleMenuItem.primary small { color: rgba(255,255,255,0.9); }
+.titleMenuItem:active { transform: translateY(2px) scale(0.98); }
+#titleMoints { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.mcoin { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFF2A8, #F2C230 55%, #C9901A); border: 1.5px solid #9A6A10; color: #7A4E00; font: 800 9.5px/1 var(--round); }
+@media (orientation: landscape) and (max-height: 560px) {
+  #titleInner { padding-top: calc(env(safe-area-inset-top, 0px) + 30px); padding-bottom: 20px; }
+  #titleCard { width: min(680px, 100%); display: grid; grid-template-columns: 220px 1fr; column-gap: 14px; align-items: center; padding: 12px 14px; }
+  #titleHead { grid-row: 1 / 3; }
+  .tag { display: none; }
+  #titleHero { width: 92px; height: 92px; }
+  #titleLogo { font-size: 30px; }
+  #titleMenu, #titleMoints { grid-column: 2; }
+  #titleMenu { margin-top: 0; }
+}
+
+/* ---------- play ---------- */
+#playScreen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--paper2); }
+#topbar { flex: none; display: flex; align-items: center; gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) calc(env(safe-area-inset-right, 0px) + 12px) 6px calc(env(safe-area-inset-left, 0px) + 10px);
+  background: linear-gradient(#8A5634, var(--wood)); border-bottom: 3px solid var(--wood-dark); color: #FFF4E0; }
+#menuBtn { padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,0.14); font-weight: 800; font-size: 14px; }
+#modeTitle { flex: 1; font: 700 17px var(--round); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#topInfo { font-weight: 800; font-size: 14px; white-space: nowrap; }
+#main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 14px calc(env(safe-area-inset-right, 0px) + 14px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(env(safe-area-inset-left, 0px) + 14px); }
+#inner { max-width: 620px; margin: 0 auto; }
+.card { background: var(--paper); border: 2.5px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 5px 0 rgba(90,58,34,0.18); }
+.card + .card { margin-top: 12px; }
+.enter { animation: cardIn 0.4s cubic-bezier(.2,1.3,.5,1) both; }
+@keyframes cardIn { from { transform: translateY(16px) rotate(-0.6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.dots { display: flex; justify-content: center; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: #E3D3B8; }
+.dots i.ok { background: var(--ok); } .dots i.no { background: var(--no); } .dots i.now { background: var(--hi); box-shadow: 0 0 0 3px rgba(62,124,196,0.25); }
+.meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font: 700 12px var(--round); letter-spacing: 0.03em;
+  background: #E7EEF7; color: var(--lo); border: 1.5px solid rgba(24,53,94,0.2); }
+.pill.g { background: #FFF1D6; color: #7A4E10; border-color: rgba(122,78,16,0.25); }
+.qno { font: 700 13px var(--round); color: var(--ink-soft); margin-left: auto; }
+/* 試験の問題用紙のような、白い紙と細い枠 */
+.sheet { margin-top: 10px; background: #fff; border: 1.5px solid #CFC3B0; border-radius: 10px; padding: 12px 14px; }
+.instr { font-size: 13px; font-weight: 700; color: #4A4A4A; line-height: 1.35; }
+.instr b { font-weight: 900; color: #111; letter-spacing: 0.02em; }
+.stem { margin-top: 10px; font-size: 18.5px; line-height: 1.5; color: #1E1E1E; font-weight: 500; -webkit-user-select: text; user-select: text; }
+.blank { display: inline-block; min-width: 76px; border-bottom: 2px solid #333; text-align: center; color: var(--hi); font-weight: 800; padding: 0 4px; }
+.blank.ok { color: var(--ok); border-color: var(--ok); } .blank.no { color: var(--no); border-color: var(--no); }
+.opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 2px solid rgba(90,58,34,0.25);
+  box-shadow: 0 3px 0 rgba(90,58,34,0.15); text-align: left; font-size: 16.5px; line-height: 1.35; color: #222; }
+.opt .l { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 2px solid #555; display: flex; align-items: center; justify-content: center;
+  font: 800 14px var(--sans); color: #333; background: #fff; margin-top: -1px; }
+.opt:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(90,58,34,0.15); }
+.opt.right { background: #EAF7E6; border-color: var(--ok); } .opt.right .l { background: var(--ok); border-color: var(--ok); color: #fff; }
+.opt.wrong { background: #FDECEF; border-color: var(--no); } .opt.wrong .l { background: var(--no); border-color: var(--no); color: #fff; }
+.opt.dim { opacity: 0.5; }
+/* gap */
+.gapRow { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.gapRow input { flex: 1; min-width: 0; font: 600 19px var(--sans); padding: 10px 12px; border-radius: 10px; border: 2px solid #9C8B74; background: #fff; color: #1E1E1E; outline: none; }
+.gapRow input:focus { border-color: var(--hi); box-shadow: 0 0 0 3px rgba(62,124,196,0.2); }
+.gapRow input.ok { border-color: var(--ok); background: #EAF7E6; } .gapRow input.no { border-color: var(--no); background: #FDECEF; }
+.wc { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.wc.over { color: #C0392B; }
+/* error */
+.words { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 4px; font-size: 18px; line-height: 1.2; }
+.wd { padding: 6px 7px; border-radius: 8px; background: #fff; border: 1.5px dashed rgba(90,58,34,0.35); color: #1E1E1E; font-weight: 500; }
+.wd.sel { background: #FFE8A3; border: 2px solid #C9901A; font-weight: 700; }
+.wd.bad { background: #FDECEF; border: 2px solid var(--no); color: #9B2340; text-decoration: line-through; text-decoration-color: var(--no); font-weight: 700; }
+.wd.picked { border: 2px solid var(--mid); background: #FFF1D6; font-weight: 700; }
+.wd:disabled { cursor: default; }
+/* verdict + Moku's note */
+.verdict { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font: 700 17px var(--round); display: flex; align-items: center; gap: 8px; animation: cardIn 0.35s ease-out both; }
+.verdict.ok { background: #EAF7E6; color: #2A6E3E; border: 2px solid rgba(62,155,90,0.45); }
+.verdict.no { background: #FDECEF; color: #9B2340; border: 2px solid rgba(224,96,126,0.45); }
+.verdict small { display: block; font: 600 13.5px var(--sans); color: var(--ink); margin-top: 2px; }
+.note { margin-top: 12px; animation: cardIn 0.45s 0.08s ease-out both; }
+.host { display: flex; align-items: flex-start; gap: 10px; }
+.av { position: relative; width: 54px; height: 54px; flex: none; }
+.av img, .av svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.av img { object-fit: cover; object-position: center 30%; }
+.bub { flex: 1; min-width: 0; position: relative; background: #fff; border: 2px solid rgba(90,58,34,0.28); border-radius: 14px; padding: 10px 12px; }
+.bub::before { content: ""; position: absolute; left: -9px; top: 16px; border: 8px solid transparent; border-right-color: rgba(90,58,34,0.28); border-left: 0; }
+.bub::after { content: ""; position: absolute; left: -6px; top: 17px; border: 7px solid transparent; border-right-color: #fff; border-left: 0; }
+.bub .who { font: 700 13px var(--round); color: var(--hi); letter-spacing: 0.04em; }
+.bub p { font-size: 15px; line-height: 1.45; margin-top: 3px; }
+.rule { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #E7EEF7; border-left: 4px solid var(--hi); font-size: 14.5px; font-weight: 700; color: var(--lo); line-height: 1.4; }
+.mx { margin-top: 8px; font-size: 14.5px; line-height: 1.45; }
+.mx div { display: flex; gap: 6px; padding: 2px 0; }
+.mx .x { color: #9B2340; } .mx .x span:last-child { text-decoration: line-through; text-decoration-color: rgba(224,96,126,0.7); }
+.mx .v { color: #2A6E3E; font-weight: 700; }
+.ex { margin-top: 8px; font-size: 14px; color: var(--ink-soft); font-style: italic; line-height: 1.4; }
+.ex b { font-style: normal; color: var(--ink); }
+.row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn { flex: 1; min-width: 120px; padding: 11px 14px; border-radius: 12px; font-weight: 800; font-size: 15.5px; background: #fff;
+  border: 2px solid rgba(90,58,34,0.3); box-shadow: 0 3px 0 rgba(90,58,34,0.2); }
+.btn.primary { background: var(--hi); color: #fff; border-color: var(--lo); box-shadow: 0 3px 0 var(--lo); }
+.btn:disabled { opacity: 0.45; }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.tip { margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); font-weight: 600; text-align: center; }
+.h { font: 700 21px var(--round); color: var(--lo); }
+.h2 { font: 700 17px var(--round); color: var(--lo); margin-top: 14px; }
+.sub { font-size: 13px; color: var(--ink-soft); font-weight: 700; margin-top: 2px; line-height: 1.4; }
+.bigNum { font: 700 34px var(--round); color: var(--lo); text-align: center; margin-top: 6px; }
+.moints { margin-top: 10px; background: #FFF6DA; border: 2px solid #E0B85A; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; }
+.moints div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.moints .tot { border-top: 1.5px dashed #E0B85A; margin-top: 4px; padding-top: 6px; font-size: 16px; font-weight: 800; color: #7A5200; }
+/* review list */
+.review { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.rv { padding: 9px 11px; border-radius: 12px; background: #fff; border: 2px solid rgba(90,58,34,0.12); font-size: 14px; line-height: 1.4; }
+.rv .g { font: 700 12px var(--round); color: var(--hi); letter-spacing: 0.03em; }
+.rv .x { color: #9B2340; } .rv .v { color: #2A6E3E; font-weight: 700; }
+/* grammar rows (dashboard / topics) */
+.glist { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.grow { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: #fff; border: 2px solid rgba(90,58,34,0.15); text-align: left; width: 100%; }
+.grow .e { font-size: 24px; width: 32px; text-align: center; flex: none; }
+.grow .nm { font: 700 15px/1.2 var(--round); color: var(--ink); }
+.grow .nm small { display: block; font: 700 11.5px var(--sans); color: var(--ink-soft); margin-top: 2px; }
+.grow .pct { flex: none; width: 64px; text-align: right; font: 700 15px var(--round); }
+.grow .pct small { display: block; font: 700 10.5px var(--sans); }
+.grow.weak { border-color: rgba(224,96,126,0.55); background: #FFF6F7; }
+.bar { height: 8px; border-radius: 4px; background: #EADBC2; margin-top: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 4px; transition: width 0.6s ease-out; }
+.lv0 { color: #A39686; } .lv1 { color: #C94262; } .lv2 { color: #B9770F; } .lv3 { color: #3F8A4F; } .lv4 { color: var(--hi); }
+.bg1 { background: var(--no); } .bg2 { background: var(--mid); } .bg3 { background: var(--good); } .bg4 { background: var(--hi); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.stat { background: #fff; border: 2px solid rgba(90,58,34,0.15); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.stat b { display: block; font: 700 22px var(--round); color: var(--lo); }
+.stat span { font-size: 11px; font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+@media (max-width: 420px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.focus { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #FFF6F7; border: 2px solid rgba(224,96,126,0.4); }
+.focus .t { font: 700 15px var(--round); color: #9B2340; }
+.focus ol { margin: 6px 0 0 20px; font-size: 14.5px; font-weight: 700; line-height: 1.55; }
+.minis { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.mini { display: grid; grid-template-columns: 136px 1fr 70px; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; }
+.mini .bar { margin-top: 0; }
+.mini .n { text-align: right; color: var(--ink-soft); font-size: 12.5px; }
+.sets { display: flex; align-items: flex-end; gap: 5px; height: 70px; margin-top: 10px; padding: 0 2px; border-bottom: 2px solid #E3D3B8; }
+.sets i { flex: 1; max-width: 26px; border-radius: 5px 5px 0 0; background: var(--hi); position: relative; min-height: 3px; }
+.sets i b { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font: 700 10.5px var(--round); color: var(--ink-soft); }
+.small { font-size: 12px; color: var(--ink-soft); font-weight: 600; line-height: 1.45; margin-top: 10px; }
+.seg { display: inline-flex; background: #EADBC2; border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { padding: 5px 10px; border-radius: 8px; font: 700 12.5px var(--round); color: var(--ink-soft); }
+.seg button.on { background: #fff; color: var(--lo); box-shadow: 0 1px 0 rgba(90,58,34,0.2); }
+.qs { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.qs div { display: flex; gap: 8px; font-size: 13.5px; line-height: 1.35; padding: 6px 8px; background: #fff; border-radius: 10px; border: 1.5px solid rgba(90,58,34,0.12); }
+.qs div span:first-child { flex: none; width: 18px; text-align: center; font-weight: 800; }
+.loading { text-align: center; font: 600 16px var(--round); color: var(--ink-soft); padding: 40px 10px; }
+@media (prefers-reduced-motion: reduce) { #titleHero, .tag, .bgw { animation: none !important; } }
+</style>
+</head>
+<body class="on-title">
+<script src="shared/moku-account.js?v=20261210b" data-mode="background"></script>
+<script src="shared/moku-moint.js?v=20261210b" data-mode="none"></script>
+<script src="shared/moku-grammar.js?v=20261212"></script>
+
+<style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
+<div id="title-frame"></div>
+<a id="hub-link" href="hub.html">🦉 Home ▶</a>
+<div id="buildInfo">v0.1.0 · Updated Dec 12, 2026</div>
+
+<div id="titleScreen">
+  <span class="bgw" style="left:6%;top:12%">has been</span><span class="bgw" style="right:7%;top:24%;animation-delay:-2s">the</span>
+  <span class="bgw" style="left:8%;bottom:16%;animation-delay:-4s">whereas</span><span class="bgw" style="right:10%;bottom:22%;animation-delay:-1s">if I had</span>
+  <div id="titleInner">
+    <div id="titleCard">
+      <div id="titleHead">
+        <span class="tag l">informations</span><span class="tag r">information ✓</span>
+        <div id="titleHero"><img src="brand/mokumoku-hero.png" alt="Moku"><span id="titleOutfit"></span></div>
+        <div id="titleLogo">Moku<span>lingo</span></div>
+        <div id="titleSub">IELTS Grammar · Band 5–6 · Common mistakes</div>
+      </div>
+      <div id="titleMenu">
+        <button class="titleMenuItem primary" id="goTest"><span class="ic">📝</span><span>Practice Test<small>10 mixed questions in IELTS style</small></span></button>
+        <button class="titleMenuItem" id="goWeak"><span class="ic">🎯</span><span>Weak Spots<small id="weakSub">Practice your weakest grammar</small></span></button>
+        <button class="titleMenuItem" id="goTopics"><span class="ic">📚</span><span>Grammar Topics<small>16 grammar points, one at a time</small></span></button>
+        <button class="titleMenuItem" id="goDash"><span class="ic">📊</span><span>Dashboard<small id="dashSub">See how well you know each grammar point</small></span></button>
+      </div>
+      <div id="titleMoints"><span class="mcoin">M</span><span id="titleBal">0</span><span id="titleToday"></span></div>
+    </div>
+  </div>
+</div>
+
+<div id="playScreen">
+  <div id="topbar"><button id="menuBtn">◀ Menu</button><div id="modeTitle"></div><div id="topInfo"></div></div>
+  <div id="main"><div id="inner"></div></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var GAME_ID = 'mokulingo';
+  var SAVE_KEY = 'moku:' + GAME_ID + ':progress', SET_KEY = 'moku:' + GAME_ID + ':settings';
+  var DB_URL = 'data/grammar-db.md', DB_CACHE_KEY = 'mokulg-grammar-db';   // 写しは同期しないキー
+  var $ = function (id) { return document.getElementById(id); };
+  function readJSON(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+  // =====================================================================
+  // 文法(id はセーブのキー。data/grammar-db.md の Grammar: と同じ)
+  // =====================================================================
+  var GRAMMARS = [
+    { id: 'perfect',  em: '🕰️', name: 'Present Perfect vs Past Simple', short: 'Present Perfect',
+      tip: 'Finished time (in 2019, last year, ago) → past simple. A period up to now (since, for, recently, ever) → have / has + past participle.' },
+    { id: 'past',     em: '⏪', name: 'Past Simple, Continuous & Perfect', short: 'Past Tenses',
+      tip: 'Background action → was / were + -ing. Short action → past simple. The earlier of two past actions → had + past participle. After did / didn’t → base verb.' },
+    { id: 'future',   em: '🔮', name: 'Future Forms', short: 'Future',
+      tip: 'No "will" after when / as soon as / if. Decisions and predictions → will. Fixed arrangements → present continuous. By + future time → will have + past participle.' },
+    { id: 'agree',    em: '🤝', name: 'Subject–Verb Agreement', short: 'Agreement',
+      tip: 'Find the main noun. The number of → singular; a number of → plural. Everyone / news / one of the … → singular. There is + singular; there are + plural.' },
+    { id: 'articles', em: '🔤', name: 'Articles (a / an / the / –)', short: 'Articles',
+      tip: 'General uncountable or plural → no article. Specific (the number of …) → the. Jobs and singular countable nouns need a / an. A / an by sound: an hour, a university.' },
+    { id: 'nouns',    em: '🧮', name: 'Countable & Uncountable Nouns', short: 'Nouns',
+      tip: 'Information, advice, research, homework, transport → no -s, no a. Much / little / amount + uncountable; many / few / number + plural.' },
+    { id: 'prep',     em: '📍', name: 'Prepositions', short: 'Prepositions',
+      tip: 'Rose from X to Y, by Z. In + month / year; on + day / date; at + time. Interested in, invest in, the effect of A on B, arrive in a city.' },
+    { id: 'compare',  em: '⚖️', name: 'Comparatives & Superlatives', short: 'Comparing',
+      tip: 'Short → -er; long → more. Never both. Comparative + than; as … as is a pair; twice as high as. Superlatives need "the".' },
+    { id: 'cond',     em: '🔀', name: 'Conditionals', short: 'Conditionals',
+      tip: 'Facts: if + present, present. Real future: if + present, will. Imaginary now: if + past, would. Imaginary past: if + had done, would have done. No "will / would" after if.' },
+    { id: 'passive',  em: '🏗️', name: 'Passive Voice', short: 'Passive',
+      tip: 'be + past participle (is made, was built, will be announced, can be solved). Use it when the doer is unknown or not important — very common in Task 1 processes.' },
+    { id: 'relative', em: '🔗', name: 'Relative Clauses', short: 'Relatives',
+      tip: 'Who → people; which → things; whose → possession; where → places. No "that" after a comma. Don’t repeat the noun (it / him) inside the clause.' },
+    { id: 'modals',   em: '🚦', name: 'Modal Verbs', short: 'Modals',
+      tip: 'Modal + base verb: no "to", no -s. Mustn’t = not allowed; don’t have to = not necessary. Past ability → could.' },
+    { id: 'verbpat',  em: '🧩', name: 'Gerunds & Infinitives', short: 'Verb + -ing / to',
+      tip: 'Enjoy / avoid / suggest + -ing. Decide / want / hope + to. Encourage / allow + person + to. Look forward to / be used to + -ing.' },
+    { id: 'linkers',  em: '🌉', name: 'Linking Words', short: 'Linkers',
+      tip: 'Despite / because of + noun; although / because + clause. Never "although … but". However, Moreover, start a new sentence; whereas joins two clauses.' },
+    { id: 'order',    em: '🔁', name: 'Word Order & Questions', short: 'Word Order',
+      tip: 'Direct question: auxiliary + subject (Have you…?). Indirect question: subject + verb (… where the station is). Be + never; never + main verb. Adjective + enough.' },
+    { id: 'adj',      em: '🎨', name: 'Adjectives & Adverbs', short: 'Adj & Adv',
+      tip: 'Verb + adverb (rose sharply); a + adjective + noun (a sharp rise). -ing = the cause (boring); -ed = the feeling (bored). Good → well.' }
+  ];
+  var G = {}; GRAMMARS.forEach(function (g) { G[g.id] = g; });
+  var TYPES = { choice: 'Multiple choice', gap: 'Sentence completion', error: 'Spot the error', best: 'Correct sentence' };
+  var CONTEXTS = ['Writing Task 1', 'Writing Task 2', 'Speaking', 'Reading', 'Listening'];
+  var NUM_WORDS = ['', 'ONE WORD ONLY', 'NO MORE THAN TWO WORDS', 'NO MORE THAN THREE WORDS'];
+
+  var QS = [], BY_ID = {};
+  function setQuestions(list) {
+    QS = list; BY_ID = {};
+    QS.forEach(function (q) { BY_ID[q.id] = q; });
+  }
+  function qsOf(gid) { return QS.filter(function (q) { return q.grammar === gid; }); }
+
+  // ---------- save / settings ----------
+  var HIST = 8;   // 文法ごとに覚えておく最近の答えの数
+  function loadProgress() {
+    var p = readJSON(SAVE_KEY);
+    if (!p || p.version !== 1) p = {};
+    return { version: 1, gameId: GAME_ID, q: p.q || {}, hist: p.hist || {}, types: p.types || {}, ctx: p.ctx || {}, sets: p.sets || [],
+      answered: p.answered | 0, correct: p.correct | 0, played: p.played | 0, setsDone: p.setsDone | 0, best: p.best | 0, perfect: p.perfect | 0,
+      mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
+  }
+  var progress = loadProgress();
+  function save() {
+    if (QS.length) { progress.solved = solvedCount(); progress.mastered = masteredCount(); progress.total = QS.length; }   // ハブ用
+    progress.updatedAt = new Date().toISOString(); writeJSON(SAVE_KEY, progress);
+  }
+  var settings = readJSON(SET_KEY) || {};
+  function saveSettings() { writeJSON(SET_KEY, settings); }
+
+  function isSolved(id) { var s = progress.q[id]; return !!(s && s.r > 0); }
+  function solvedCount(gid) { return QS.filter(function (q) { return (!gid || q.grammar === gid) && isSolved(q.id); }).length; }
+
+  // 理解度(0〜100、まだなら null): 最近の8回を、新しいほど重く数える。4回より少ない間は割り引く。
+  // acc = 割り引く前の正答率(0〜1)。苦手の順番はこちらで決める(1問正解しただけの文法を苦手に入れない)。
+  function acc(gid) {
+    var h = progress.hist[gid] || [];
+    if (!h.length) return null;
+    var sw = 0, sr = 0;
+    h.forEach(function (r, i) { var w = i + 1; sw += w; sr += w * (r ? 1 : 0); });
+    return sr / sw;
+  }
+  function tries(gid) { return (progress.hist[gid] || []).length; }
+  function mastery(gid) {
+    var a = acc(gid);
+    return a === null ? null : Math.round(a * Math.min(1, tries(gid) / 4) * 100);
+  }
+  function recentText(gid) { var h = progress.hist[gid] || []; return h.filter(Boolean).length + ' / ' + h.length + ' recent right'; }
+  function isMastered(gid) { var m = mastery(gid); return m !== null && m >= 85 && solvedCount(gid) >= qsOf(gid).length; }
+  function masteredCount() { return GRAMMARS.filter(function (g) { return isMastered(g.id); }).length; }
+  // 段階: 0 まだ / 1 Needs work / 2 Getting there / 3 Good / 4 Mastered / 5 Just started(3回未満。まだ判断しない)
+  function level(gid) {
+    var m = mastery(gid);
+    if (m === null) return 0;
+    if (isMastered(gid)) return 4;
+    if (tries(gid) < 3) return 5;
+    return m < 40 ? 1 : m < 70 ? 2 : 3;
+  }
+  var LEVEL_NAMES = ['Not started', 'Needs work', 'Getting there', 'Good', 'Mastered ★', 'Just started'];
+  // バーの色(段階 5 は正答率から)
+  function barClass(gid) {
+    var lv = level(gid);
+    if (lv !== 5) return 'bg' + Math.max(1, lv);
+    var a = acc(gid); return a < 0.5 ? 'bg1' : a < 0.75 ? 'bg2' : 'bg3';
+  }
+  // 苦手: やったことがあり、正答率が 85% 未満で Mastered でない文法を、正答率の低い順(同じなら答えた数の多い順)に
+  function weakest(n) {
+    return GRAMMARS.filter(function (g) { var a = acc(g.id); return a !== null && a < 0.85 && !isMastered(g.id); })
+      .sort(function (a, b) { return acc(a.id) - acc(b.id) || tries(b.id) - tries(a.id); })
+      .slice(0, n);
+  }
+
+  // ---------- Moint / sound ----------
+  function balance() { if (window.MokuMoint) return MokuMoint.balance(); var w = readJSON('moku:moint:wallet'); return w && w.balance > 0 ? w.balance : 0; }
+  function earn(n, capped) {
+    if (!n) return 0;
+    if (window.MokuMoint) return MokuMoint.earn(GAME_ID, n, capped === false ? { capped: false } : undefined);
+    writeJSON('moku:moint:wallet', { version: 1, balance: Math.max(0, balance() + n), updatedAt: new Date().toISOString() });
+    return n;
+  }
+  function earnedToday() { return window.MokuMoint ? MokuMoint.earnedToday(GAME_ID) : 0; }
+  function dailyCap() { return window.MokuMoint ? MokuMoint.DAILY_GAME_CAP : 500; }
+  function mointBox(lines) {
+    var got = lines.filter(function (l) { return l[1] > 0; });
+    if (!got.length) return '';
+    var tot = got.reduce(function (a, l) { return a + l[1]; }, 0);
+    return '<div class="moints">' + got.map(function (l) { return '<div><span>' + esc(l[0]) + '</span><span>+' + l[1] + '</span></div>'; }).join('') +
+      '<div class="tot"><span><span class="mcoin">M</span> Moints</span><span>+' + tot + '</span></div>' +
+      '<div style="font-size:12px;color:#9A7420;justify-content:flex-start">Today: ' + earnedToday() + ' / ' + dailyCap() + '</div></div>';
+  }
+  var actx = null, gestured = false;
+  function audio() {
+    if (!gestured) return null;
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  document.addEventListener('pointerdown', function () { gestured = true; audio(); }, { passive: true });
+  function tone(f, t0, dur, type, vol) {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (t0 || 0);
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  var sfx = {
+    tap: function () { tone(660, 0, 0.07, 'triangle', 0.07); },
+    good: function () { [587, 740, 880].forEach(function (f, i) { tone(f, i * 0.08, 0.2, 'triangle', 0.12); }); },
+    bad: function () { tone(311, 0, 0.16, 'sine', 0.12); tone(247, 0.12, 0.22, 'sine', 0.12); },
+    fanfare: function () { [392, 523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.24, 'triangle', 0.11); }); }
+  };
+
+  // ---------- screens ----------
+  var inner = $('inner'), fresh = false;
+  function setInner(h) {
+    inner.innerHTML = h;
+    if (fresh) { var c = inner.querySelector('.card'); if (c) c.classList.add('enter'); $('main').scrollTop = 0; }
+    fresh = false;
+  }
+  function avatar() {
+    var o = '';
+    if (window.MokuMoint) { try { o = MokuMoint.outfitSVG(MokuMoint.closet().equipped); } catch (e) {} }
+    return '<span class="av"><img src="brand/mokumoku-hero.png" alt="">' + o + '</span>';
+  }
+  function showTitle() {
+    document.body.classList.add('on-title');
+    $('titleBal').textContent = Math.round(balance()).toLocaleString('en-US');
+    $('titleToday').textContent = '· Today ' + earnedToday() + ' / ' + dailyCap();
+    try { if (window.MokuMoint) $('titleOutfit').innerHTML = MokuMoint.outfitSVG(MokuMoint.closet().equipped); } catch (e) {}
+    if (QS.length) {
+      var w = weakest(2);
+      $('weakSub').textContent = w.length ? 'Focus on: ' + w.map(function (g) { return g.short; }).join(', ') : 'Take a Practice Test first to find them';
+      $('dashSub').textContent = solvedCount() + ' / ' + QS.length + ' solved · ' + masteredCount() + ' / ' + GRAMMARS.length + ' mastered';
+    }
+  }
+  function showPlay(title) { document.body.classList.remove('on-title'); $('modeTitle').textContent = title; $('topInfo').textContent = ''; fresh = true; }
+  $('menuBtn').addEventListener('click', function () {
+    sfx.tap();
+    if (set && set.i < set.list.length && set.res.length && !confirm('Leave this set? Your answers so far are saved.')) return;
+    set = null; showTitle();
+  });
+
+  // =====================================================================
+  // 出題
+  // =====================================================================
+  // 前にまちがえた(最後の答えがまちがい)→ まだ → 正解の少ない順。それぞれの中はシャッフル。
+  function ranked(pool) {
+    var due = [], unseen = [], rest = [];
+    shuffle(pool).forEach(function (q) {
+      var s = progress.q[q.id];
+      if (!s) unseen.push(q); else if (s.last === 0) due.push(q); else rest.push(q);
+    });
+    rest.sort(function (a, b) { var x = progress.q[a.id], y = progress.q[b.id]; return (x.r - x.w) - (y.r - y.w); });
+    return { due: due, unseen: unseen, rest: rest };
+  }
+  // ミックス: 前のまちがいは3問まで先に、同じ文法は2問まで(足りなければゆるめる)
+  function pickMixed(pool, n) {
+    var r = ranked(pool), order = r.due.slice(0, 3).concat(r.unseen, r.due.slice(3), r.rest), out = [], per = {};
+    [2, 99].forEach(function (cap) {
+      order.forEach(function (q) {
+        if (out.length >= n || out.indexOf(q) >= 0 || (per[q.grammar] || 0) >= cap) return;
+        out.push(q); per[q.grammar] = (per[q.grammar] || 0) + 1;
+      });
+    });
+    return shuffle(out);
+  }
+  function pickTopic(gid) { var r = ranked(qsOf(gid)); return shuffle(r.due.concat(r.unseen, r.rest)); }
+
+  // =====================================================================
+  // セット(Practice Test / Weak Spots / Topic は同じ流れ)
+  // =====================================================================
+  var SET_LEN = 10, set = null;
+  function startSet(kind, gid) {
+    var list, title;
+    if (kind === 'topic') { list = pickTopic(gid); title = G[gid].em + ' ' + G[gid].short; }
+    else if (kind === 'weak') {
+      var w = weakest(3);
+      if (!w.length) { openNoWeak(); return; }
+      var ids = w.map(function (g) { return g.id; });
+      list = pickMixed(QS.filter(function (q) { return ids.indexOf(q.grammar) >= 0; }), SET_LEN);
+      title = '🎯 Weak Spots';
+    } else { list = pickMixed(QS, SET_LEN); title = '📝 Practice Test'; }
+    progress.played++; save();
+    // 選択肢は毎回並べかえる(A〜D の位置を覚えないように)
+    set = { kind: kind, gid: gid || null, list: list, i: 0, res: [], st: null,
+      order: list.map(function (q) { return q.options ? shuffle([0, 1, 2, 3]) : null; }) };
+    showPlay(title);
+    renderQ();
+  }
+  function openNoWeak() {
+    showPlay('🎯 Weak Spots');
+    setInner('<div class="card"><div class="host">' + avatar() + '<div class="bub"><div class="who">MOKU</div><p>' +
+      (progress.answered ? 'Wow — no weak spots right now! Every grammar point you tried is mastered. Try a Practice Test to check the others.' :
+        'I don’t know your weak spots yet. Take a Practice Test first — after that, I can show you where to focus.') +
+      '</p></div></div><div class="row"><button class="btn primary" id="nwGo">📝 Practice Test</button><button class="btn" id="nwMenu">Menu</button></div></div>');
+    $('nwGo').addEventListener('click', function () { sfx.tap(); startSet('test'); });
+    $('nwMenu').addEventListener('click', function () { sfx.tap(); showTitle(); });
+  }
+
+  function instruction(q) {
+    if (q.type === 'choice') return 'Choose the correct letter, <b>A, B, C or D</b>.';
+    if (q.type === 'best') return 'Which sentence is grammatically correct? Choose <b>A, B, C or D</b>.';
+    if (q.type === 'error') return 'Find the mistake. Tap the word that is <b>wrong</b>, then press Check.';
+    return 'Complete the sentence. Write <b>' + NUM_WORDS[q.limit] + '</b> for your answer.';
+  }
+  // ____ を空欄に(答えたあとは答えを入れて見せる)
+  function stemHTML(q, st) {
+    var s = esc(q.question);
+    if (q.type !== 'choice' && q.type !== 'gap') return s;
+    var fill = '&nbsp;', cls = '';
+    if (st && st.done) {
+      fill = esc(q.type === 'choice' ? q.options[q.answer] : q.answer); cls = st.ok ? ' ok' : ' no';
+    }
+    return s.replace('____', '<span class="blank' + cls + '">' + fill + '</span>');
+  }
+
+  function renderQ() {
+    var q = set.list[set.i], n = set.list.length, st = set.st || (set.st = { done: false, ok: false, pick: null, typed: '' });
+    $('topInfo').textContent = (set.i + 1) + '/' + n + ' · ✓ ' + set.res.filter(Boolean).length;
+    var dots = '<div class="dots">' + set.list.map(function (x, i) { return '<i class="' + (i < set.res.length ? (set.res[i] ? 'ok' : 'no') : i === set.i ? 'now' : '') + '"></i>'; }).join('') + '</div>';
+    var h = '<div class="card">' + dots + '<div class="meta"><span class="pill">' + esc(q.context || 'IELTS') + '</span><span class="pill">' + esc(TYPES[q.type]) + '</span>' +
+      (st.done || set.kind === 'topic' ? '<span class="pill g">' + G[q.grammar].em + ' ' + esc(G[q.grammar].short) + '</span>' : '') +
+      '<span class="qno">Question ' + (set.i + 1) + '</span></div>' +
+      '<div class="sheet"><div class="instr">' + instruction(q) + '</div>';
+    if (q.type === 'choice' || q.type === 'best') {
+      if (q.type === 'choice') h += '<div class="stem">' + stemHTML(q, st) + '</div>';
+      h += '<div class="opts">';
+      set.order[set.i].forEach(function (oi, k) {
+        var cls = '';
+        if (st.done) cls = oi === q.answer ? ' right' : k === st.pick ? ' wrong' : ' dim';
+        h += '<button class="opt' + cls + '" data-k="' + k + '"' + (st.done ? ' disabled' : '') + '><span class="l">' + MokuGrammar.LETTERS[k] + '</span><span>' + esc(q.options[oi]) + '</span></button>';
+      });
+      h += '</div>';
+    } else if (q.type === 'gap') {
+      h += '<div class="stem">' + stemHTML(q, st) + '</div>' +
+        '<div class="gapRow"><input id="gapIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type your answer"' +
+        (st.done ? ' disabled class="' + (st.ok ? 'ok' : 'no') + '"' : '') + ' value="' + esc(st.typed) + '"></div>' +
+        '<div class="wc" id="wc"></div>';
+    } else {
+      var toks = MokuGrammar.tokens(q);
+      h += '<div class="words">' + toks.map(function (t, k) {
+        var cls = '';
+        if (st.done) cls = t.wrong ? ' bad' : '';
+        if (st.done && k === st.pick && !t.wrong) cls = ' picked';
+        else if (!st.done && k === st.pick) cls = ' sel';
+        return '<button class="wd' + cls + '" data-w="' + k + '"' + (st.done ? ' disabled' : '') + '>' + esc(t.text) + '</button>';
+      }).join('') + '</div>';
+    }
+    h += '</div>';
+    if (!st.done && (q.type === 'gap' || q.type === 'error')) {
+      h += '<div class="row"><button class="btn primary" id="check"' + ((q.type === 'error' ? st.pick === null : !st.typed.trim()) ? ' disabled' : '') + '>Check ✓</button></div>';
+    }
+    if (st.done) h += verdictHTML(q, st) + noteHTML(q, st) +
+      '<div class="row"><button class="btn primary" id="qNext">' + (set.i + 1 >= n ? 'See results ▶' : 'Next question ▶') + '</button></div>';
+    h += '</div>';
+    setInner(h);
+    wireQ(q, st);
+  }
+  function wireQ(q, st) {
+    inner.querySelectorAll('.opt[data-k]').forEach(function (b) {
+      b.addEventListener('click', function () { if (st.done) return; st.pick = +b.getAttribute('data-k'); finish(q, set.order[set.i][st.pick] === q.answer); });
+    });
+    inner.querySelectorAll('.wd[data-w]').forEach(function (b) {
+      b.addEventListener('click', function () { if (st.done) return; sfx.tap(); st.pick = +b.getAttribute('data-w'); renderQ(); });
+    });
+    var inp = $('gapIn');
+    if (inp) {
+      var upd = function () {
+        st.typed = inp.value;
+        var w = MokuGrammar.countWords(inp.value), wc = $('wc');
+        if (wc) { wc.textContent = w ? w + ' word' + (w > 1 ? 's' : '') + ' (max ' + q.limit + ')' : ''; wc.className = 'wc' + (w > q.limit ? ' over' : ''); }
+        var c = $('check'); if (c) c.disabled = !inp.value.trim();
+      };
+      upd();
+      if (!st.done) {
+        inp.addEventListener('input', upd);
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); checkNow(); } });
+        if (!('ontouchstart' in window)) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+      }
+    }
+    function checkNow() {
+      if (st.done) return;
+      if (q.type === 'gap') {
+        var r = MokuGrammar.checkGap(q, st.typed);
+        if (r.empty) return;
+        st.tooMany = r.tooMany;
+        finish(q, r.ok);
+      } else if (q.type === 'error') {
+        if (st.pick === null) return;
+        finish(q, !!MokuGrammar.tokens(q)[st.pick].wrong);
+      }
+    }
+    if ($('check')) $('check').addEventListener('click', checkNow);
+    if ($('qNext')) $('qNext').addEventListener('click', function () {
+      sfx.tap(); set.i++; set.st = null; fresh = true;
+      if (set.i >= set.list.length) endSet(); else renderQ();
+    });
+  }
+  function finish(q, ok) {
+    var st = set.st;
+    st.done = true; st.ok = ok;
+    set.res.push(ok);
+    var s = progress.q[q.id] || { r: 0, w: 0 };
+    if (ok) s.r++; else s.w++;
+    s.last = ok ? 1 : 0; s.at = today();
+    progress.q[q.id] = s;
+    var h = (progress.hist[q.grammar] || []).concat(ok ? 1 : 0);
+    progress.hist[q.grammar] = h.slice(-HIST);
+    var t = progress.types[q.type] || { r: 0, n: 0 }; t.n++; if (ok) t.r++; progress.types[q.type] = t;
+    var c = progress.ctx[q.context] || { r: 0, n: 0 }; c.n++; if (ok) c.r++; progress.ctx[q.context] = c;
+    progress.answered++; if (ok) progress.correct++;
+    save();
+    if (ok) sfx.good(); else sfx.bad();
+    renderQ();
+    setTimeout(function () { var v = inner.querySelector('.verdict'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+  }
+
+  var CHEERS = ['Correct! 🎉', 'Well done! ✓', 'Spot on! ✓', 'Exactly right! ✓', 'Nice work! ✓'];
+  function verdictHTML(q, st) {
+    if (st.ok) return '<div class="verdict ok">' + CHEERS[(set.i + q.id.length) % CHEERS.length] + '</div>';
+    var more = '';
+    if (q.type === 'choice' || q.type === 'best') more = 'The answer is <b>' + MokuGrammar.LETTERS[set.order[set.i].indexOf(q.answer)] + '</b>.';
+    else if (q.type === 'gap') {
+      more = st.tooMany ? 'Too many words — in the IELTS test, that answer gets no mark even if the grammar is right. ' : '';
+      more += 'Answer: <b>' + esc(q.answer) + '</b>' + (q.also.length ? ' (also OK: ' + q.also.map(esc).join(', ') + ')' : '');
+    } else more = 'The mistake is the crossed-out part' + (st.pick !== null ? ' (your pick is in yellow)' : '') + '. Fix: <b>' + esc(q.fix) + '</b>';
+    return '<div class="verdict no"><div>Not quite.<small>' + more + '</small></div></div>';
+  }
+  function noteHTML(q, st) {
+    var fix = q.type === 'error' && st.ok ? '<p style="margin-top:4px"><b>Fix:</b> ' + esc(q.fix) + '</p>' : '';
+    return '<div class="note"><div class="host">' + avatar() + '<div class="bub"><div class="who">MOKU’S NOTE · ' + G[q.grammar].em + ' ' + esc(G[q.grammar].name.toUpperCase()) + '</div>' +
+      '<p>' + esc(q.why) + '</p>' + fix +
+      '<div class="rule">📌 ' + esc(q.rule) + '</div>' +
+      '<div class="mx"><div class="x"><span>❌</span><span>' + esc(q.mistake.wrong) + '</span></div><div class="v"><span>✅</span><span>' + esc(q.mistake.right) + '</span></div></div>' +
+      '<div class="ex"><b>Example:</b> ' + esc(q.example) + '</div></div></div></div>';
+  }
+
+  function endSet() {
+    var n = set.res.filter(Boolean).length, len = set.list.length;
+    var beforeMastered = {}; GRAMMARS.forEach(function (g) { beforeMastered[g.id] = !!progress.mointClaims['g:' + g.id]; });
+    progress.setsDone++;
+    if (len === SET_LEN) progress.best = Math.max(progress.best, n);
+    progress.sets = progress.sets.concat([{ d: today(), n: n, of: len, k: set.kind }]).slice(-20);
+    var lines = [['Right answers: ' + n + ' × 5', earn(n * 5)]];
+    if (n === len && len >= 5) { progress.perfect++; lines.push(['All ' + len + ' right! ⭐', earn(20)]); }
+    // 1回きり: 文法を Mastered / 全問を一度は正解
+    GRAMMARS.forEach(function (g) {
+      var key = 'g:' + g.id;
+      if (!progress.mointClaims[key] && isMastered(g.id)) { progress.mointClaims[key] = 1; lines.push(['Mastered: ' + g.short + ' ' + g.em, earn(50, false)]); }
+    });
+    if (!progress.mointClaims.all && QS.length && solvedCount() >= QS.length) { progress.mointClaims.all = 1; lines.push(['Solved all ' + QS.length + ' questions! 🏆', earn(300, false)]); }
+    save(); sfx.fanfare();
+    $('topInfo').textContent = '✓ ' + n + '/' + len;
+    fresh = true;
+    // このセットの文法ごとの結果
+    var by = {}, ord = [];
+    set.list.forEach(function (q, i) { if (!by[q.grammar]) { by[q.grammar] = { r: 0, n: 0 }; ord.push(q.grammar); } by[q.grammar].n++; if (set.res[i]) by[q.grammar].r++; });
+    var missed = set.list.filter(function (q, i) { return !set.res[i]; });
+    var pct = n / len;
+    var msg = pct === 1 ? 'Perfect score! Your grammar is in great shape.' : pct >= 0.8 ? 'Great work! Just a few things to check.' :
+      pct >= 0.5 ? 'Good effort. Let’s look at the mistakes — that’s how we improve.' : 'These are tricky ones. Read my notes below and try again — you’ll see the patterns.';
+    var newly = GRAMMARS.filter(function (g) { return !beforeMastered[g.id] && progress.mointClaims['g:' + g.id]; });
+    var h = '<div class="card"><div class="host">' + avatar() + '<div class="bub"><div class="who">MOKU</div><p>' + esc(msg) + '</p>' +
+      (newly.length ? '<p style="margin-top:4px"><b>New mastered: ' + newly.map(function (g) { return g.em + ' ' + esc(g.short); }).join(', ') + '!</b></p>' : '') + '</div></div>' +
+      '<div class="bigNum">' + n + ' / ' + len + '</div>' + mointBox(lines) +
+      '<div class="h2">This set by grammar</div><div class="glist">' + ord.map(function (gid) {
+        var b = by[gid], lv = level(gid), m = mastery(gid);
+        return '<div class="grow"><span class="e">' + G[gid].em + '</span><span style="flex:1;min-width:0"><span class="nm">' + esc(G[gid].name) +
+          '<small>This set: ' + b.r + ' / ' + b.n + ' · <span class="lv' + (lv === 5 ? 0 : lv) + '">' + LEVEL_NAMES[lv] + '</span></small></span>' +
+          '<span class="bar"><i class="' + barClass(gid) + '" style="width:' + (m || 0) + '%"></i></span></span>' +
+          '<span class="pct lv' + (lv === 5 ? 0 : lv) + '">' + (m === null ? '–' : m + '%') + '</span></div>';
+      }).join('') + '</div>';
+    if (missed.length) {
+      h += '<div class="h2">Review your mistakes</div><div class="review">' + missed.map(function (q) {
+        return '<div class="rv"><div class="g">' + G[q.grammar].em + ' ' + esc(G[q.grammar].name) + '</div>' +
+          '<div class="x">❌ ' + esc(q.mistake.wrong) + '</div><div class="v">✅ ' + esc(q.mistake.right) + '</div>' +
+          '<div style="margin-top:3px;font-weight:700;color:var(--lo)">📌 ' + esc(q.rule) + '</div></div>';
+      }).join('') + '</div>';
+    }
+    var again = set.kind === 'topic' ? G[set.gid].em + ' Again' : set.kind === 'weak' ? '🎯 Again' : '📝 Next set';
+    h += '<div class="row"><button class="btn primary" id="again">' + again + '</button><button class="btn" id="toDash">📊 Dashboard</button><button class="btn" id="toMenu">Menu</button></div></div>';
+    var kind = set.kind, gid = set.gid;
+    set = null;
+    setInner(h);
+    $('again').addEventListener('click', function () { sfx.tap(); startSet(kind, gid); });
+    $('toDash').addEventListener('click', function () { sfx.tap(); openDash(); });
+    $('toMenu').addEventListener('click', function () { sfx.tap(); showTitle(); });
+  }
+
+  // =====================================================================
+  // 📚 Grammar Topics / 文法1つの説明
+  // =====================================================================
+  function growHTML(g, weakIds) {
+    var lv = level(g.id), m = mastery(g.id), all = qsOf(g.id).length, got = solvedCount(g.id), h = progress.hist[g.id] || [];
+    var recent = h.length ? ' · ' + recentText(g.id) : '';
+    return '<button class="grow' + (weakIds && weakIds.indexOf(g.id) >= 0 ? ' weak' : '') + '" data-g="' + g.id + '"><span class="e">' + g.em + '</span>' +
+      '<span style="flex:1;min-width:0"><span class="nm">' + esc(g.name) + '<small>' + got + ' / ' + all + ' solved' + recent + '</small></span>' +
+      '<span class="bar"><i class="' + barClass(g.id) + '" style="width:' + (m || 0) + '%"></i></span></span>' +
+      '<span class="pct lv' + (lv === 5 ? 0 : lv) + '">' + (m === null ? '–' : m + '%') + '<small>' + LEVEL_NAMES[lv] + '</small></span></button>';
+  }
+  function openTopics() {
+    set = null;
+    showPlay('📚 Grammar Topics');
+    $('topInfo').textContent = masteredCount() + '/' + GRAMMARS.length + ' ★';
+    setInner('<div class="card"><div class="h">Pick a grammar point</div><div class="sub">Practise one grammar point at a time. Tap to read the key rules and start.</div>' +
+      '<div class="glist">' + GRAMMARS.map(function (g) { return growHTML(g); }).join('') + '</div></div>');
+    inner.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { sfx.tap(); openGrammar(b.getAttribute('data-g'), 'topics'); }); });
+  }
+  function openGrammar(gid, from) {
+    var g = G[gid], lv = level(gid), m = mastery(gid);
+    showPlay(g.em + ' ' + g.short);
+    $('topInfo').textContent = solvedCount(gid) + '/' + qsOf(gid).length;
+    var qs = qsOf(gid).map(function (q) {
+      var s = progress.q[q.id], mark = !s ? '·' : s.last ? '✓' : '✗', col = !s ? '#B9A88E' : s.last ? 'var(--ok)' : 'var(--no)';
+      // まだの問題は答えを見せない(先に答えが分かってしまうので)
+      return '<div><span style="color:' + col + '">' + mark + '</span><span' + (s ? '' : ' style="color:#B9A88E"') + '>' + (s ? esc(q.mistake.right) : esc(TYPES[q.type]) + ' · ' + esc(q.context) + ' — not tried yet') + '</span></div>';
+    }).join('');
+    fresh = true;
+    setInner('<div class="card"><div class="h">' + g.em + ' ' + esc(g.name) + '</div>' +
+      '<div class="sub"><span class="lv' + (lv === 5 ? 0 : lv) + '">' + LEVEL_NAMES[lv] + '</span>' + (m === null ? '' : ' · understanding ' + m + '%') + ' · ' + solvedCount(gid) + ' / ' + qsOf(gid).length + ' solved</div>' +
+      '<div class="host" style="margin-top:12px">' + avatar() + '<div class="bub"><div class="who">MOKU’S KEY RULES</div><p>' + esc(g.tip) + '</p></div></div>' +
+      '<div class="h2">Questions</div><div class="sub">✓ right last time · ✗ wrong last time · · not tried yet. The correct sentence appears after you try a question.</div><div class="qs">' + qs + '</div>' +
+      '<div class="row"><button class="btn primary" id="gGo">' + g.em + ' Practise ' + esc(g.short) + '</button><button class="btn" id="gBack">◀ Back</button></div></div>');
+    $('gGo').addEventListener('click', function () { sfx.tap(); startSet('topic', gid); });
+    $('gBack').addEventListener('click', function () { sfx.tap(); if (from === 'dash') openDash(); else openTopics(); });
+  }
+
+  // =====================================================================
+  // 📊 Dashboard
+  // =====================================================================
+  function pctOf(o) { return o && o.n ? Math.round(o.r / o.n * 100) : null; }
+  function miniRow(label, o) {
+    var p = pctOf(o);
+    return '<div class="mini"><span>' + esc(label) + '</span><span class="bar"><i class="' + (p === null ? '' : p < 50 ? 'bg1' : p < 70 ? 'bg2' : p < 85 ? 'bg3' : 'bg4') +
+      '" style="width:' + (p || 0) + '%"></i></span><span class="n">' + (p === null ? '–' : p + '% · ' + o.n) + '</span></div>';
+  }
+  function openDash() {
+    set = null;
+    showPlay('📊 Dashboard');
+    var sort = settings.dashSort === 'weak' ? 'weak' : 'all';
+    function draw() {
+      $('topInfo').textContent = '';
+      var acc = progress.answered ? Math.round(progress.correct / progress.answered * 100) : null;
+      var weak = weakest(3), weakIds = weak.map(function (g) { return g.id; });
+      var rows = GRAMMARS.slice();
+      if (sort === 'weak') rows.sort(function (a, b) {
+        var x = mastery(a.id), y = mastery(b.id);
+        if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
+        return x - y;
+      });
+      var h = '<div class="card"><div class="h">Your grammar dashboard</div><div class="sub">How well you know each grammar point, from your recent answers.</div>' +
+        '<div class="stats"><div class="stat"><b>' + progress.answered + '</b><span>Answered</span></div>' +
+        '<div class="stat"><b>' + (acc === null ? '–' : acc + '%') + '</b><span>Accuracy</span></div>' +
+        '<div class="stat"><b>' + solvedCount() + '<small style="font-size:13px">/' + QS.length + '</small></b><span>Solved</span></div>' +
+        '<div class="stat"><b>' + masteredCount() + '<small style="font-size:13px">/' + GRAMMARS.length + '</small></b><span>Mastered</span></div></div>';
+      if (weak.length) {
+        h += '<div class="focus"><div class="t">🎯 Focus on these</div><ol>' + weak.map(function (g) {
+          return '<li>' + g.em + ' ' + esc(g.name) + ' <span class="lv1" style="font-weight:600">(' + recentText(g.id) + ')</span></li>';
+        }).join('') + '</ol><div class="row" style="margin-top:8px"><button class="btn primary" id="dWeak">🎯 Practise weak spots</button></div></div>';
+      } else if (!progress.answered) {
+        h += '<div class="host" style="margin-top:12px">' + avatar() + '<div class="bub"><div class="who">MOKU</div><p>Nothing here yet! Take a Practice Test and I will show you which grammar points are strong and which need work.</p></div></div>' +
+          '<div class="row"><button class="btn primary" id="dTest">📝 Start a Practice Test</button></div>';
+      }
+      h += '</div>';
+      h += '<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="h" style="font-size:18px;flex:1">By grammar point</div>' +
+        '<div class="seg"><button data-s="all" class="' + (sort === 'all' ? 'on' : '') + '">All</button><button data-s="weak" class="' + (sort === 'weak' ? 'on' : '') + '">Weakest first</button></div></div>' +
+        '<div class="glist">' + rows.map(function (g) { return growHTML(g, weakIds); }).join('') + '</div>' +
+        '<div class="small">Understanding = your last 8 answers for that grammar point (newer answers count more; with fewer than 4 answers it stays lower). <b>Just started</b> = fewer than 3 answers so far. <b>Mastered ★</b> = 85% or more and every question in it solved at least once.</div></div>';
+      h += '<div class="card"><div class="h" style="font-size:18px">By question type</div><div class="minis">' +
+        Object.keys(TYPES).map(function (t) { return miniRow(TYPES[t], progress.types[t]); }).join('') + '</div>' +
+        '<div class="h" style="font-size:18px;margin-top:14px">By IELTS part</div><div class="minis">' +
+        CONTEXTS.map(function (c) { return miniRow(c, progress.ctx[c]); }).join('') + '</div>' +
+        '<div class="small">% right · number of answers. A low bar shows a type of question or a part of the test to practise more.</div></div>';
+      var sets = progress.sets.slice(-10);
+      if (sets.length) {
+        h += '<div class="card"><div class="h" style="font-size:18px">Recent sets</div><div class="sets">' + sets.map(function (s) {
+          var p = s.of ? s.n / s.of : 0;
+          return '<i class="' + (p < 0.5 ? 'bg1' : p < 0.7 ? 'bg2' : p < 0.85 ? 'bg3' : 'bg4') + '" style="height:' + Math.max(4, Math.round(p * 100)) + '%"><b>' + s.n + '/' + s.of + '</b></i>';
+        }).join('') + '</div><div class="small">' + progress.setsDone + ' sets done' + (progress.best ? ' · best Practice Test: ' + progress.best + ' / 10' : '') + '</div></div>';
+      }
+      h += '<div class="small" style="text-align:center">These levels are for practice only. They are not an official IELTS band score.</div>';
+      setInner(h);
+      inner.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { sfx.tap(); openGrammar(b.getAttribute('data-g'), 'dash'); }); });
+      inner.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function () { sort = b.getAttribute('data-s'); settings.dashSort = sort; saveSettings(); sfx.tap(); draw(); }); });
+      if ($('dWeak')) $('dWeak').addEventListener('click', function () { sfx.tap(); startSet('weak'); });
+      if ($('dTest')) $('dTest').addEventListener('click', function () { sfx.tap(); startSet('test'); });
+    }
+    draw();
+  }
+
+  // =====================================================================
+  // 問題の読み込み(data/grammar-db.md。オフラインの時は前に読んだ写し)
+  // =====================================================================
+  var ready = false, pending = null;
+  function useDb(text) {
+    var r = MokuGrammar.parse(text, GRAMMARS.map(function (g) { return g.id; }));
+    if (r.problems.length) console.warn('[mokulingo] questions that could not be read:', r.problems);
+    if (r.duplicates.length) console.warn('[mokulingo] duplicate ids:', r.duplicates);
+    if (!r.questions.length) return false;
+    setQuestions(r.questions);
+    return true;
+  }
+  function whenReady(fn) {
+    if (ready) { fn(); return; }
+    pending = fn;
+    showPlay('Mokulingo');
+    setInner('<div class="card"><div class="loading">Loading the questions…</div></div>');
+  }
+  function loadDb() {
+    var cached = null;
+    try { cached = localStorage.getItem(DB_CACHE_KEY); } catch (e) {}
+    if (cached && useDb(cached)) { ready = true; save(); showTitle(); }
+    fetch(DB_URL, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (text) {
+      if (!useDb(text)) throw new Error('no questions');
+      try { localStorage.setItem(DB_CACHE_KEY, text); } catch (e) {}
+      var was = ready; ready = true; save();
+      if (!was || document.body.classList.contains('on-title')) showTitle();
+      if (pending) { var f = pending; pending = null; f(); }
+    }).catch(function (e) {
+      if (ready) return;
+      console.warn('[mokulingo] could not load questions', e);
+      if (pending) {
+        setInner('<div class="card"><div class="loading">Could not load the questions. Please check your internet connection and try again.</div>' +
+          '<div class="row"><button class="btn primary" id="retry">↻ Try again</button></div></div>');
+        $('retry').addEventListener('click', function () { location.reload(); });
+      }
+    });
+  }
+
+  // ---------- start ----------
+  $('goTest').addEventListener('click', function () { sfx.tap(); whenReady(function () { startSet('test'); }); });
+  $('goWeak').addEventListener('click', function () { sfx.tap(); whenReady(function () { startSet('weak'); }); });
+  $('goTopics').addEventListener('click', function () { sfx.tap(); whenReady(openTopics); });
+  $('goDash').addEventListener('click', function () { sfx.tap(); whenReady(openDash); });
+  window.addEventListener('moku:moint', function () { if (document.body.classList.contains('on-title')) showTitle(); });
+  showTitle();
+  loadDb();
+  try {
+    var scr = new URLSearchParams(location.search).get('screen');
+    if (scr === 'test') whenReady(function () { startSet('test'); });
+    else if (scr === 'topics') whenReady(openTopics);
+    else if (scr === 'dash') whenReady(openDash);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
