@@ -32,6 +32,9 @@
     結果画面(そのテスト)と Dashboard(最近5回の Practice Test)に出す。記録は progress.tests。
     v0.3.1(同じ日、保護者の依頼): 🎯 Weak Spots も時間を測る(時間・1問あたり・ペースだけ)。苦手な文法だけの問題なので
     バンドのイメージには入れず、記録も別(progress.weakTests)。Dashboard の Speed のカードに Weak Spots のペースも1行。
+    v0.4.0(2026-12-13、保護者の依頼): 🔖 Bookmark。正解・不正解に関係なく、問題の札の「🔖」で印を付けられる。
+    印の付いた問題は、前にまちがえた問題と同じく先に出る(ranked() の due)。自信がついたら印を外すと、ふつうの順に戻る。
+    記録は progress.marks = { 問題の id: 1 }。印の付いた問題が出た時は「You bookmarked this」と出し、外し方を案内する。
   - 🎯 Weak Spots: 理解度の低い3つの文法から 10問。 📚 Grammar Topics: 1つの文法から 10問。
   - 📊 Dashboard: 文法ごとの理解度(最近の8回。新しいほど重く数え、4回未満は割り引く)・苦手 Top3・
     問題の形ごと / IELTS のパートごとの正答率・最近のセット。公式のバンドスコアではないと画面にも書く。
@@ -135,6 +138,13 @@ body.on-title #playScreen { display: none; }
   background: #E7EEF7; color: var(--lo); border: 1.5px solid rgba(24,53,94,0.2); }
 .pill.g { background: #FFF1D6; color: #7A4E10; border-color: rgba(122,78,16,0.25); }
 .qno { font: 700 13px var(--round); color: var(--ink-soft); margin-left: auto; }
+.qno + .mark { margin-left: 4px; }
+.mark { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 6px; border-radius: 999px; font: 700 12px var(--round); cursor: pointer;
+  background: #fff; color: var(--ink-soft); border: 1.5px dashed rgba(122,78,16,0.35); -webkit-tap-highlight-color: transparent; }
+.mark .i { filter: grayscale(1); opacity: 0.55; }
+.mark.on { background: #FFF1D6; color: #7A4E10; border: 1.5px solid #E0A030; }
+.mark.on .i { filter: none; opacity: 1; }
+.markNote { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FFF6E2; color: #7A4E10; font: 600 13px var(--sans); }
 /* 試験の問題用紙のような、白い紙と細い枠 */
 .sheet { margin-top: 10px; background: #fff; border: 1.5px solid #CFC3B0; border-radius: 10px; padding: 12px 14px; }
 .instr { font-size: 13px; font-weight: 700; color: #4A4A4A; line-height: 1.35; }
@@ -269,7 +279,7 @@ body.on-title #playScreen { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.3.1 · Updated Dec 13, 2026</div>
+<div id="buildInfo">v0.4.0 · Updated Dec 13, 2026</div>
 
 <div id="titleScreen">
   <span class="bgw" style="left:6%;top:12%">has been</span><span class="bgw" style="right:7%;top:24%;animation-delay:-2s">the</span>
@@ -367,7 +377,7 @@ body.on-title #playScreen { display: none; }
     if (!p || p.version !== 1) p = {};
     return { version: 1, gameId: GAME_ID, q: p.q || {}, hist: p.hist || {}, types: p.types || {}, ctx: p.ctx || {}, sets: p.sets || [],
       answered: p.answered | 0, correct: p.correct | 0, played: p.played | 0, setsDone: p.setsDone | 0, best: p.best | 0, perfect: p.perfect | 0,
-      tests: p.tests || [], weakTests: p.weakTests || [], mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
+      tests: p.tests || [], weakTests: p.weakTests || [], marks: p.marks || {}, mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
   }
   var progress = loadProgress();
   function save() {
@@ -377,6 +387,9 @@ body.on-title #playScreen { display: none; }
   var settings = readJSON(SET_KEY) || {};
   function saveSettings() { writeJSON(SET_KEY, settings); }
 
+  // 🔖 ブックマーク(v0.4.0): 正解・不正解に関係なく、印の付いた問題はまちがえた問題と同じく先に出る
+  function isMarked(id) { return !!progress.marks[id]; }
+  function markCount() { return QS.filter(function (q) { return isMarked(q.id); }).length; }
   function isSolved(id) { var s = progress.q[id]; return !!(s && s.r > 0); }
   function solvedCount(gid) { return QS.filter(function (q) { return (!gid || q.grammar === gid) && isSolved(q.id); }).length; }
 
@@ -494,12 +507,12 @@ body.on-title #playScreen { display: none; }
   // =====================================================================
   // 出題
   // =====================================================================
-  // 前にまちがえた(最後の答えがまちがい)→ まだ → 正解の少ない順。それぞれの中はシャッフル。
+  // 前にまちがえた(最後の答えがまちがい)か 🔖 の印 → まだ → 正解の少ない順。それぞれの中はシャッフル。
   function ranked(pool) {
     var due = [], unseen = [], rest = [];
     shuffle(pool).forEach(function (q) {
       var s = progress.q[q.id];
-      if (!s) unseen.push(q); else if (s.last === 0) due.push(q); else rest.push(q);
+      if (isMarked(q.id) || (s && s.last === 0)) due.push(q); else if (!s) unseen.push(q); else rest.push(q);
     });
     rest.sort(function (a, b) { var x = progress.q[a.id], y = progress.q[b.id]; return (x.r - x.w) - (y.r - y.w); });
     return { due: due, unseen: unseen, rest: rest };
@@ -590,7 +603,7 @@ body.on-title #playScreen { display: none; }
     } else { list = pickMixed(QS, SET_LEN); title = '📝 Practice Test'; }
     progress.played++; save();
     // 選択肢は毎回並べかえる(A〜D の位置を覚えないように)
-    set = { kind: kind, gid: gid || null, list: list, i: 0, res: [], st: null, timed: kind === 'test' || kind === 'weak', times: [],
+    set = { kind: kind, gid: gid || null, list: list, wasMarked: list.map(function (q) { return isMarked(q.id); }), i: 0, res: [], st: null, timed: kind === 'test' || kind === 'weak', times: [],
       order: list.map(function (q) { return q.options ? shuffle([0, 1, 2, 3]) : null; }) };
     showPlay(title);
     renderQ();
@@ -629,7 +642,8 @@ body.on-title #playScreen { display: none; }
     var dots = '<div class="dots">' + set.list.map(function (x, i) { return '<i class="' + (i < set.res.length ? (set.res[i] ? 'ok' : 'no') : i === set.i ? 'now' : '') + '"></i>'; }).join('') + '</div>';
     var h = '<div class="card">' + dots + '<div class="meta"><span class="pill">' + esc(q.context || 'IELTS') + '</span><span class="pill">' + esc(TYPES[q.type]) + '</span>' +
       (st.done || set.kind === 'topic' ? '<span class="pill g">' + G[q.grammar].em + ' ' + esc(G[q.grammar].short) + '</span>' : '') +
-      '<span class="qno">Question ' + (set.i + 1) + '</span></div>' +
+      '<span class="qno">Question ' + (set.i + 1) + '</span>' + markBtn(q) + '</div>' +
+      (set.wasMarked && set.wasMarked[set.i] ? '<div class="markNote">🔖 You bookmarked this one. ' + (st.done ? 'Feeling sure now? Tap <b>🔖</b> to remove the bookmark.' : 'Let’s try it again!') + '</div>' : '') +
       '<div class="sheet"><div class="instr">' + instruction(q) + '</div>';
     if (q.type === 'choice' || q.type === 'best') {
       if (q.type === 'choice') h += '<div class="stem">' + stemHTML(q, st) + '</div>';
@@ -665,7 +679,19 @@ body.on-title #playScreen { display: none; }
     setInner(h);
     wireQ(q, st);
   }
+  function markBtn(q) {
+    var on = isMarked(q.id);
+    return '<button class="mark' + (on ? ' on' : '') + '" id="qMark" aria-pressed="' + on + '" title="' + (on ? 'Remove bookmark' : 'Bookmark this question') + '">' +
+      '<span class="i">🔖</span><span>' + (on ? 'Bookmarked' : 'Bookmark') + '</span></button>';
+  }
+  function toggleMark(id) {
+    if (isMarked(id)) delete progress.marks[id]; else progress.marks[id] = 1;
+    save();
+  }
   function wireQ(q, st) {
+    if ($('qMark')) $('qMark').addEventListener('click', function () {
+      sfx.tap(); toggleMark(q.id); renderQ();
+    });
     inner.querySelectorAll('.opt[data-k]').forEach(function (b) {
       b.addEventListener('click', function () { if (st.done) return; st.pick = +b.getAttribute('data-k'); finish(q, set.order[set.i][st.pick] === q.answer); });
     });
@@ -846,6 +872,7 @@ body.on-title #playScreen { display: none; }
     $('topInfo').textContent = solvedCount(gid) + '/' + qsOf(gid).length;
     var qs = qsOf(gid).map(function (q) {
       var s = progress.q[q.id], mark = !s ? '·' : s.last ? '✓' : '✗', col = !s ? '#B9A88E' : s.last ? 'var(--ok)' : 'var(--no)';
+      if (isMarked(q.id)) { mark = '🔖'; col = 'inherit'; }
       // まだの問題は答えを見せない(先に答えが分かってしまうので)
       return '<div><span style="color:' + col + '">' + mark + '</span><span' + (s ? '' : ' style="color:#B9A88E"') + '>' + (s ? esc(q.mistake.right) : esc(TYPES[q.type]) + ' · ' + esc(q.context) + ' — not tried yet') + '</span></div>';
     }).join('');
@@ -853,7 +880,7 @@ body.on-title #playScreen { display: none; }
     setInner('<div class="card"><div class="h">' + g.em + ' ' + esc(g.name) + '</div>' +
       '<div class="sub"><span class="lv' + (lv === 5 ? 0 : lv) + '">' + LEVEL_NAMES[lv] + '</span>' + (m === null ? '' : ' · understanding ' + m + '%') + ' · ' + solvedCount(gid) + ' / ' + qsOf(gid).length + ' solved</div>' +
       '<div class="host" style="margin-top:12px">' + avatar() + '<div class="bub"><div class="who">MOKU’S KEY RULES</div><p>' + esc(g.tip) + '</p></div></div>' +
-      '<div class="h2">Questions</div><div class="sub">✓ right last time · ✗ wrong last time · · not tried yet. The correct sentence appears after you try a question.</div><div class="qs">' + qs + '</div>' +
+      '<div class="h2">Questions</div><div class="sub">✓ right last time · ✗ wrong last time · 🔖 bookmarked · · not tried yet. The correct sentence appears after you try a question.</div><div class="qs">' + qs + '</div>' +
       '<div class="row"><button class="btn primary" id="gGo">' + g.em + ' Practise ' + esc(g.short) + '</button><button class="btn" id="gBack">◀ Back</button></div></div>');
     $('gGo').addEventListener('click', function () { sfx.tap(); startSet('topic', gid); });
     $('gBack').addEventListener('click', function () { sfx.tap(); if (from === 'dash') openDash(); else openTopics(); });
@@ -886,7 +913,8 @@ body.on-title #playScreen { display: none; }
         '<div class="stats"><div class="stat"><b>' + progress.answered + '</b><span>Answered</span></div>' +
         '<div class="stat"><b>' + (acc === null ? '–' : acc + '%') + '</b><span>Accuracy</span></div>' +
         '<div class="stat"><b>' + solvedCount() + '<small style="font-size:13px">/' + QS.length + '</small></b><span>Solved</span></div>' +
-        '<div class="stat"><b>' + masteredCount() + '<small style="font-size:13px">/' + GRAMMARS.length + '</small></b><span>Mastered</span></div></div>';
+        '<div class="stat"><b>' + masteredCount() + '<small style="font-size:13px">/' + GRAMMARS.length + '</small></b><span>Mastered</span></div></div>' +
+        (markCount() ? '<div class="markNote">🔖 ' + markCount() + ' bookmarked question' + (markCount() > 1 ? 's' : '') + ' — they come back first in your sets, like the ones you got wrong. Remove a bookmark when you feel sure.</div>' : '');
       if (weak.length) {
         h += '<div class="focus"><div class="t">🎯 Focus on these</div><ol>' + weak.map(function (g) {
           return '<li>' + g.em + ' ' + esc(g.name) + ' <span class="lv1" style="font-weight:600">(' + recentText(g.id) + ')</span></li>';
