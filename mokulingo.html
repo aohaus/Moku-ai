@@ -25,6 +25,11 @@
     choice(A〜D)/ gap(NO MORE THAN n WORDS を打つ。短縮形は1語)/ error(まちがいの語を押す)/ best(正しい文を選ぶ)。
   - 📝 Practice Test: 10問ミックス(前にまちがえた問題 → まだの問題 → 正解の少ない問題。同じ文法は2問まで)。
     答える前は文法の名前を出さない(本番と同じく、自分で見抜く練習)。
+    v0.3.0(2026-12-13、保護者の依頼「正答率と回答の早さが重要。5.0 より上のどのあたりのバンドにいそうかをイメージでも」):
+    Practice Test は時間を測る(1問ごとに、問題が出てから答えるまで。解説を読む時間・画面が裏の時間は数えない。1問は最大3分)。
+    形ごとの目安の時間(TARGET_SEC)とくらべてペース(Quick / On pace / A bit slow / Slow)を出し、
+    正答率とペースから「だいたいのバンドのイメージ」(bandOf()。文法だけの練習の目安で公式ではない、と画面に書く)を
+    結果画面(そのテスト)と Dashboard(最近5回の Practice Test)に出す。記録は progress.tests。
   - 🎯 Weak Spots: 理解度の低い3つの文法から 10問。 📚 Grammar Topics: 1つの文法から 10問。
   - 📊 Dashboard: 文法ごとの理解度(最近の8回。新しいほど重く数え、4回未満は割り引く)・苦手 Top3・
     問題の形ごと / IELTS のパートごとの正答率・最近のセット。公式のバンドスコアではないと画面にも書く。
@@ -212,6 +217,7 @@ body.on-title #playScreen { display: none; }
 .bar i { display: block; height: 100%; border-radius: 4px; transition: width 0.6s ease-out; }
 .lv0 { color: #A39686; } .lv1 { color: #C94262; } .lv2 { color: #B9770F; } .lv3 { color: #3F8A4F; } .lv4 { color: var(--hi); }
 .bg1 { background: var(--no); } .bg2 { background: var(--mid); } .bg3 { background: var(--good); } .bg4 { background: var(--hi); }
+.sets i.bg1 { background: var(--no); } .sets i.bg2 { background: var(--mid); } .sets i.bg3 { background: var(--good); } .sets i.bg4 { background: var(--hi); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .stat { background: #fff; border: 2px solid rgba(90,58,34,0.15); border-radius: 12px; padding: 8px 6px; text-align: center; }
 .stat b { display: block; font: 700 22px var(--round); color: var(--lo); }
@@ -227,6 +233,21 @@ body.on-title #playScreen { display: none; }
 .sets { display: flex; align-items: flex-end; gap: 5px; height: 70px; margin-top: 10px; padding: 0 2px; border-bottom: 2px solid #E3D3B8; }
 .sets i { flex: 1; max-width: 26px; border-radius: 5px 5px 0 0; background: var(--hi); position: relative; min-height: 3px; }
 .sets i b { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font: 700 10.5px var(--round); color: var(--ink-soft); }
+.timeBox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.timeBox > div { background: #fff; border: 2px solid rgba(90,58,34,0.15); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.timeBox b { display: block; font: 700 19px var(--round); color: var(--lo); }
+.timeBox span { font-size: 11px; font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+.qt { margin-left: 8px; font: 700 13px var(--round); opacity: 0.75; }
+.band { margin-top: 12px; padding: 10px 12px 8px; border-radius: 12px; background: #F2F6FB; border: 2px solid rgba(24,53,94,0.18); }
+.band .bt { font: 600 15px var(--round); color: var(--lo); }
+.band .bt b { font-weight: 700; color: var(--hi); font-size: 18px; }
+.ruler { position: relative; display: flex; height: 14px; margin: 32px 4px 0; border-radius: 7px; overflow: visible; border: 2px solid var(--line); }
+.ruler i { flex: 1; } .ruler i:first-child { border-radius: 5px 0 0 5px; } .ruler i:last-child { border-radius: 0 5px 5px 0; }
+.ruler .z1 { background: #F3C9D2; } .ruler .z2 { background: #F6DDB0; } .ruler .z3 { background: #D9EBC9; } .ruler .z4 { background: #BFE0BC; } .ruler .z5 { background: #BCD4EE; flex: 1.5; }
+.ruler em { position: absolute; top: -29px; transform: translateX(-50%); font: 700 15px/1 var(--round); color: var(--lo); font-style: normal; text-align: center; transition: left 0.8s cubic-bezier(.2,.9,.3,1.2); }
+.ruler em small { display: block; font-size: 9px; letter-spacing: 0.06em; margin-bottom: 1px; }
+.ticks { position: relative; height: 16px; margin: 2px 4px 0; font: 600 11px var(--round); color: var(--ink-soft); }
+.ticks span { position: absolute; transform: translateX(-50%); }
 .small { font-size: 12px; color: var(--ink-soft); font-weight: 600; line-height: 1.45; margin-top: 10px; }
 .seg { display: inline-flex; background: #EADBC2; border-radius: 10px; padding: 3px; gap: 2px; }
 .seg button { padding: 5px 10px; border-radius: 8px; font: 700 12.5px var(--round); color: var(--ink-soft); }
@@ -246,7 +267,7 @@ body.on-title #playScreen { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.2.1 · Updated Dec 12, 2026</div>
+<div id="buildInfo">v0.3.0 · Updated Dec 13, 2026</div>
 
 <div id="titleScreen">
   <span class="bgw" style="left:6%;top:12%">has been</span><span class="bgw" style="right:7%;top:24%;animation-delay:-2s">the</span>
@@ -260,7 +281,7 @@ body.on-title #playScreen { display: none; }
         <div id="titleSub">IELTS Grammar · Band 5–6 · Common mistakes</div>
       </div>
       <div id="titleMenu">
-        <button class="titleMenuItem primary" id="goTest"><span class="ic">📝</span><span>Practice Test<small>10 mixed questions in IELTS style</small></span></button>
+        <button class="titleMenuItem primary" id="goTest"><span class="ic">📝</span><span>Practice Test<small>10 mixed questions · timed ⏱</small></span></button>
         <button class="titleMenuItem" id="goWeak"><span class="ic">🎯</span><span>Weak Spots<small id="weakSub">Practice your weakest grammar</small></span></button>
         <button class="titleMenuItem" id="goTopics"><span class="ic">📚</span><span>Grammar Topics<small>16 grammar points, one at a time</small></span></button>
         <button class="titleMenuItem" id="goDash"><span class="ic">📊</span><span>Dashboard<small id="dashSub">See how well you know each grammar point</small></span></button>
@@ -344,7 +365,7 @@ body.on-title #playScreen { display: none; }
     if (!p || p.version !== 1) p = {};
     return { version: 1, gameId: GAME_ID, q: p.q || {}, hist: p.hist || {}, types: p.types || {}, ctx: p.ctx || {}, sets: p.sets || [],
       answered: p.answered | 0, correct: p.correct | 0, played: p.played | 0, setsDone: p.setsDone | 0, best: p.best | 0, perfect: p.perfect | 0,
-      mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
+      tests: p.tests || [], mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
   }
   var progress = loadProgress();
   function save() {
@@ -499,6 +520,62 @@ body.on-title #playScreen { display: none; }
   // セット(Practice Test / Weak Spots / Topic は同じ流れ)
   // =====================================================================
   var SET_LEN = 10, set = null;
+
+  // ---------- ⏱ 時間(Practice Test だけ)----------
+  // 1問の目安の秒数(IELTS の本番は文法だけの問題はないので、Reading / Writing で1文を読んで判断する速さを目安に決めた)
+  var TARGET_SEC = { choice: 25, best: 35, error: 35, gap: 35 }, MAX_Q_MS = 180000;
+  function nowMs() { return Date.now(); }
+  function qElapsed(st) { return Math.min(MAX_Q_MS, (st.ms || 0) + (st.t0 ? nowMs() - st.t0 : 0)); }
+  function setElapsed() {
+    if (!set || !set.timed) return 0;
+    var t = set.times.reduce(function (a, b) { return a + b; }, 0);
+    if (set.st && !set.st.done) t += qElapsed(set.st);
+    return t;
+  }
+  function clock(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function topLine() {
+    if (!set || set.i >= set.list.length) return;
+    $('topInfo').textContent = (set.i + 1) + '/' + set.list.length + ' · ✓ ' + set.res.filter(Boolean).length + (set.timed ? ' · ⏱ ' + clock(setElapsed()) : '');
+  }
+  setInterval(function () { if (set && set.timed && set.st && !set.st.done && !document.hidden) topLine(); }, 500);
+  document.addEventListener('visibilitychange', function () {   // 画面が裏にある間は止める
+    var st = set && set.timed && set.st;
+    if (!st || st.done) return;
+    if (document.hidden) { if (st.t0) { st.ms = (st.ms || 0) + nowMs() - st.t0; st.t0 = 0; } }
+    else if (!st.t0) st.t0 = nowMs();
+  });
+  // ペース = かかった時間 ÷ 目安の時間
+  function paceOf(ratio) {
+    if (ratio <= 0.8) return { name: 'Quick', cls: 'lv4', tip: 'Fast and calm — great for the real test.' };
+    if (ratio <= 1.2) return { name: 'On pace', cls: 'lv3', tip: 'A good test speed.' };
+    if (ratio <= 1.6) return { name: 'A bit slow', cls: 'lv2', tip: 'Try to spot the rule a little faster.' };
+    return { name: 'Slow', cls: 'lv1', tip: 'In the real test, time is short. Practise until the rules feel automatic.' };
+  }
+  // だいたいのバンドのイメージ(文法の練習だけから出す目安。公式ではない)。
+  // 正答率をペースで少し直して(遅いと下げる・速くて正確なら少し上げる)、45% → 5.0、90% → 7.0 の物差しに置く。
+  function bandOf(accPct, ratio) {
+    var e = accPct;
+    if (ratio > 1.6) e -= 10; else if (ratio > 1.2) e -= 5; else if (ratio <= 0.8 && accPct >= 80) e += 3;
+    var b = Math.max(4.5, Math.min(7.25, 5 + (e - 45) / 22.5));
+    var lo = Math.floor(b * 2) / 2;   // 物差しの区切り(0.5 ごと)のどこにいるか
+    return { b: b, label: b < 5 ? 'below 5.0' : lo >= 7 ? '7.0 or higher' : lo.toFixed(1) + '–' + (lo + 0.5).toFixed(1) };
+  }
+  function bandHTML(accPct, ratio, note) {
+    var bd = bandOf(accPct, ratio), pos = (bd.b - 4.5) / (7.25 - 4.5) * 100;
+    var ticks = [5, 5.5, 6, 6.5, 7].map(function (v) {
+      return '<span style="left:' + ((v - 4.5) / 2.75 * 100) + '%">' + (v === 7 ? '7.0+' : v.toFixed(1)) + '</span>';
+    }).join('');
+    return '<div class="band"><div class="bt">Your band, roughly: <b>' + bd.label + '</b></div>' +
+      '<div class="ruler"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i><i class="z5"></i>' +
+      '<em style="left:' + pos.toFixed(1) + '%"><small>YOU</small>▼</em></div><div class="ticks">' + ticks + '</div>' +
+      '<div class="small">' + note + ' This is only an image from grammar practice (right answers + speed). It is not an official IELTS band score.</div></div>';
+  }
+  function testSum(list) {
+    var o = { n: 0, of: 0, ms: 0, tg: 0 };
+    list.forEach(function (t) { o.n += t.n; o.of += t.of; o.ms += t.ms; o.tg += t.tg; });
+    o.acc = o.of ? o.n / o.of * 100 : 0; o.ratio = o.tg ? o.ms / (o.tg * 1000) : 1;
+    return o;
+  }
   function startSet(kind, gid) {
     var list, title;
     if (kind === 'topic') { list = pickTopic(gid); title = G[gid].em + ' ' + G[gid].short; }
@@ -511,7 +588,7 @@ body.on-title #playScreen { display: none; }
     } else { list = pickMixed(QS, SET_LEN); title = '📝 Practice Test'; }
     progress.played++; save();
     // 選択肢は毎回並べかえる(A〜D の位置を覚えないように)
-    set = { kind: kind, gid: gid || null, list: list, i: 0, res: [], st: null,
+    set = { kind: kind, gid: gid || null, list: list, i: 0, res: [], st: null, timed: kind === 'test', times: [],
       order: list.map(function (q) { return q.options ? shuffle([0, 1, 2, 3]) : null; }) };
     showPlay(title);
     renderQ();
@@ -545,7 +622,8 @@ body.on-title #playScreen { display: none; }
 
   function renderQ() {
     var q = set.list[set.i], n = set.list.length, st = set.st || (set.st = { done: false, ok: false, pick: null, typed: '' });
-    $('topInfo').textContent = (set.i + 1) + '/' + n + ' · ✓ ' + set.res.filter(Boolean).length;
+    if (set.timed && !st.started) { st.started = true; st.ms = 0; st.t0 = document.hidden ? 0 : nowMs(); }
+    topLine();
     var dots = '<div class="dots">' + set.list.map(function (x, i) { return '<i class="' + (i < set.res.length ? (set.res[i] ? 'ok' : 'no') : i === set.i ? 'now' : '') + '"></i>'; }).join('') + '</div>';
     var h = '<div class="card">' + dots + '<div class="meta"><span class="pill">' + esc(q.context || 'IELTS') + '</span><span class="pill">' + esc(TYPES[q.type]) + '</span>' +
       (st.done || set.kind === 'topic' ? '<span class="pill g">' + G[q.grammar].em + ' ' + esc(G[q.grammar].short) + '</span>' : '') +
@@ -627,6 +705,7 @@ body.on-title #playScreen { display: none; }
   }
   function finish(q, ok) {
     var st = set.st;
+    if (set.timed) { st.ms = qElapsed(st); st.t0 = 0; set.times.push(st.ms); }
     st.done = true; st.ok = ok;
     set.res.push(ok);
     var s = progress.q[q.id] || { r: 0, w: 0 };
@@ -646,14 +725,15 @@ body.on-title #playScreen { display: none; }
 
   var CHEERS = ['Correct! 🎉', 'Well done! ✓', 'Spot on! ✓', 'Exactly right! ✓', 'Nice work! ✓'];
   function verdictHTML(q, st) {
-    if (st.ok) return '<div class="verdict ok">' + CHEERS[(set.i + q.id.length) % CHEERS.length] + '</div>';
+    var tm = set.timed ? '<span class="qt">⏱ ' + Math.round(st.ms / 1000) + 's</span>' : '';
+    if (st.ok) return '<div class="verdict ok">' + CHEERS[(set.i + q.id.length) % CHEERS.length] + tm + '</div>';
     var more = '';
     if (q.type === 'choice' || q.type === 'best') more = 'The answer is <b>' + MokuGrammar.LETTERS[set.order[set.i].indexOf(q.answer)] + '</b>.';
     else if (q.type === 'gap') {
       more = st.tooMany ? 'Too many words — in the IELTS test, that answer gets no mark even if the grammar is right. ' : '';
       more += 'Answer: <b>' + esc(q.answer) + '</b>' + (q.also.length ? ' (also OK: ' + q.also.map(esc).join(', ') + ')' : '');
     } else more = 'The mistake is the crossed-out part' + (st.pick !== null ? ' (your pick is in yellow)' : '') + '. Fix: <b>' + esc(q.fix) + '</b>';
-    return '<div class="verdict no"><div>Not quite.<small>' + more + '</small></div></div>';
+    return '<div class="verdict no"><div>Not quite.' + tm + '<small>' + more + '</small></div></div>';
   }
   function noteHTML(q, st) {
     var fix = q.type === 'error' && st.ok ? '<p style="margin-top:4px"><b>Fix:</b> ' + esc(q.fix) + '</p>' : '';
@@ -664,12 +744,26 @@ body.on-title #playScreen { display: none; }
       '<div class="ex"><b>Example:</b> ' + esc(q.example) + '</div></div></div></div>';
   }
 
+  function timeHTML(t) {
+    var ratio = t.ms / (t.tg * 1000), pc = paceOf(ratio);
+    var recent = testSum(progress.tests.slice(-5)), k = Math.min(5, progress.tests.length);
+    return '<div class="timeBox"><div><b>⏱ ' + clock(t.ms) + '</b><span>Time</span></div><div><b>' + Math.round(t.ms / t.of / 1000) + 's</b><span>Per question</span></div>' +
+      '<div><b class="' + pc.cls + '">' + pc.name + '</b><span>Target ' + clock(t.tg * 1000) + '</span></div></div>' +
+      '<div class="small" style="text-align:center;margin-top:4px">' + esc(pc.tip) + '</div>' +
+      bandHTML(t.n / t.of * 100, ratio, 'From this test' + (k > 1 ? ' (your last ' + k + ' tests: ' + bandOf(recent.acc, recent.ratio).label + ')' : '') + '.');
+  }
   function endSet() {
     var n = set.res.filter(Boolean).length, len = set.list.length;
     var beforeMastered = {}; GRAMMARS.forEach(function (g) { beforeMastered[g.id] = !!progress.mointClaims['g:' + g.id]; });
     progress.setsDone++;
     if (len === SET_LEN) progress.best = Math.max(progress.best, n);
     progress.sets = progress.sets.concat([{ d: today(), n: n, of: len, k: set.kind }]).slice(-20);
+    var test = null;
+    if (set.timed && set.times.length === len) {
+      var tg = set.list.reduce(function (a, q) { return a + (TARGET_SEC[q.type] || 30); }, 0);
+      test = { d: today(), n: n, of: len, ms: set.times.reduce(function (a, b) { return a + b; }, 0), tg: tg };
+      progress.tests = progress.tests.concat([test]).slice(-20);
+    }
     var lines = [['Right answers: ' + n + ' × 5', earn(n * 5)]];
     if (n === len && len >= 5) { progress.perfect++; lines.push(['All ' + len + ' right! ⭐', earn(20)]); }
     // 1回きり: 文法を Mastered / 全問を一度は正解
@@ -691,7 +785,7 @@ body.on-title #playScreen { display: none; }
     var newly = GRAMMARS.filter(function (g) { return !beforeMastered[g.id] && progress.mointClaims['g:' + g.id]; });
     var h = '<div class="card"><div class="host">' + avatar() + '<div class="bub"><div class="who">MOKU</div><p>' + esc(msg) + '</p>' +
       (newly.length ? '<p style="margin-top:4px"><b>New mastered: ' + newly.map(function (g) { return g.em + ' ' + esc(g.short); }).join(', ') + '!</b></p>' : '') + '</div></div>' +
-      '<div class="bigNum">' + n + ' / ' + len + '</div>' + mointBox(lines) +
+      '<div class="bigNum">' + n + ' / ' + len + '</div>' + (test ? timeHTML(test) : '') + mointBox(lines) +
       '<div class="h2">This set by grammar</div><div class="glist">' + ord.map(function (gid) {
         var b = by[gid], lv = level(gid), m = mastery(gid);
         return '<div class="grow"><span class="e">' + G[gid].em + '</span><span style="flex:1;min-width:0"><span class="nm">' + esc(G[gid].name) +
@@ -791,6 +885,22 @@ body.on-title #playScreen { display: none; }
           '<div class="row"><button class="btn primary" id="dTest">📝 Start a Practice Test</button></div>';
       }
       h += '</div>';
+      var tests = progress.tests.slice(-5);
+      if (tests.length) {
+        var ts = testSum(tests), pc = paceOf(ts.ratio);
+        h += '<div class="card"><div class="h" style="font-size:18px">⏱ Speed & band image</div>' +
+          '<div class="sub">From your last ' + (tests.length > 1 ? tests.length + ' Practice Tests' : 'Practice Test') + '.</div>' +
+          '<div class="timeBox"><div><b>' + Math.round(ts.acc) + '%</b><span>Right</span></div><div><b>' + Math.round(ts.ms / ts.of / 1000) + 's</b><span>Per question</span></div>' +
+          '<div><b class="' + pc.cls + '">' + pc.name + '</b><span>Target ' + Math.round(ts.tg / ts.of) + 's</span></div></div>' +
+          bandHTML(ts.acc, ts.ratio, tests.length < 3 ? 'Take ' + (3 - tests.length) + ' more Practice Test' + (tests.length === 2 ? '' : 's') + ' to make this steadier.' : 'From your last ' + tests.length + ' tests.') +
+          '<div class="sets" style="margin-top:12px">' + tests.map(function (t) {
+            var r = t.ms / (t.tg * 1000);
+            return '<i class="' + (r <= 0.8 ? 'bg4' : r <= 1.2 ? 'bg3' : r <= 1.6 ? 'bg2' : 'bg1') + '" style="height:' + Math.max(8, Math.min(100, Math.round(r * 60))) + '%"><b>' + clock(t.ms) + '</b></i>';
+          }).join('') + '</div><div class="small">Time for each test (taller = slower). Blue/green = on pace, orange/pink = slow.</div></div>';
+      } else if (progress.answered) {
+        h += '<div class="card"><div class="h" style="font-size:18px">⏱ Speed & band image</div><div class="sub">Take a timed 📝 Practice Test to see your speed and a rough band image.</div>' +
+          '<div class="row"><button class="btn primary" id="dTest2">📝 Practice Test</button></div></div>';
+      }
       h += '<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="h" style="font-size:18px;flex:1">By grammar point</div>' +
         '<div class="seg"><button data-s="all" class="' + (sort === 'all' ? 'on' : '') + '">All</button><button data-s="weak" class="' + (sort === 'weak' ? 'on' : '') + '">Weakest first</button></div></div>' +
         '<div class="glist">' + rows.map(function (g) { return growHTML(g, weakIds); }).join('') + '</div>' +
@@ -807,12 +917,13 @@ body.on-title #playScreen { display: none; }
           return '<i class="' + (p < 0.5 ? 'bg1' : p < 0.7 ? 'bg2' : p < 0.85 ? 'bg3' : 'bg4') + '" style="height:' + Math.max(4, Math.round(p * 100)) + '%"><b>' + s.n + '/' + s.of + '</b></i>';
         }).join('') + '</div><div class="small">' + progress.setsDone + ' sets done' + (progress.best ? ' · best Practice Test: ' + progress.best + ' / 10' : '') + '</div></div>';
       }
-      h += '<div class="small" style="text-align:center">These levels are for practice only. They are not an official IELTS band score.</div>';
+      h += '<div class="small" style="text-align:center">These levels and the band image are for practice only. They are not an official IELTS band score.</div>';
       setInner(h);
       inner.querySelectorAll('[data-g]').forEach(function (b) { b.addEventListener('click', function () { sfx.tap(); openGrammar(b.getAttribute('data-g'), 'dash'); }); });
       inner.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function () { sort = b.getAttribute('data-s'); settings.dashSort = sort; saveSettings(); sfx.tap(); draw(); }); });
       if ($('dWeak')) $('dWeak').addEventListener('click', function () { sfx.tap(); startSet('weak'); });
       if ($('dTest')) $('dTest').addEventListener('click', function () { sfx.tap(); startSet('test'); });
+      if ($('dTest2')) $('dTest2').addEventListener('click', function () { sfx.tap(); startSet('test'); });
     }
     draw();
   }
