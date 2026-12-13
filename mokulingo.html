@@ -30,6 +30,8 @@
     形ごとの目安の時間(TARGET_SEC)とくらべてペース(Quick / On pace / A bit slow / Slow)を出し、
     正答率とペースから「だいたいのバンドのイメージ」(bandOf()。文法だけの練習の目安で公式ではない、と画面に書く)を
     結果画面(そのテスト)と Dashboard(最近5回の Practice Test)に出す。記録は progress.tests。
+    v0.3.1(同じ日、保護者の依頼): 🎯 Weak Spots も時間を測る(時間・1問あたり・ペースだけ)。苦手な文法だけの問題なので
+    バンドのイメージには入れず、記録も別(progress.weakTests)。Dashboard の Speed のカードに Weak Spots のペースも1行。
   - 🎯 Weak Spots: 理解度の低い3つの文法から 10問。 📚 Grammar Topics: 1つの文法から 10問。
   - 📊 Dashboard: 文法ごとの理解度(最近の8回。新しいほど重く数え、4回未満は割り引く)・苦手 Top3・
     問題の形ごと / IELTS のパートごとの正答率・最近のセット。公式のバンドスコアではないと画面にも書く。
@@ -267,7 +269,7 @@ body.on-title #playScreen { display: none; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.3.0 · Updated Dec 13, 2026</div>
+<div id="buildInfo">v0.3.1 · Updated Dec 13, 2026</div>
 
 <div id="titleScreen">
   <span class="bgw" style="left:6%;top:12%">has been</span><span class="bgw" style="right:7%;top:24%;animation-delay:-2s">the</span>
@@ -365,7 +367,7 @@ body.on-title #playScreen { display: none; }
     if (!p || p.version !== 1) p = {};
     return { version: 1, gameId: GAME_ID, q: p.q || {}, hist: p.hist || {}, types: p.types || {}, ctx: p.ctx || {}, sets: p.sets || [],
       answered: p.answered | 0, correct: p.correct | 0, played: p.played | 0, setsDone: p.setsDone | 0, best: p.best | 0, perfect: p.perfect | 0,
-      tests: p.tests || [], mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
+      tests: p.tests || [], weakTests: p.weakTests || [], mointClaims: p.mointClaims || {}, solved: p.solved | 0, mastered: p.mastered | 0, total: p.total | 0, updatedAt: p.updatedAt || null };
   }
   var progress = loadProgress();
   function save() {
@@ -588,7 +590,7 @@ body.on-title #playScreen { display: none; }
     } else { list = pickMixed(QS, SET_LEN); title = '📝 Practice Test'; }
     progress.played++; save();
     // 選択肢は毎回並べかえる(A〜D の位置を覚えないように)
-    set = { kind: kind, gid: gid || null, list: list, i: 0, res: [], st: null, timed: kind === 'test', times: [],
+    set = { kind: kind, gid: gid || null, list: list, i: 0, res: [], st: null, timed: kind === 'test' || kind === 'weak', times: [],
       order: list.map(function (q) { return q.options ? shuffle([0, 1, 2, 3]) : null; }) };
     showPlay(title);
     renderQ();
@@ -744,13 +746,21 @@ body.on-title #playScreen { display: none; }
       '<div class="ex"><b>Example:</b> ' + esc(q.example) + '</div></div></div></div>';
   }
 
-  function timeHTML(t) {
+  function weakLine() {
+    var w = progress.weakTests.slice(-5);
+    if (!w.length) return '';
+    var s = testSum(w), pc = paceOf(s.ratio);
+    return '<div class="mini" style="margin-top:10px;grid-template-columns:110px 1fr auto"><span>🎯 Weak Spots</span><span class="bar"><i class="' + (s.ratio <= 0.8 ? 'bg4' : s.ratio <= 1.2 ? 'bg3' : s.ratio <= 1.6 ? 'bg2' : 'bg1') +
+      '" style="width:' + Math.round(s.acc) + '%"></i></span><span class="n">' + Math.round(s.acc) + '% · ' + Math.round(s.ms / s.of / 1000) + 's · <b class="' + pc.cls + '">' + pc.name + '</b></span></div>';
+  }
+  function timeHTML(t, weak) {
     var ratio = t.ms / (t.tg * 1000), pc = paceOf(ratio);
     var recent = testSum(progress.tests.slice(-5)), k = Math.min(5, progress.tests.length);
     return '<div class="timeBox"><div><b>⏱ ' + clock(t.ms) + '</b><span>Time</span></div><div><b>' + Math.round(t.ms / t.of / 1000) + 's</b><span>Per question</span></div>' +
       '<div><b class="' + pc.cls + '">' + pc.name + '</b><span>Target ' + clock(t.tg * 1000) + '</span></div></div>' +
       '<div class="small" style="text-align:center;margin-top:4px">' + esc(pc.tip) + '</div>' +
-      bandHTML(t.n / t.of * 100, ratio, 'From this test' + (k > 1 ? ' (your last ' + k + ' tests: ' + bandOf(recent.acc, recent.ratio).label + ')' : '') + '.');
+      (weak ? '<div class="small" style="text-align:center;margin-top:2px">Weak Spots are your hardest grammar points, so they are not used for the band image. Take a 📝 Practice Test for that.</div>' :
+      bandHTML(t.n / t.of * 100, ratio, 'From this test' + (k > 1 ? ' (your last ' + k + ' tests: ' + bandOf(recent.acc, recent.ratio).label + ')' : '') + '.'));
   }
   function endSet() {
     var n = set.res.filter(Boolean).length, len = set.list.length;
@@ -762,7 +772,8 @@ body.on-title #playScreen { display: none; }
     if (set.timed && set.times.length === len) {
       var tg = set.list.reduce(function (a, q) { return a + (TARGET_SEC[q.type] || 30); }, 0);
       test = { d: today(), n: n, of: len, ms: set.times.reduce(function (a, b) { return a + b; }, 0), tg: tg };
-      progress.tests = progress.tests.concat([test]).slice(-20);
+      if (set.kind === 'weak') progress.weakTests = progress.weakTests.concat([test]).slice(-20);
+      else progress.tests = progress.tests.concat([test]).slice(-20);
     }
     var lines = [['Right answers: ' + n + ' × 5', earn(n * 5)]];
     if (n === len && len >= 5) { progress.perfect++; lines.push(['All ' + len + ' right! ⭐', earn(20)]); }
@@ -785,7 +796,7 @@ body.on-title #playScreen { display: none; }
     var newly = GRAMMARS.filter(function (g) { return !beforeMastered[g.id] && progress.mointClaims['g:' + g.id]; });
     var h = '<div class="card"><div class="host">' + avatar() + '<div class="bub"><div class="who">MOKU</div><p>' + esc(msg) + '</p>' +
       (newly.length ? '<p style="margin-top:4px"><b>New mastered: ' + newly.map(function (g) { return g.em + ' ' + esc(g.short); }).join(', ') + '!</b></p>' : '') + '</div></div>' +
-      '<div class="bigNum">' + n + ' / ' + len + '</div>' + (test ? timeHTML(test) : '') + mointBox(lines) +
+      '<div class="bigNum">' + n + ' / ' + len + '</div>' + (test ? timeHTML(test, set.kind === 'weak') : '') + mointBox(lines) +
       '<div class="h2">This set by grammar</div><div class="glist">' + ord.map(function (gid) {
         var b = by[gid], lv = level(gid), m = mastery(gid);
         return '<div class="grow"><span class="e">' + G[gid].em + '</span><span style="flex:1;min-width:0"><span class="nm">' + esc(G[gid].name) +
@@ -896,10 +907,10 @@ body.on-title #playScreen { display: none; }
           '<div class="sets" style="margin-top:12px">' + tests.map(function (t) {
             var r = t.ms / (t.tg * 1000);
             return '<i class="' + (r <= 0.8 ? 'bg4' : r <= 1.2 ? 'bg3' : r <= 1.6 ? 'bg2' : 'bg1') + '" style="height:' + Math.max(8, Math.min(100, Math.round(r * 60))) + '%"><b>' + clock(t.ms) + '</b></i>';
-          }).join('') + '</div><div class="small">Time for each test (taller = slower). Blue/green = on pace, orange/pink = slow.</div></div>';
+          }).join('') + '</div><div class="small">Time for each test (taller = slower). Blue/green = on pace, orange/pink = slow.</div>' + weakLine() + '</div>';
       } else if (progress.answered) {
         h += '<div class="card"><div class="h" style="font-size:18px">⏱ Speed & band image</div><div class="sub">Take a timed 📝 Practice Test to see your speed and a rough band image.</div>' +
-          '<div class="row"><button class="btn primary" id="dTest2">📝 Practice Test</button></div></div>';
+          weakLine() + '<div class="row"><button class="btn primary" id="dTest2">📝 Practice Test</button></div></div>';
       }
       h += '<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="h" style="font-size:18px;flex:1">By grammar point</div>' +
         '<div class="seg"><button data-s="all" class="' + (sort === 'all' ? 'on' : '') + '">All</button><button data-s="weak" class="' + (sort === 'weak' ? 'on' : '') + '">Weakest first</button></div></div>' +
