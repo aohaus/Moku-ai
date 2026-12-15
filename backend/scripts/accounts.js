@@ -12,6 +12,9 @@
 //                                                           sits in the shell history. Logs the admin
 //                                                           page out everywhere
 //
+// PINs and the passphrase are written without the API's pepper (this has no
+// AUTH_SECRET); the API rewrites them with the pepper at the next login.
+//
 // Table name defaults to "moku-accounts" (template.yaml); override with ACCOUNTS_TABLE_NAME.
 
 process.env.ACCOUNTS_TABLE_NAME = process.env.ACCOUNTS_TABLE_NAME || "moku-accounts";

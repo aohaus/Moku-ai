@@ -1,10 +1,17 @@
 const crypto = require("crypto");
 
-// PINs are short (4–8 digits), so the hash is only one layer of defence —
-// the real protection is the per-account lockout in accountApi.js.
+// PINs are short (4–8 digits), so the hash alone can't protect them: with a
+// copy of the table, all 1,000,000 six-digit PINs can be tried offline.
+// So the API mixes in a pepper — a key derived from AUTH_SECRET, which lives
+// only in the Lambda's settings, never in the table — before scrypt
+// ("scrypt2$…"). A leaked table without that key can't be cracked.
+// Old "scrypt$…" hashes (and the ones the parent's CLI writes, which has no
+// AUTH_SECRET) still work and are rehashed with the pepper on the next login.
+// The real defence against online guessing is the lockout in accountApi.js.
 // scrypt N=2^14 needs ~16 MB, well within the Lambda's memory.
 const SCRYPT = { N: 16384, r: 8, p: 1 };
 const KEY_LEN = 32;
+const PEPPERED = "scrypt2";
 
 function scrypt(pin, salt) {
   return new Promise((resolve, reject) => {
@@ -12,18 +19,35 @@ function scrypt(pin, salt) {
   });
 }
 
-async function hashPin(pin) {
-  const salt = crypto.randomBytes(16);
-  const key = await scrypt(pin, salt);
-  return `scrypt$${salt.toString("base64")}$${key.toString("base64")}`;
+// The pepper key: its own label, so it is never the same bytes as the
+// token-signing key. Changing AUTH_SECRET changes it (see backend/README.md).
+function pepperKey(authSecret) {
+  return authSecret ? crypto.createHmac("sha256", authSecret).update("moku-pin-pepper-v1").digest() : null;
 }
 
-async function verifyPin(pin, stored) {
+const peppered = (pin, pepper) => crypto.createHmac("sha256", pepper).update(String(pin)).digest();
+
+async function hashPin(pin, pepper) {
+  const salt = crypto.randomBytes(16);
+  const key = await scrypt(pepper ? peppered(pin, pepper) : pin, salt);
+  return `${pepper ? PEPPERED : "scrypt"}$${salt.toString("base64")}$${key.toString("base64")}`;
+}
+
+async function verifyPin(pin, stored, pepper) {
   const [scheme, saltB64, keyB64] = String(stored || "").split("$");
-  if (scheme !== "scrypt" || !saltB64 || !keyB64) return false;
-  const key = await scrypt(pin, Buffer.from(saltB64, "base64"));
+  if (!saltB64 || !keyB64) return false;
+  let input;
+  if (scheme === "scrypt") input = pin;
+  else if (scheme === PEPPERED && pepper) input = peppered(pin, pepper);
+  else return false;
+  const key = await scrypt(input, Buffer.from(saltB64, "base64"));
   const expected = Buffer.from(keyB64, "base64");
   return key.length === expected.length && crypto.timingSafeEqual(key, expected);
+}
+
+// An old hash without the pepper: rewrite it after a good login.
+function needsRehash(stored, pepper) {
+  return !!pepper && !String(stored || "").startsWith(`${PEPPERED}$`);
 }
 
 // Burn the same CPU as a real check so "no such ID" and "wrong PIN" take
@@ -103,6 +127,6 @@ function checkPassphrase(pass, loginId) {
 }
 
 module.exports = {
-  hashPin, verifyPin, burnPinCheck, isWeakPin, pinFormatOk, checkPassphrase,
+  hashPin, verifyPin, needsRehash, pepperKey, burnPinCheck, isWeakPin, pinFormatOk, checkPassphrase,
   PIN_MAX, PIN_LOGIN_RE, PASSPHRASE_MIN, PASSPHRASE_MAX,
 };

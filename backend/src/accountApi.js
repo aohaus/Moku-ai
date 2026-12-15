@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const { json } = require("./response");
 const token = require("./token");
 const MokuOntology = require("./vendor/moku-ontology");
-const { hashPin, verifyPin, burnPinCheck, isWeakPin, pinFormatOk, PIN_MAX, PIN_LOGIN_RE, PASSPHRASE_MAX } = require("./pin");
+const { hashPin, verifyPin, needsRehash, pepperKey, burnPinCheck, isWeakPin, pinFormatOk, PIN_MAX, PIN_LOGIN_RE, PASSPHRASE_MAX } = require("./pin");
 const settings = require("./settings");
 const Alley = require("./alley");
 const Wrap = require("./wrap");
@@ -278,6 +278,7 @@ function createAccountApi(store, config) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
   const gameSettings = settings.createSettings(store, { now });
+  const pepper = pepperKey(authSecret);
   const pinMinLength = async () => (await gameSettings.get())["auth.pinMinLength"];
 
   // Resolves the bearer token to the current user record, or null.
@@ -416,7 +417,7 @@ function createAccountApi(store, config) {
       loginId,
       uid: crypto.randomBytes(8).toString("hex"),
       displayName,
-      pinHash: await hashPin(pin),
+      pinHash: await hashPin(pin, pepper),
       pinLen: pin.length,
       tv: 1,
       failCount: 0,
@@ -465,7 +466,7 @@ function createAccountApi(store, config) {
     if (body.pin) {
       const invalid = checkPin(String(body.pin), await pinMinLength());
       if (invalid) return invalid;
-      fields.pinHash = await hashPin(String(body.pin));
+      fields.pinHash = await hashPin(String(body.pin), pepper);
       fields.pinLen = String(body.pin).length;
       fields.tv = target.tv + 1;
     }
@@ -652,7 +653,7 @@ function createAccountApi(store, config) {
         retryAfterSec: Math.ceil((user.lockedUntil - t) / 1000),
       });
     }
-    if (!(await verifyPin(pin, user.pinHash))) {
+    if (!(await verifyPin(pin, user.pinHash, pepper))) {
       const failCount = (user.failCount || 0) + 1;
       const locking = failCount % FAILS_PER_LOCK === 0;
       const lockedUntil = locking ? t + lockMs(failCount) : user.lockedUntil || 0;
@@ -666,7 +667,8 @@ function createAccountApi(store, config) {
       return badCredentials();
     }
     // pinLen: learn the length of PINs set before it was recorded.
-    await store.updateUser(loginId, { failCount: 0, lockedUntil: 0, lastSeenAt: t, pinLen: pin.length });
+    const rehash = needsRehash(user.pinHash, pepper) ? { pinHash: await hashPin(pin, pepper) } : {};
+    await store.updateUser(loginId, { failCount: 0, lockedUntil: 0, lastSeenAt: t, pinLen: pin.length, ...rehash });
     await record("login", user, null, device);
     return json(200, { token: issueToken(user, authSecret, t), user: publicUser(user) });
   }
@@ -697,7 +699,7 @@ function createAccountApi(store, config) {
       await burnPinCheck(pass);
       return err(403, "passphrase_not_set", "Set the admin passphrase first.");
     }
-    if (!(await verifyPin(pass, user.passHash))) {
+    if (!(await verifyPin(pass, user.passHash, pepper))) {
       const passFail = (user.passFail || 0) + 1;
       const locking = passFail % FAILS_PER_LOCK === 0;
       const passLockedUntil = locking ? t + lockMs(passFail) : user.passLockedUntil || 0;
@@ -710,19 +712,20 @@ function createAccountApi(store, config) {
       }
       return bad();
     }
-    await store.updateUser(loginId, { passFail: 0, passLockedUntil: 0, lastSeenAt: t });
+    const rehash = needsRehash(user.passHash, pepper) ? { passHash: await hashPin(pass, pepper) } : {};
+    await store.updateUser(loginId, { passFail: 0, passLockedUntil: 0, lastSeenAt: t, ...rehash });
     await record("login", user, { admin: true }, device);
     return json(200, { token: issueAdminToken(user, authSecret, t), user: publicUser(user) });
   }
 
   async function changePin(user, body, device) {
-    if (!(await verifyPin(String(body.currentPin ?? ""), user.pinHash))) {
+    if (!(await verifyPin(String(body.currentPin ?? ""), user.pinHash, pepper))) {
       return err(401, "bad_credentials", "Current PIN is wrong.");
     }
     const pin = String(body.newPin ?? "");
     const invalid = checkPin(pin, await pinMinLength());
     if (invalid) return invalid;
-    const updated = { ...user, pinHash: await hashPin(pin), pinLen: pin.length, tv: user.tv + 1 };
+    const updated = { ...user, pinHash: await hashPin(pin, pepper), pinLen: pin.length, tv: user.tv + 1 };
     await store.updateUser(user.loginId, { pinHash: updated.pinHash, pinLen: pin.length, tv: updated.tv });
     await record("pin_change", user, null, device);
     return json(200, { token: issueToken(updated, authSecret, now()), user: publicUser(updated) });

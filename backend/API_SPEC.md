@@ -116,7 +116,7 @@ DynamoDB `moku-accounts`(`pk` + `sk`):
 
 | pk | sk | 内容 |
 | --- | --- | --- |
-| `LOGIN#<loginId>` | `PROFILE` | `loginId` `uid`(公開用ランダムID) `displayName` `pinHash`(scrypt) `pinLen`(PIN の桁数。PIN を決めた時とログインの時に書く。古いアカウントはまだない) `tv`(トークン世代) `failCount` `lockedUntil`。管理者だけ `passHash`(管理画面のパスフレーズ、scrypt) `passVer`(パスフレーズの世代) `passFail` `passLockedUntil` `lastSeenAt`(最終アクセス、ミリ秒) `createdAt` |
+| `LOGIN#<loginId>` | `PROFILE` | `loginId` `uid`(公開用ランダムID) `displayName` `pinHash`(`scrypt2$…` = AuthSecret から作ったペッパーの HMAC+scrypt。前の `scrypt$…` と `scripts/accounts.js` が書いた形はペッパーなしで、次のログインで書き直す) `pinLen`(PIN の桁数。PIN を決めた時とログインの時に書く。古いアカウントはまだない) `tv`(トークン世代) `failCount` `lockedUntil`。管理者だけ `passHash`(管理画面のパスフレーズ、`pinHash` と同じ形) `passVer`(パスフレーズの世代) `passFail` `passLockedUntil` `lastSeenAt`(最終アクセス、ミリ秒) `createdAt` |
 | `LOGIN#<loginId>` | `SAVE` | `data`(localStorage キー→値 のJSON文字列、300KBまで) `rev` `updatedAt` `device` |
 | `META` | `USERS` | `count` — 登録時にトランザクションで +1 し、`MaxUsers` を超えないようにする |
 

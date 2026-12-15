@@ -669,3 +669,30 @@ test("admin page: passphrase login of its own; the hub's PIN token can't open /a
   await store.updateUser("admin", { passHash: undefined });
   assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" })).body.error, "passphrase_not_set");
 });
+
+test("PIN hashes carry a pepper from AUTH_SECRET; old hashes still log in and are rewritten", async () => {
+  const pin = require("../src/pin");
+  const { call, register, store, makeAdmin } = setup();
+  await register("pepa", "258094");
+  const fresh = await store.getUser("pepa");
+  assert.match(fresh.pinHash, /^scrypt2\$/);
+  // Without the key the table's hash is useless: the same PIN doesn't verify.
+  assert.equal(await pin.verifyPin("258094", fresh.pinHash), false);
+  assert.equal(await pin.verifyPin("258094", fresh.pinHash, pin.pepperKey("another-secret-another-secret-0000")), false);
+  assert.equal(await pin.verifyPin("258094", fresh.pinHash, pin.pepperKey(SECRET)), true);
+
+  // A hash from before the pepper (or from the parent's CLI) logs in once…
+  await store.updateUser("pepa", { pinHash: await pin.hashPin("482619") });
+  const res = await call("POST", "/auth/login", { loginId: "pepa", pin: "482619" });
+  assert.equal(res.status, 200);
+  // …and is rewritten with the pepper.
+  const after = await store.getUser("pepa");
+  assert.match(after.pinHash, /^scrypt2\$/);
+  assert.equal((await call("POST", "/auth/login", { loginId: "pepa", pin: "482619" })).status, 200);
+  assert.equal((await call("POST", "/auth/login", { loginId: "pepa", pin: "369147" })).status, 401);
+
+  // The admin passphrase too (the CLI writes it without the pepper).
+  await makeAdmin();
+  assert.match((await store.getUser("admin")).passHash, /^scrypt2\$/);
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS })).status, 200);
+});
