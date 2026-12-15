@@ -6,6 +6,7 @@ const { hashPin, verifyPin, needsRehash, pepperKey, burnPinCheck, isWeakPin, pin
 const settings = require("./settings");
 const Alley = require("./alley");
 const Wrap = require("./wrap");
+const WebAuthn = require("./webauthn");
 
 // Accounts + cloud save for Moku Series (see API_SPEC.md "Accounts").
 // The routing/validation here is storage-agnostic: `store` is either
@@ -51,6 +52,13 @@ const ERROR_STATUSES = ["new", "fix", "watch", "ignore"];
 const ERROR_KINDS = ["error", "rejection", "resource"];
 // Save keys that change without anyone playing (sync stamps, hub streak).
 const NOT_PLAY_KEYS = [/^moku:meta:/, /^moku:stats:/];
+
+// Passkeys (Face ID / Touch ID, see webauthn.js). A challenge is a signed
+// token that lives this long; at most this many passkeys per account.
+const PASSKEY_CHALLENGE_SEC = 5 * 60;
+const PASSKEY_TIMEOUT_MS = 2 * 60 * 1000;
+const MAX_PASSKEYS = 10;
+const MAX_PASSKEY_LABEL = 40;
 
 // Every 5th wrong PIN in a row locks the ID: 15 min, then 30, 60 … up to 24 h.
 const FAILS_PER_LOCK = 5;
@@ -169,6 +177,8 @@ function adminView(user, save, t) {
     // Digits in their PIN (set when the PIN is set, or at their next login;
     // null = not known yet). Lets the parent see who still has an old short PIN.
     pinLength: user.pinLen || null,
+    // Face ID / Touch ID keys (just how many; listUsers leaves the keys out).
+    passkeys: user.passkeyCount ?? (user.passkeys || []).length,
     ...(isAdmin(user) ? { passphraseSet: !!(user.passHash || user.hasPass) } : {}),
     save: save ? { rev: save.rev, updatedAt: save.updatedAt, device: save.device || "" } : null,
   };
@@ -274,6 +284,9 @@ function issueAdminToken(user, secret, now) {
 
 function createAccountApi(store, config) {
   const { authSecret, inviteCode, maxUsers = 100, now = () => Date.now(), restampBudgetMs = RESTAMP_BUDGET_MS } = config;
+  // Sites a passkey may be made / used on (exact origins; the RP ID is the
+  // host). From the API's CORS origins in production; empty = passkeys off.
+  const passkeyOrigins = (config.passkeyOrigins || []).filter((o) => /^(https:\/\/[a-z0-9.-]+|http:\/\/localhost(:\d+)?)$/.test(o));
   if (!authSecret || authSecret.length < 32) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
@@ -470,6 +483,12 @@ function createAccountApi(store, config) {
       fields.pinLen = String(body.pin).length;
       fields.tv = target.tv + 1;
     }
+    if (body.clearPasskeys) {
+      // The admin's own passkey is cleared with scripts/accounts.js (so a
+      // stolen admin page session can't swap it).
+      if (isAdmin(target)) return err(400, "use_cli", "Clear the admin passkey with scripts/accounts.js.");
+      fields.passkeys = [];
+    }
     if (body.pin || body.unlock) {
       fields.failCount = 0;
       fields.lockedUntil = 0;
@@ -494,6 +513,7 @@ function createAccountApi(store, config) {
     if (fields.displayName) changes.push("displayName");
     if (body.pin) changes.push("pin");
     else if (body.unlock) changes.push("unlock");
+    if (body.clearPasskeys) changes.push("passkeys");
     const saves = await store.listSaves();
     const updated = await store.getUser(newId);
     if (changes.length) {
@@ -677,7 +697,7 @@ function createAccountApi(store, config) {
   // Its own wrong-try counter and lock, so guessing at the admin page can't
   // lock the admin out of the hub, and the other way round. Same answer and
   // the same scrypt work for "no such ID", "not the admin" and "wrong".
-  async function adminLogin(body, device) {
+  async function adminLogin(body, device, origin) {
     const loginId = normalizeLoginId(body.loginId);
     const pass = String(body.passphrase ?? "");
     const bad = () => err(401, "bad_credentials", "ID or passphrase is wrong.");
@@ -713,9 +733,166 @@ function createAccountApi(store, config) {
       return bad();
     }
     const rehash = needsRehash(user.passHash, pepper) ? { passHash: await hashPin(pass, pepper) } : {};
-    await store.updateUser(loginId, { passFail: 0, passLockedUntil: 0, lastSeenAt: t, ...rehash });
-    await record("login", user, { admin: true }, device);
+    await store.updateUser(loginId, { passFail: 0, passLockedUntil: 0, ...rehash });
+    // Second step: Face ID / Touch ID. The first time (no admin passkey yet)
+    // the passphrase lets the admin make one; after that it is required.
+    return adminPasskeyStep(user, origin);
+  }
+
+  // ---------- passkeys (Face ID / Touch ID) ----------
+
+  const b64url = (s) => Buffer.from(s, "utf8").toString("base64url");
+  const challengeFor = (payload) => b64url(token.sign({ ...payload, n: crypto.randomBytes(9).toString("base64url") }, authSecret, now(), PASSKEY_CHALLENGE_SEC));
+  const rpOf = (origin) => (passkeyOrigins.includes(origin) ? new URL(origin).hostname : null);
+  const passkeysOff = () => err(404, "passkeys_off", "Face ID login isn't available here.");
+  const descriptor = (c) => ({ type: "public-key", id: c.id });
+
+  function creationOptions(user, rpId, challenge, exclude) {
+    return {
+      challenge,
+      rp: { id: rpId, name: "Moku Series" },
+      // uid, not the Player ID: the ID is half of the login and can be renamed.
+      user: { id: b64url(user.uid), name: user.displayName, displayName: user.displayName },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
+      excludeCredentials: exclude.map(descriptor),
+      attestation: "none",
+      timeout: PASSKEY_TIMEOUT_MS,
+    };
+  }
+
+  function keptCredential(made, rpId, extra) {
+    return { ...made.credential, rp: rpId, at: new Date(now()).toISOString(), used: null, ...extra };
+  }
+
+  async function adminPasskeyStep(user, origin) {
+    const rpId = rpOf(origin);
+    if (!rpId) return err(400, "origin_not_allowed", "Open the admin page from the Moku Series site.");
+    const mine = (user.passkeys || []).filter((c) => c.admin);
+    const here = mine.filter((c) => c.rp === rpId);
+    if (mine.length && !here.length) {
+      return err(403, "passkey_other_site", "Your admin passkey was made on another site.", { site: mine[0].rp });
+    }
+    const mode = mine.length ? "verify" : "setup";
+    const challenge = challengeFor({ p: "pka", lid: user.loginId, av: user.passVer || 0, mode, rp: rpId });
+    const options = mode === "setup"
+      ? creationOptions(user, rpId, challenge, [])
+      : { challenge, rpId, allowCredentials: here.map(descriptor), userVerification: "required", timeout: PASSKEY_TIMEOUT_MS };
+    return json(200, { passkey: { mode, options } });
+  }
+
+  async function adminPasskeyFinish(body, device) {
+    const bad = () => err(401, "passkey_failed", "Face ID / Touch ID didn't work. Please try again.");
+    const cred = body.credential;
+    const setup = typeof cred?.response?.attestationObject === "string";
+    let step, made, assertion;
+    try {
+      if (setup) {
+        made = WebAuthn.verifyRegistration(cred, passkeyOrigins);
+        step = token.verify(made.challenge, authSecret, now());
+      } else {
+        assertion = WebAuthn.readAssertion(cred, passkeyOrigins);
+        step = token.verify(assertion.cd.challenge, authSecret, now());
+      }
+    } catch {
+      return bad();
+    }
+    if (!step || step.p !== "pka" || step.mode !== (setup ? "setup" : "verify")) return bad();
+    const user = await store.getUser(step.lid);
+    if (!user || !isAdmin(user) || (user.passVer || 0) !== step.av || !user.passHash) return bad();
+    const mine = (user.passkeys || []).filter((c) => c.admin);
+    const t = now();
+    if (setup) {
+      if (mine.length || made.rpId !== step.rp) return bad();   // set up once; the CLI clears it
+      const passkeys = [...(user.passkeys || []), keptCredential(made, made.rpId, { admin: true, label: cleanLabel(body.label) || device, used: new Date(t).toISOString() })];
+      await store.updateUser(user.loginId, { passkeys, lastSeenAt: t });
+      await record("passkey_add", user, { admin: true }, device);
+    } else {
+      const c = mine.find((k) => k.id === assertion.id && k.rp === assertion.cd.rpId);
+      if (!c) return bad();
+      try {
+        c.count = WebAuthn.verifyAssertion(assertion, c);
+      } catch {
+        await record("login_failed", user, { reason: "passkey", admin: true }, device);
+        return bad();
+      }
+      c.used = new Date(t).toISOString();
+      await store.updateUser(user.loginId, { passkeys: user.passkeys, lastSeenAt: t });
+    }
+    await record("login", user, { admin: true, passkey: true }, device);
     return json(200, { token: issueAdminToken(user, authSecret, t), user: publicUser(user) });
+  }
+
+  function cleanLabel(s) {
+    return typeof s === "string" ? s.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, MAX_PASSKEY_LABEL) : "";
+  }
+
+  // POST /auth/passkey/options {purpose: "login"} — anyone; {purpose: "register"} — logged in.
+  async function passkeyOptions(event, body) {
+    const rpId = rpOf(event.headers?.origin || event.headers?.Origin);
+    if (!rpId) return passkeysOff();
+    if (body.purpose === "login") {
+      return json(200, { options: { challenge: challengeFor({ p: "pkl", rp: rpId }), rpId, userVerification: "required", timeout: PASSKEY_TIMEOUT_MS } });
+    }
+    if (body.purpose !== "register") return err(400, "invalid_purpose", "purpose must be login or register");
+    const user = await authenticate(event);
+    if (!user) return err(401, "unauthorized", "Please log in again.");
+    const mine = user.passkeys || [];
+    if (mine.length >= MAX_PASSKEYS) return err(403, "too_many_passkeys", "This account has too many Face ID logins. Ask a parent to clear them.");
+    const challenge = challengeFor({ p: "pkr", lid: user.loginId, uid: user.uid, tv: user.tv, rp: rpId });
+    return json(200, { options: creationOptions(user, rpId, challenge, mine.filter((c) => c.rp === rpId)) });
+  }
+
+  // POST /auth/passkey/register (logged in): keep the new passkey.
+  async function passkeyRegister(user, body, device) {
+    let made, step;
+    try {
+      made = WebAuthn.verifyRegistration(body.credential, passkeyOrigins);
+      step = token.verify(made.challenge, authSecret, now());
+    } catch {
+      step = null;
+    }
+    if (!step || step.p !== "pkr" || step.lid !== user.loginId || step.uid !== user.uid || step.tv !== user.tv || step.rp !== made.rpId) {
+      return err(400, "passkey_failed", "Face ID / Touch ID didn't work. Please try again.");
+    }
+    const mine = user.passkeys || [];
+    if (mine.length >= MAX_PASSKEYS) return err(403, "too_many_passkeys", "This account has too many Face ID logins. Ask a parent to clear them.");
+    if (mine.some((c) => c.id === made.credential.id)) return json(200, { passkeys: mine.length });
+    const passkeys = [...mine, keptCredential(made, made.rpId, { label: cleanLabel(body.label) || device })];
+    await store.updateUser(user.loginId, { passkeys });
+    await record("passkey_add", user, null, device);
+    return json(201, { passkeys: passkeys.length });
+  }
+
+  // POST /auth/passkey/login: no Player ID needed — the passkey says whose it is.
+  async function passkeyLogin(body, device) {
+    const bad = () => err(401, "passkey_failed", "That Face ID login isn't set up for Moku here. Use your PIN.");
+    let a, step;
+    try {
+      a = WebAuthn.readAssertion(body.credential, passkeyOrigins);
+      step = token.verify(a.cd.challenge, authSecret, now());
+    } catch {
+      return bad();
+    }
+    if (!step || step.p !== "pkl" || step.rp !== a.cd.rpId || !a.userHandle) return bad();
+    const row = (await store.listUsers()).find((u) => u.uid === a.userHandle);
+    const user = row && (await store.getUser(row.loginId));
+    const c = user && (user.passkeys || []).find((k) => k.id === a.id && k.rp === a.cd.rpId);
+    if (!c) {
+      await record("login_failed", user || { loginId: "?" }, { reason: "passkey_unknown" }, device);
+      return bad();
+    }
+    try {
+      c.count = WebAuthn.verifyAssertion(a, c);
+    } catch {
+      await record("login_failed", user, { reason: "passkey" }, device);
+      return bad();
+    }
+    const t = now();
+    c.used = new Date(t).toISOString();
+    await store.updateUser(user.loginId, { passkeys: user.passkeys, lastSeenAt: t });
+    await record("login", user, { passkey: true }, device);
+    return json(200, { token: issueToken(user, authSecret, t), user: publicUser(user) });
   }
 
   async function changePin(user, body, device) {
@@ -799,11 +976,20 @@ function createAccountApi(store, config) {
       if (route === "POST /auth/register" || route === "POST /auth/login" || route === "POST /auth/admin-login") {
         const body = parseBody(event);
         if (!body) return err(400, "invalid_json", "invalid JSON body");
-        if (route === "POST /auth/admin-login") return await adminLogin(body, device);
+        if (route === "POST /auth/admin-login") return await adminLogin(body, device, event.headers?.origin || event.headers?.Origin);
         return route === "POST /auth/login" ? await login(body, device) : await register(body, device);
       }
 
-      const authed = ["GET /auth/me", "POST /auth/pin", "GET /save", "PUT /save", "GET /players", "GET /players/kin", "GET /wrap"];
+      if (route === "POST /auth/passkey/options" || route === "POST /auth/passkey/login" || route === "POST /auth/admin-login/passkey") {
+        if (!passkeyOrigins.length) return passkeysOff();
+        const body = parseBody(event);
+        if (!body) return err(400, "invalid_json", "invalid JSON body");
+        if (route === "POST /auth/passkey/options") return await passkeyOptions(event, body);
+        if (route === "POST /auth/passkey/login") return await passkeyLogin(body, device);
+        return await adminPasskeyFinish(body, device);
+      }
+
+      const authed = ["GET /auth/me", "POST /auth/passkey/register", "POST /auth/pin", "GET /save", "PUT /save", "GET /players", "GET /players/kin", "GET /wrap"];
       const adminUser = /^\/admin\/users\/([^/]+)$/.exec(path);
       const adminError = /^\/admin\/errors\/([0-9a-f]{16})$/.exec(path);
       const adminRoute =
@@ -850,6 +1036,7 @@ function createAccountApi(store, config) {
 
       const body = parseBody(event);
       if (!body) return err(400, "invalid_json", "invalid JSON body");
+      if (route === "POST /auth/passkey/register") return passkeyOrigins.length ? await passkeyRegister(user, body, device) : passkeysOff();
       return route === "POST /auth/pin" ? await changePin(user, body, device) : await putSave(user, body, device);
     } catch (e) {
       console.error(e);
@@ -868,6 +1055,7 @@ exports.handler = async (event) => {
       authSecret: process.env.AUTH_SECRET,
       inviteCode: process.env.INVITE_CODE,
       maxUsers: parseInt(process.env.MAX_USERS, 10) || 100,
+      passkeyOrigins: String(process.env.PASSKEY_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
     });
   }
   return prodHandler(event);

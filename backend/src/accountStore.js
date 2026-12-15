@@ -156,7 +156,10 @@ async function listUsers() {
       })
     );
     // No secrets in the list: just whether the admin has a passphrase.
-    for (const { pk, sk, pinHash, passHash, ...u } of res.Items || []) users.push(passHash ? { ...u, hasPass: true } : u);
+    // Passkeys: only how many (their public keys stay on the profile).
+    for (const { pk, sk, pinHash, passHash, passkeys, ...u } of res.Items || []) {
+      users.push({ ...u, ...(passHash ? { hasPass: true } : {}), ...(passkeys?.length ? { passkeyCount: passkeys.length } : {}) });
+    }
     ExclusiveStartKey = res.LastEvaluatedKey;
   } while (ExclusiveStartKey);
   return users;

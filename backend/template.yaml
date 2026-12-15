@@ -115,6 +115,19 @@ Resources:
         "POST /auth/admin-login":
           ThrottlingBurstLimit: 5
           ThrottlingRateLimit: 1
+        "POST /auth/admin-login/passkey":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 1
+        # Face ID login: a few kids, each logging in now and then.
+        "POST /auth/passkey/options":
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 3
+        "POST /auth/passkey/login":
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 3
+        "POST /auth/passkey/register":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 1
         "GET /matches/{id}":
           ThrottlingBurstLimit: 80
           ThrottlingRateLimit: 40
@@ -203,6 +216,9 @@ Resources:
           ACCOUNTS_TABLE_NAME: !Ref AccountsTable
           INVITE_CODE: !Ref InviteCode
           MAX_USERS: !Ref MaxUsers
+          # Sites a passkey (Face ID / Touch ID) can be made on: the same
+          # sites CORS allows ("*" is ignored).
+          PASSKEY_ORIGINS: !Sub "${AllowedOrigin},${ExtraAllowedOrigin}"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref AccountsTable
@@ -224,6 +240,30 @@ Resources:
           Properties:
             ApiId: !Ref MokuScoresApi
             Path: /auth/admin-login
+            Method: POST
+        AdminLoginPasskey:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MokuScoresApi
+            Path: /auth/admin-login/passkey
+            Method: POST
+        PasskeyOptions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MokuScoresApi
+            Path: /auth/passkey/options
+            Method: POST
+        PasskeyLogin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MokuScoresApi
+            Path: /auth/passkey/login
+            Method: POST
+        PasskeyRegister:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MokuScoresApi
+            Path: /auth/passkey/register
             Method: POST
         Me:
           Type: HttpApi

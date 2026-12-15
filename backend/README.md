@@ -161,6 +161,7 @@ node scripts/accounts.js unlock aoi              # PIN・パスフレーズ間�
 node scripts/accounts.js delete aoi              # アカウントとクラウドセーブを削除
 node scripts/accounts.js create-admin admin <PIN> # 管理者アカウントを作る(2回目以降はPINの変更)
 node scripts/accounts.js admin-passphrase admin  # 管理画面のパスフレーズを決める・変える(画面に出さずに聞く)
+node scripts/accounts.js admin-passkey-reset admin # 管理画面のパスキー(Face ID / Touch ID)を消す(端末をなくした・買い替えた時)
 ```
 
 ## 管理者アカウントと管理画面
@@ -178,6 +179,8 @@ node scripts/accounts.js admin-passphrase admin    # 管理画面のパスフレ
 - **管理画面(`admin.html`)にはパスフレーズで入る**(2026-12-15〜)。PIN はハブで遊ぶ時だけ。パスフレーズは、自分にしか分からない単語を3〜4つスペースでつないだもの(例の形: 「単語 単語 単語 単語」)がおすすめ。コマンドは入力を画面に出さず、2回聞く(シェルの履歴にも残らない)。
 - パスフレーズを変えると、管理画面のセッションはみんなログアウトする。5回まちがえると管理画面だけロック(`unlock` で解除)。
 - ID は大文字・小文字を区別しない(`Admin` でログインできる)。PIN もパスフレーズも、このリポジトリやチャットに書かないこと。
+- **パスフレーズのあとに Face ID / Touch ID も必要**(2026-12-16〜、パスキー)。最初に管理画面に入った時だけ、その端末のパスキーを登録する画面が出る。以後はその端末(iCloud キーチェーンで同じ Apple ID の端末にも同期される)でしか入れない。パスキーはサイトごとなので、登録した方のアドレス(dechatgpt.com か aohaus.github.io)の `admin.html` から入る。端末をなくした・買い替えた時は `node scripts/accounts.js admin-passkey-reset <ID>` で消すと、次のログインでまた登録できる(パスフレーズの世代も上がり、管理画面のセッションはみんなログアウト)。
+- パスキーで受け付けるアドレスは `template.yaml` の `AllowedOrigin` と `ExtraAllowedOrigin`(Lambda の `PASSKEY_ORIGINS`)。
 - 管理者は100人の上限に数えず、Players 一覧にも出ない。
 - 同じコマンドをもう一度実行すると PIN の変更になる(管理者の端末はログアウト)。
 
