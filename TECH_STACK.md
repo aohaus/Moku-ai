@@ -78,7 +78,7 @@ UMD(ブラウザでは `window.<名前>`、Node では `require`)または IIFE�
 | 実行環境 | Lambda **Node.js 20.x**(CommonJS、128MB / Account は 256MB、Timeout 5s)。`sam build` なし(`backend/` をそのまま zip) |
 | 依存 | `@aws-sdk/client-dynamodb` / `@aws-sdk/lib-dynamodb` のみ(Lambda ランタイム同梱) |
 | DB | DynamoDB オンデマンド。`moku-accounts` はシングルテーブル設計(`pk`/`sk`、`ttl` で自動削除): アカウント・セーブ・`LOG#日付`・`ERR`・`CONFIG/SETTINGS`・`MATCH#`・`CHAL#`・`ROOM#`・`PLAYER#uid/…`。ほかに `moku-scores` |
-| 認証 | プレイヤーID + PIN(4〜6桁、**scrypt** ハッシュ、5回ミスでロック)。セッションは自前の HMAC-SHA256 トークン(JWT 風、ヘッダなし、90日)。ライブラリ不使用 |
+| 認証 | プレイヤーID + PIN(新しい PIN は 6〜8 桁・誕生日などは不可、前の 4〜5 桁もログインは可。AuthSecret から作ったペッパー+**scrypt** ハッシュ、5回ミスでロック)。管理画面は別のパスフレーズ(12 文字以上)と 12 時間の管理用トークン。セッションは自前の HMAC-SHA256 トークン(JWT 風、ヘッダなし、90日)。ライブラリ不使用 |
 | リアルタイム | **WebSocket なし**。ポーリング(1〜3秒)+ `version` による楽観的排他。サーバーは審判・中継のみ |
 | 主なソース | `backend/src/`: `accountApi.js` `accountStore.js` `matchApi.js` `challengeApi.js` `roomApi.js` `moyoParty.js` `wolfParty.js` `settings.js` `playCommon.js` `token.js` `pin.js` |
 | 設定値 | 時間・回数などは `backend/src/settings.js` の `SCHEMA` に置き、`admin.html` の「⚙️ 設定」から変更(ハードコーディングしない) |

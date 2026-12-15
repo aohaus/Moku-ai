@@ -68,6 +68,18 @@ const SCHEMA = [
     min: 7,
     max: 1825,
   },
+  // Logging in (accountApi.js, pin.js)
+  {
+    key: "auth.pinMinLength",
+    group: "ログイン",
+    label: "PIN の最小の桁数",
+    help: "新しく作る PIN と変える PIN の桁数(最大 8 桁)。今までの短い PIN はそのままログインできます(「👥 ユーザー」で PIN を変えると、この桁数以上になります)。誕生日のような日付・1212・123123 なども使えません。",
+    type: "int",
+    unit: "桁",
+    default: 6,
+    min: 4,
+    max: 8,
+  },
   // Moku Alley: the two CPU friends (alley.js)
   {
     key: "alley.enabled",

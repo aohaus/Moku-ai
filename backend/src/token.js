@@ -10,9 +10,9 @@ function b64url(buf) {
   return Buffer.from(buf).toString("base64url");
 }
 
-function sign(payload, secret, now = Date.now()) {
+function sign(payload, secret, now = Date.now(), ttlSec = TOKEN_TTL_SEC) {
   const iat = Math.floor(now / 1000);
-  const body = b64url(JSON.stringify({ ...payload, iat, exp: iat + TOKEN_TTL_SEC }));
+  const body = b64url(JSON.stringify({ ...payload, iat, exp: iat + ttlSec }));
   const mac = crypto.createHmac("sha256", secret).update(body).digest();
   return `${body}.${b64url(mac)}`;
 }

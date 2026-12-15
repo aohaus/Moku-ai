@@ -116,7 +116,7 @@ DynamoDB `moku-accounts`(`pk` + `sk`):
 
 | pk | sk | 内容 |
 | --- | --- | --- |
-| `LOGIN#<loginId>` | `PROFILE` | `loginId` `uid`(公開用ランダムID) `displayName` `pinHash`(scrypt) `tv`(トークン世代) `failCount` `lockedUntil` `lastSeenAt`(最終アクセス、ミリ秒) `createdAt` |
+| `LOGIN#<loginId>` | `PROFILE` | `loginId` `uid`(公開用ランダムID) `displayName` `pinHash`(`scrypt2$…` = AuthSecret から作ったペッパーの HMAC+scrypt。前の `scrypt$…` と `scripts/accounts.js` が書いた形はペッパーなしで、次のログインで書き直す) `pinLen`(PIN の桁数。PIN を決めた時とログインの時に書く。古いアカウントはまだない) `tv`(トークン世代) `failCount` `lockedUntil`。管理者だけ `passHash`(管理画面のパスフレーズ、`pinHash` と同じ形) `passVer`(パスフレーズの世代) `passFail` `passLockedUntil` `lastSeenAt`(最終アクセス、ミリ秒) `createdAt` |
 | `LOGIN#<loginId>` | `SAVE` | `data`(localStorage キー→値 のJSON文字列、300KBまで) `rev` `updatedAt` `device` |
 | `META` | `USERS` | `count` — 登録時にトランザクションで +1 し、`MaxUsers` を超えないようにする |
 
@@ -136,17 +136,18 @@ payload: `{ lid, uid, name, tv, iat, exp }`、有効期限90日。`Authorization
 ## `POST /auth/register`
 
 ```json
-{ "inviteCode": "…", "loginId": "aoi", "pin": "2580", "displayName": "Aoi" }
+{ "inviteCode": "…", "loginId": "aoi", "pin": "258094", "displayName": "Aoi" }
 ```
 - `loginId`: `[a-z0-9_-]{3,16}`(大文字は小文字に正規化)。
-- `pin`: 数字4〜6桁。同じ数字の繰り返し・連番(`1234` `9876` 等)は `weak_pin`。
+- `pin`: 数字。設定 `auth.pinMinLength`(初期値 6)〜8 桁。合わない時は `400 invalid_pin`(`minLength` `maxLength` つき)。同じ数字の繰り返し・連番(`123456` `987654` 等)・短い並びのくり返し(`121212` `123123`)・`112233`・左右対称(`123321`)・日付(`150812` `20160812` など)は `weak_pin`。`POST /auth/pin` と管理画面の追加・PIN の変更も同じ決まり。
 - `displayName`: 12文字まで。`#` `*` `|` `/` `\` と制御文字は除去。省略時は `loginId`。
 
 **201** `{ "token": "…", "user": { "loginId": "aoi", "displayName": "Aoi", "tag": "u6ffd2" } }`
 
 ## `POST /auth/login`
 
-`{ "loginId": "aoi", "pin": "2580" }` → **200** register と同じ形。
+`{ "loginId": "aoi", "pin": "258094" }` → **200** register と同じ形。
+PIN は 4〜8 桁なら受け付ける(決まりが 6 桁になる前の 4〜5 桁の PIN もそのまま入れる)。
 IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)・同じ処理時間。
 5回連続で失敗するとロック(15分→30分→…最大24時間)、ロック中は正しいPINでも `429 locked`。
 
@@ -156,7 +157,7 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 
 ## `POST /auth/pin`
 
-`{ "currentPin": "2580", "newPin": "4826" }` → **200** `{ "token": "<新トークン>", "user": { … } }`(他端末はログアウトされる)
+`{ "currentPin": "258094", "newPin": "482619" }` → **200** `{ "token": "<新トークン>", "user": { … } }`(他端末はログアウトされる)
 
 ## `GET /save`
 
@@ -253,8 +254,15 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 
 # Admin(SPEC.md §12)
 
-`role: "admin"` のアカウントだけが呼べる。それ以外は `403 forbidden`、未ログインは `401`。
+`role: "admin"` のアカウントが、`POST /auth/admin-login` のトークンで呼んだ時だけ使える。それ以外の人は `403 forbidden`、未ログインは `401`。管理者でもハブの PIN のトークンなら `401 admin_login_required`。
 管理者アカウントは `scripts/accounts.js create-admin` でのみ作る。`GET /auth/me` の `user` に `admin: true` が付く。
+
+## `POST /auth/admin-login`
+
+`{ "loginId": "admin", "passphrase": "…" }` → **200** `{ "token": "…", "user": { … } }`。トークンは `adm: 1` と `av`(パスフレーズの世代 `passVer`)入りで、**12 時間**で切れる。
+- 管理者ではない ID・存在しない ID・まちがいは同じ `401 bad_credentials`(同じ scrypt の処理時間)。パスフレーズがまだない時は `403 passphrase_not_set`(パスフレーズは `scripts/accounts.js admin-passphrase <ID>` で決める。12〜128 文字)。
+- まちがいは PIN とは別に数え(`passFail`)、5 回ごとにロック(15 分→30 分→…24 時間、`429 locked`)。ハブの PIN ログインには影響しない。API Gateway でもこのルートだけ 1 秒に 1 回(瞬間 5)に絞っている。
+- アクセスログは `login`(`detail.admin: true`)/ `login_failed`(`reason`: `wrong_passphrase` / `admin_unknown` / `locked`、`admin: true`)/ `locked`(`admin: true`)。
 
 ## `GET /admin/users`
 
@@ -265,7 +273,7 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
     {
       "loginId": "aoi", "displayName": "Aoi", "tag": "u6ffd2", "admin": false,
       "createdAt": "…", "lastSeenAt": "…", "online": true,
-      "failCount": 0, "lockedUntil": null,
+      "failCount": 0, "lockedUntil": null, "pinLength": 6,
       "save": { "rev": 3, "updatedAt": "…", "device": "iPad" }
     }
   ],
@@ -273,16 +281,16 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
   "maxUsers": 100
 }
 ```
-`count` は管理者を除いた人数。PINのハッシュは返さない。
+`count` は管理者を除いた人数。PINのハッシュは返さない。`pinLength` は PIN の桁数(まだ分からない人は `null`。次のログインで分かる)。管理者の行には `passphraseSet`(管理画面のパスフレーズがあるか。ハッシュは返さない)。
 
 ## `POST /admin/users`
 
-`{ "loginId": "ren", "displayName": "Ren", "pin": "4826" }` → **201** `{ "user": { …上と同じ形… } }`
+`{ "loginId": "ren", "displayName": "Ren", "pin": "482619" }` → **201** `{ "user": { …上と同じ形… } }`
 招待コード不要。ID・PINのルールと予約ID・人数の上限は新規登録と同じ。
 
 ## `PATCH /admin/users/{loginId}`
 
-変える項目だけ送る: `{ "loginId": "aoi2", "displayName": "Aoi-chan", "pin": "3691", "unlock": true }` → **200** `{ "user": … }`
+変える項目だけ送る: `{ "loginId": "aoi2", "displayName": "Aoi-chan", "pin": "369147", "unlock": true }` → **200** `{ "user": … }`
 - `loginId`: アカウントとクラウドセーブを新しいIDへ移す(トランザクション)。トークン世代を上げるので本人の端末はログアウト。
 - `pin`: 本人の端末はログアウト。ロックも解除される。
 - `displayName`: 本人の端末は次の `GET /auth/me` で新しい `token` を受け取り、ログインしたまま名前が変わる(`/auth/me` はトークンの名前が古いと `token` を返す)。

@@ -59,7 +59,7 @@ function createMemoryStore() {
       users.set(loginId, { ...u, ...fields });
     },
     async listUsers() {
-      return [...users.values()].map(({ pinHash, ...u }) => ({ ...u }));
+      return [...users.values()].map(({ pinHash, passHash, ...u }) => (passHash ? { ...u, hasPass: true } : { ...u }));
     },
     async getSave(loginId) {
       const s = saves.get(loginId);
