@@ -44,9 +44,10 @@ function createFakePasskey({ origin = "https://dechatgpt.com", flags = 0x05 } = 
       };
     },
     // options = what the server sent for navigator.credentials.get()
-    get(options, { o = origin, handle = userHandle, key = privateKey, uv = true } = {}) {
-      count += 1;
-      const cnt = Buffer.alloc(4); cnt.writeUInt32BE(count);
+    // synced: like an iCloud Keychain passkey, the counter stays 0.
+    get(options, { o = origin, handle = userHandle, key = privateKey, uv = true, synced = false } = {}) {
+      if (!synced) count += 1;
+      const cnt = Buffer.alloc(4); cnt.writeUInt32BE(synced ? 0 : count);
       const authData = Buffer.concat([sha256(options.rpId || rpId()), Buffer.from([uv ? flags : 0x01]), cnt]);
       const cd = clientData("webauthn.get", options.challenge, o);
       const signature = crypto.sign("sha256", Buffer.concat([authData, sha256(cd)]), key);

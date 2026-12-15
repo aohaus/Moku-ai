@@ -742,6 +742,9 @@ function createAccountApi(store, config) {
   // ---------- passkeys (Face ID / Touch ID) ----------
 
   const b64url = (s) => Buffer.from(s, "utf8").toString("base64url");
+  // A challenge works once: synced passkeys often keep the signature counter
+  // at 0, so the counter can't stop a replayed assertion.
+  const spend = (step) => typeof step.n === "string" && store.useOnce(`pk:${step.n}`, PASSKEY_CHALLENGE_SEC + 60);
   const challengeFor = (payload) => b64url(token.sign({ ...payload, n: crypto.randomBytes(9).toString("base64url") }, authSecret, now(), PASSKEY_CHALLENGE_SEC));
   const rpOf = (origin) => (passkeyOrigins.includes(origin) ? new URL(origin).hostname : null);
   const passkeysOff = () => err(404, "passkeys_off", "Face ID login isn't available here.");
@@ -804,6 +807,7 @@ function createAccountApi(store, config) {
     const t = now();
     if (setup) {
       if (mine.length || made.rpId !== step.rp) return bad();   // set up once; the CLI clears it
+      if (!(await spend(step))) return bad();
       const passkeys = [...(user.passkeys || []), keptCredential(made, made.rpId, { admin: true, label: cleanLabel(body.label) || device, used: new Date(t).toISOString() })];
       await store.updateUser(user.loginId, { passkeys, lastSeenAt: t });
       await record("passkey_add", user, { admin: true }, device);
@@ -816,6 +820,7 @@ function createAccountApi(store, config) {
         await record("login_failed", user, { reason: "passkey", admin: true }, device);
         return bad();
       }
+      if (!(await spend(step))) return bad();
       c.used = new Date(t).toISOString();
       await store.updateUser(user.loginId, { passkeys: user.passkeys, lastSeenAt: t });
     }
@@ -888,6 +893,7 @@ function createAccountApi(store, config) {
       await record("login_failed", user, { reason: "passkey" }, device);
       return bad();
     }
+    if (!(await spend(step))) return bad();
     const t = now();
     c.used = new Date(t).toISOString();
     await store.updateUser(user.loginId, { passkeys: user.passkeys, lastSeenAt: t });

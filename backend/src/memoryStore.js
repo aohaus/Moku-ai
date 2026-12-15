@@ -19,6 +19,7 @@ function createMemoryStore() {
   const rooms = new Map();
   const playerRooms = new Map(); // uid -> Map(roomId -> row)
   const roomStates = new Map();  // roomId -> Map(uid -> Moyomoyo player row)
+  const usedOnce = new Set();     // useOnce ids (passkey challenges)
   let settings = null;           // admin settings (settings.js)
   let logTtl = null;             // restampLogs progress (accountApi.js)
 
@@ -43,6 +44,11 @@ function createMemoryStore() {
   }
 
   return {
+    async useOnce(id) {
+      if (usedOnce.has(id)) return false;
+      usedOnce.add(id);
+      return true;
+    },
     async getUser(loginId) {
       const u = users.get(loginId);
       return u ? { ...u } : null;

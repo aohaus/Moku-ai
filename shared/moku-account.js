@@ -1329,8 +1329,11 @@
           (offlineMode() ? '' : '<button class="mka-secondary is-wide" type="button" data-act="sync">☁️ Save now</button>') +
           '<button class="mka-secondary" type="button" data-go="pin">🔑 Change PIN</button>' +
           '<button class="mka-secondary" type="button" data-go="logout">👋 Log Out</button>' +
-          (passkeySupported() && passkeyMark(user) !== 'yes'
-            ? '<button class="mka-secondary is-wide" type="button" data-act="passkey">🙂 Log in with Face ID next time</button>' : '') +
+          // Always there: a parent may have cleared the passkeys, or it was
+          // deleted on the device, while this device still says 'yes'.
+          (passkeySupported()
+            ? '<button class="mka-secondary is-wide" type="button" data-act="passkey">' +
+              (passkeyMark(user) === 'yes' ? '🙂 Set up Face ID again' : '🙂 Log in with Face ID next time') + '</button>' : '') +
           (user.admin ? '<a class="mka-secondary is-wide" href="admin.html">🛠 Admin</a>' : '') + '</div>' +
           '<p class="mka-id">Player ID: ' + esc(user.loginId) + ' · keep it secret</p>' +
           (offlineSupported()

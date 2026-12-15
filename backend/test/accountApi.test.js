@@ -745,6 +745,17 @@ test("passkeys: a kid can add Face ID and log in with it (no Player ID); other s
   assert.equal((await loginWith(face, { uv: false })).status, 401);
   assert.equal((await call("POST", "/auth/passkey/options", { purpose: "login" }, null, "https://evil.example")).status, 404);
   assert.equal((await loginWith(face, { o: "https://aohaus.github.io" }, "https://aohaus.github.io")).status, 401);
+  // A synced passkey keeps its counter at 0, so each challenge works only once:
+  // the same signed answer sent again is refused.
+  const synced = createFakePasskey();
+  const regOpts = (await call("POST", "/auth/passkey/options", { purpose: "register" }, other)).body.options;
+  assert.equal((await call("POST", "/auth/passkey/register", { credential: synced.create(regOpts) }, other)).status, 201);
+  const once = (await call("POST", "/auth/passkey/options", { purpose: "login" })).body.options;
+  const answer = synced.get(once, { synced: true });
+  assert.equal((await call("POST", "/auth/passkey/login", { credential: answer })).status, 200);
+  assert.equal((await call("POST", "/auth/passkey/login", { credential: answer })).status, 401);
+  assert.equal((await loginWith(synced, { synced: true })).status, 200);
+
   const o = (await call("POST", "/auth/passkey/options", { purpose: "login" })).body.options;
   advance(6 * 60 * 1000);
   assert.equal((await call("POST", "/auth/passkey/login", { credential: face.get(o) })).status, 401);
@@ -779,8 +790,11 @@ test("admin page: passphrase AND passkey; the passkey is made once, then require
   assert.equal((await call("POST", "/auth/admin-login/passkey", { credential: thief.get(step.body.passkey.options) })).status, 401);
   assert.equal((await keys()).length, 1);
   // The real device works.
-  const tok = (await call("POST", "/auth/admin-login/passkey", { credential: adminKey.get(step.body.passkey.options) })).body.token;
+  const answer = adminKey.get(step.body.passkey.options);
+  const tok = (await call("POST", "/auth/admin-login/passkey", { credential: answer })).body.token;
   assert.equal((await call("GET", "/admin/users", null, tok)).status, 200);
+  // The same answer can't open a second admin session.
+  assert.equal((await call("POST", "/auth/admin-login/passkey", { credential: answer })).status, 401);
 
   // On the other site there is no admin passkey: told where to go.
   const elsewhere = await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS }, null, "https://aohaus.github.io");
