@@ -156,10 +156,11 @@ AWS CloudShell(リージョン `ap-southeast-5`)で:
 cd ~/Moku-ai/backend
 npm install                                      # 初回だけ
 node scripts/accounts.js list                    # 一覧(ID / 表示名 / 作成日 / ロック中か)
-node scripts/accounts.js reset-pin aoi 4826      # PINを忘れた時。他の端末はログアウトされる
-node scripts/accounts.js unlock aoi              # PIN間違いのロックを解除
+node scripts/accounts.js reset-pin aoi <PIN>     # PINを忘れた時(6〜8 桁)。他の端末はログアウトされる
+node scripts/accounts.js unlock aoi              # PIN・パスフレーズ間違いのロックを解除
 node scripts/accounts.js delete aoi              # アカウントとクラウドセーブを削除
 node scripts/accounts.js create-admin admin <PIN> # 管理者アカウントを作る(2回目以降はPINの変更)
+node scripts/accounts.js admin-passphrase admin  # 管理画面のパスフレーズを決める・変える(画面に出さずに聞く)
 ```
 
 ## 管理者アカウントと管理画面
@@ -170,10 +171,13 @@ node scripts/accounts.js create-admin admin <PIN> # 管理者アカウントを�
 ```sh
 cd ~/Moku-ai/backend
 npm install                                 # 初回だけ
-node scripts/accounts.js create-admin admin <PIN>
+node scripts/accounts.js create-admin admin <PIN>   # ハブで遊ぶ時の PIN(6〜8 桁)
+node scripts/accounts.js admin-passphrase admin    # 管理画面のパスフレーズ(12 文字以上)
 ```
 
-- ID は大文字・小文字を区別しない(`Admin` でログインできる)。PIN はこのリポジトリやチャットに書かないこと。
+- **管理画面(`admin.html`)にはパスフレーズで入る**(2026-12-15〜)。PIN はハブで遊ぶ時だけ。パスフレーズは、自分にしか分からない単語を3〜4つスペースでつないだもの(例の形: 「単語 単語 単語 単語」)がおすすめ。コマンドは入力を画面に出さず、2回聞く(シェルの履歴にも残らない)。
+- パスフレーズを変えると、管理画面のセッションはみんなログアウトする。5回まちがえると管理画面だけロック(`unlock` で解除)。
+- ID は大文字・小文字を区別しない(`Admin` でログインできる)。PIN もパスフレーズも、このリポジトリやチャットに書かないこと。
 - 管理者は100人の上限に数えず、Players 一覧にも出ない。
 - 同じコマンドをもう一度実行すると PIN の変更になる(管理者の端末はログアウト)。
 

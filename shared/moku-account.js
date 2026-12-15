@@ -969,7 +969,7 @@
   }
   var ID_ATTRS = 'autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" required';
   function pinAttrs(autocomplete) {
-    return 'type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="' + autocomplete + '" required';
+    return 'type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="' + autocomplete + '" required';
   }
 
   function renderModal(view, data) {
@@ -998,7 +998,7 @@
         (isLogin ? '' : field('Invite code', 'inviteCode', 'autocomplete="off" autocapitalize="none" spellcheck="false" required')) +
         field('Player ID', 'loginId', ID_ATTRS, isLogin ? '' : 'letters & numbers, 3–16') +
         (isLogin ? '' : field('Name on the leaderboard', 'displayName', 'autocomplete="nickname" maxlength="12"', 'up to 12')) +
-        field('PIN', 'pin', pinAttrs(isLogin ? 'current-password' : 'new-password'), isLogin ? '' : '4–6 numbers') +
+        field('PIN', 'pin', pinAttrs(isLogin ? 'current-password' : 'new-password'), isLogin ? '' : 'numbers only, not a birthday') +
         '<p class="mka-error" role="alert"></p>' +
         '<button class="mka-primary" type="submit">' + (isLogin ? 'Log In' : 'Create Account') + '</button>' +
         (isLogin ? '<p class="mka-sub" style="text-align:center">Forgot your PIN? Ask a grown-up to reset it.</p>' : '') +
@@ -1008,7 +1008,7 @@
         '<p class="mka-sub">Your other devices will need the new PIN.</p></div>' +
         '<form class="mka-form" novalidate>' +
         field('Current PIN', 'currentPin', pinAttrs('current-password')) +
-        field('New PIN', 'newPin', pinAttrs('new-password'), '4–6 numbers') +
+        field('New PIN', 'newPin', pinAttrs('new-password'), 'numbers only, not a birthday') +
         '<p class="mka-error" role="alert"></p>' +
         '<button class="mka-primary" type="submit">Change PIN</button>' +
         '<button class="mka-link" type="button" data-go="account">Back</button></form>';

@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const { json } = require("./response");
 const token = require("./token");
 const MokuOntology = require("./vendor/moku-ontology");
-const { hashPin, verifyPin, burnPinCheck, isWeakPin } = require("./pin");
+const { hashPin, verifyPin, burnPinCheck, isWeakPin, pinFormatOk, PIN_MAX, PIN_LOGIN_RE, PASSPHRASE_MAX } = require("./pin");
 const settings = require("./settings");
 const Alley = require("./alley");
 const Wrap = require("./wrap");
@@ -14,7 +14,6 @@ const Wrap = require("./wrap");
 const LOGIN_ID_RE = /^[a-z0-9_-]{3,16}$/;
 // Kids can't sign up with these (the admin account is made by scripts/accounts.js).
 const RESERVED_IDS = ["admin", "administrator", "root", "moku", "mokumoku", "system"];
-const PIN_RE = /^\d{4,6}$/;
 const MAX_DISPLAY_NAME_LEN = 12;
 const MAX_SAVE_BYTES = 300 * 1024; // DynamoDB items cap at 400 KB
 const MAX_SAVE_KEY_LEN = 200;
@@ -167,6 +166,10 @@ function adminView(user, save, t) {
     online: !!user.lastSeenAt && t - user.lastSeenAt < ONLINE_WINDOW_MS,
     failCount: user.failCount || 0,
     lockedUntil: user.lockedUntil > t ? new Date(user.lockedUntil).toISOString() : null,
+    // Digits in their PIN (set when the PIN is set, or at their next login;
+    // null = not known yet). Lets the parent see who still has an old short PIN.
+    pinLength: user.pinLen || null,
+    ...(isAdmin(user) ? { passphraseSet: !!(user.passHash || user.hasPass) } : {}),
     save: save ? { rev: save.rev, updatedAt: save.updatedAt, device: save.device || "" } : null,
   };
 }
@@ -238,17 +241,34 @@ function checkLoginId(loginId) {
   if (RESERVED_IDS.includes(loginId)) return err(409, "id_taken", "That Player ID is already taken.");
   return null;
 }
-function checkPin(pin) {
-  if (!PIN_RE.test(pin)) return err(400, "invalid_pin", "PIN: 4–6 numbers.");
-  if (isWeakPin(pin)) return err(400, "weak_pin", "That PIN is too easy to guess.");
+// A new or changed PIN: minLength = the admin setting auth.pinMinLength.
+function checkPin(pin, minLength) {
+  if (!pinFormatOk(pin, minLength)) {
+    return err(400, "invalid_pin", `PIN: ${minLength}–${PIN_MAX} numbers.`, { minLength, maxLength: PIN_MAX });
+  }
+  if (isWeakPin(pin)) return err(400, "weak_pin", "That PIN is too easy to guess (like 1212, 123123 or a birthday).");
   return null;
 }
+
+// The admin page's session: its own token, marked `adm` and short-lived,
+// only from POST /auth/admin-login (passphrase). A hub token made with the
+// admin's PIN can play games but can't open /admin/*. `av` (passphrase
+// version) logs admin sessions out when the passphrase changes.
+const ADMIN_TOKEN_TTL_SEC = 12 * 60 * 60;
 
 function issueToken(user, secret, now) {
   return token.sign(
     { lid: user.loginId, uid: user.uid, name: user.displayName, tv: user.tv },
     secret,
     now
+  );
+}
+function issueAdminToken(user, secret, now) {
+  return token.sign(
+    { lid: user.loginId, uid: user.uid, name: user.displayName, tv: user.tv, adm: 1, av: user.passVer || 0 },
+    secret,
+    now,
+    ADMIN_TOKEN_TTL_SEC
   );
 }
 
@@ -258,6 +278,7 @@ function createAccountApi(store, config) {
     throw new Error("AUTH_SECRET must be at least 32 characters");
   }
   const gameSettings = settings.createSettings(store, { now });
+  const pinMinLength = async () => (await gameSettings.get())["auth.pinMinLength"];
 
   // Resolves the bearer token to the current user record, or null.
   // The `tv` (token version) check makes a PIN change log out other devices.
@@ -268,6 +289,7 @@ function createAccountApi(store, config) {
     if (!payload) return null;
     const user = await store.getUser(payload.lid);
     if (!user || user.uid !== payload.uid || user.tv !== payload.tv) return null;
+    user.adminSession = isAdmin(user) && payload.adm === 1 && payload.av === (user.passVer || 0) && !!user.passHash;
     await markSeen(user);
     // The admin may rename someone; GET /auth/me hands out a fresh token then.
     user.tokenIsStale = payload.name !== user.displayName;
@@ -386,7 +408,7 @@ function createAccountApi(store, config) {
     const signIn = !admin;
     const loginId = normalizeLoginId(body.loginId);
     const pin = String(body.pin ?? "");
-    const invalid = checkLoginId(loginId) || checkPin(pin);
+    const invalid = checkLoginId(loginId) || checkPin(pin, await pinMinLength());
     if (invalid) return invalid;
     const displayName = cleanDisplayName(body.displayName) || loginId.slice(0, MAX_DISPLAY_NAME_LEN);
 
@@ -395,6 +417,7 @@ function createAccountApi(store, config) {
       uid: crypto.randomBytes(8).toString("hex"),
       displayName,
       pinHash: await hashPin(pin),
+      pinLen: pin.length,
       tv: 1,
       failCount: 0,
       lockedUntil: 0,
@@ -440,9 +463,10 @@ function createAccountApi(store, config) {
       fields.displayName = name;
     }
     if (body.pin) {
-      const invalid = checkPin(String(body.pin));
+      const invalid = checkPin(String(body.pin), await pinMinLength());
       if (invalid) return invalid;
       fields.pinHash = await hashPin(String(body.pin));
+      fields.pinLen = String(body.pin).length;
       fields.tv = target.tv + 1;
     }
     if (body.pin || body.unlock) {
@@ -613,7 +637,7 @@ function createAccountApi(store, config) {
     const loginId = normalizeLoginId(body.loginId);
     const pin = String(body.pin ?? "");
     const badCredentials = () => err(401, "bad_credentials", "Player ID or PIN is wrong.");
-    if (!LOGIN_ID_RE.test(loginId) || !PIN_RE.test(pin)) return badCredentials();
+    if (!LOGIN_ID_RE.test(loginId) || !PIN_LOGIN_RE.test(pin)) return badCredentials();
 
     const user = await store.getUser(loginId);
     if (!user) {
@@ -641,9 +665,54 @@ function createAccountApi(store, config) {
       }
       return badCredentials();
     }
-    await store.updateUser(loginId, { failCount: 0, lockedUntil: 0, lastSeenAt: t });
+    // pinLen: learn the length of PINs set before it was recorded.
+    await store.updateUser(loginId, { failCount: 0, lockedUntil: 0, lastSeenAt: t, pinLen: pin.length });
     await record("login", user, null, device);
     return json(200, { token: issueToken(user, authSecret, t), user: publicUser(user) });
+  }
+
+  // admin.html: ID + passphrase (set with scripts/accounts.js admin-passphrase).
+  // Its own wrong-try counter and lock, so guessing at the admin page can't
+  // lock the admin out of the hub, and the other way round. Same answer and
+  // the same scrypt work for "no such ID", "not the admin" and "wrong".
+  async function adminLogin(body, device) {
+    const loginId = normalizeLoginId(body.loginId);
+    const pass = String(body.passphrase ?? "");
+    const bad = () => err(401, "bad_credentials", "ID or passphrase is wrong.");
+    if (!LOGIN_ID_RE.test(loginId) || !pass || pass.length > PASSPHRASE_MAX) return bad();
+    const user = await store.getUser(loginId);
+    if (!user || !isAdmin(user)) {
+      await burnPinCheck(pass);
+      await record("login_failed", { loginId }, { reason: "admin_unknown", admin: true }, device);
+      return bad();
+    }
+    const t = now();
+    if (user.passLockedUntil > t) {
+      await record("login_failed", user, { reason: "locked", admin: true }, device);
+      return err(429, "locked", "Too many tries. Please wait and try again.", {
+        retryAfterSec: Math.ceil((user.passLockedUntil - t) / 1000),
+      });
+    }
+    if (!user.passHash) {
+      await burnPinCheck(pass);
+      return err(403, "passphrase_not_set", "Set the admin passphrase first.");
+    }
+    if (!(await verifyPin(pass, user.passHash))) {
+      const passFail = (user.passFail || 0) + 1;
+      const locking = passFail % FAILS_PER_LOCK === 0;
+      const passLockedUntil = locking ? t + lockMs(passFail) : user.passLockedUntil || 0;
+      await store.updateUser(loginId, { passFail, passLockedUntil });
+      await record(locking ? "locked" : "login_failed", user, { reason: "wrong_passphrase", failCount: passFail, admin: true }, device);
+      if (locking) {
+        return err(429, "locked", "Too many tries. Please wait and try again.", {
+          retryAfterSec: Math.ceil((passLockedUntil - t) / 1000),
+        });
+      }
+      return bad();
+    }
+    await store.updateUser(loginId, { passFail: 0, passLockedUntil: 0, lastSeenAt: t });
+    await record("login", user, { admin: true }, device);
+    return json(200, { token: issueAdminToken(user, authSecret, t), user: publicUser(user) });
   }
 
   async function changePin(user, body, device) {
@@ -651,10 +720,10 @@ function createAccountApi(store, config) {
       return err(401, "bad_credentials", "Current PIN is wrong.");
     }
     const pin = String(body.newPin ?? "");
-    if (!PIN_RE.test(pin)) return err(400, "invalid_pin", "PIN: 4–6 numbers.");
-    if (isWeakPin(pin)) return err(400, "weak_pin", "That PIN is too easy to guess.");
-    const updated = { ...user, pinHash: await hashPin(pin), tv: user.tv + 1 };
-    await store.updateUser(user.loginId, { pinHash: updated.pinHash, tv: updated.tv });
+    const invalid = checkPin(pin, await pinMinLength());
+    if (invalid) return invalid;
+    const updated = { ...user, pinHash: await hashPin(pin), pinLen: pin.length, tv: user.tv + 1 };
+    await store.updateUser(user.loginId, { pinHash: updated.pinHash, pinLen: pin.length, tv: updated.tv });
     await record("pin_change", user, null, device);
     return json(200, { token: issueToken(updated, authSecret, now()), user: publicUser(updated) });
   }
@@ -724,9 +793,10 @@ function createAccountApi(store, config) {
         return await reportError(body, device, event.headers?.["user-agent"] || event.headers?.["User-Agent"]);
       }
 
-      if (route === "POST /auth/register" || route === "POST /auth/login") {
+      if (route === "POST /auth/register" || route === "POST /auth/login" || route === "POST /auth/admin-login") {
         const body = parseBody(event);
         if (!body) return err(400, "invalid_json", "invalid JSON body");
+        if (route === "POST /auth/admin-login") return await adminLogin(body, device);
         return route === "POST /auth/login" ? await login(body, device) : await register(body, device);
       }
 
@@ -744,6 +814,9 @@ function createAccountApi(store, config) {
 
       if (adminRoute) {
         if (!isAdmin(user)) return err(403, "forbidden", "Admins only.");
+        // The admin's hub (PIN) token plays games; the admin page needs the
+        // passphrase login's token.
+        if (!user.adminSession) return err(401, "admin_login_required", "Please log in to the admin page again.");
         if (route === "GET /admin/users") return await adminListUsers();
         if (route === "GET /admin/logs") return await adminListLogs(event.queryStringParameters || {});
         if (route === "GET /admin/errors") return await adminListErrors();

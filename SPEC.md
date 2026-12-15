@@ -215,7 +215,8 @@ Mokuシリーズ全体で使う軽量な共有バックエンド。§1の「外�
 - **新しいゲームを足す時は、`<head>` の `moku-errors.js` の直後に `<script src="shared/moku-gate.js"></script>` を入れること。**
 
 - **想定規模**: 最大100アカウント(`MaxUsers`)。iPhone / iPad / Android / PC など複数端末から同じアカウントで遊ぶ。
-- **ログイン方式**: プレイヤーID(英数字 `-` `_` 3〜16文字、大文字小文字は区別しない)+ PIN(数字4〜6桁)。メールアドレス不要(主な利用者は小学生)。
+- **ログイン方式**: プレイヤーID(英数字 `-` `_` 3〜16文字、大文字小文字は区別しない)+ PIN(数字)。メールアドレス不要(主な利用者は小学生)。
+  - **PIN の決まり**(2026-12-15〜、保護者と決定): 新しく作る PIN と変える PIN は、管理画面の設定 `auth.pinMinLength`(初期値 **6 桁**、4〜8)以上・8 桁まで。同じ数字の並び・連番に加えて、短い並びのくり返し(`1212` `123123`)・`112233`・左右対称(`123321`)・日付(`DDMM` `MMDD` `DDMMYY` `MMDDYY` `YYMMDD` と 8 桁の日付、1940〜2039 年)も `weak_pin` で使えない(きょうだいや友達が最初に試す誕生日をふせぐ。6 桁の約 9% が使えない)。英字や記号を混ぜる決まりは作らない(子どもは忘れたりメモしたりして、かえって弱くなる。長さで強くする)。**前の 4〜5 桁の PIN はそのままログインできる**。管理画面の「👥 ユーザー」に「PIN 4 桁(短い)」の印が出るので、保護者が「編集」で新しい PIN にして、口で伝える(保護者と決定)。桁数はログインした時と PIN を決めた時にプロフィールの `pinLen` に残す(PIN そのものは残さない。まだログインしていない人は「まだ不明」)。
   - 新規登録には**招待コード**が必要(`InviteCode`。保護者が配る)。上限人数に達すると登録不可。
   - PINを5回連続で間違えるとそのIDを15分ロック(以降5回ごとに30分→60分…最大24時間)。API全体にもレート制限あり。PIN忘れ・ロック解除は保護者が `backend/scripts/accounts.js` で行う。
   - 表示名(ランキング用、12文字まで)はIDとは別。IDはランキング等に**公開しない**(ログイン情報の半分のため)。公開用には `#u` + 5桁のタグを使う。
@@ -279,11 +280,11 @@ Mokuシリーズ全体で使う軽量な共有バックエンド。§1の「外�
 
 保護者1名用の管理者アカウントと、管理画面 `admin.html`。**管理画面は保護者専用なので日本語UI**(§3の「英語」はプレイヤーに見える画面のルール)。
 
-- **管理者アカウント**: プロフィールに `role: "admin"` を持つアカウント。**アプリの画面からは作れず**、CloudShell で `node scripts/accounts.js create-admin <ID> <PIN>` を実行して作る(もう一度実行するとPINの変更)。PINはリポジトリに書かない。
+- **管理者アカウント**: プロフィールに `role: "admin"` を持つアカウント。**アプリの画面からは作れず**、CloudShell で `node scripts/accounts.js create-admin <ID> <PIN>` を実行して作る(もう一度実行するとPINの変更)。この PIN はハブで遊ぶ時だけに使う。管理画面には別の**パスフレーズ**(12 文字以上。`node scripts/accounts.js admin-passphrase <ID>` が画面に出さずに聞く)で入る(2026-12-15〜)。PIN もパスフレーズもリポジトリやチャットに書かない。
   - `MaxUsers`(100人)には数えない(`uncounted`)。Players 一覧にも出さない。
   - `admin` `administrator` `root` `moku` `mokumoku` `system` は予約IDで、子どもは新規登録に使えない。
   - 管理者もハブで普通にログインして遊べる。その場合 My Moku 画面に「🛠 Admin」ボタンが出る。
-- **管理画面へのログイン**: `admin.html` の専用フォーム(ID+PIN)。管理者以外のアカウントは入れない(サーバー側でも全 `/admin/*` で `role` を確認)。セッションは `sessionStorage`(タブを閉じると消える)で、ハブのプレイヤー用ログインとは別。
+- **管理画面へのログイン**(2026-12-15〜): `admin.html` の専用フォーム(ID+パスフレーズ、`POST /auth/admin-login`)。管理者は子どもの端末の情報を消したり PIN を変えたりできるので、数字の PIN では入れないようにした。サーバーは管理画面用のトークン(`adm`、12 時間で切れる)を出し、全 `/admin/*` は `role` とこのトークンを確かめる。同じ管理者でも、ハブで PIN でログインしたトークンでは `/admin/*` は `401 admin_login_required`。パスフレーズのまちがいは PIN とは別に数えて、5 回でロック(15 分→…24 時間。ハブの PIN は使える)。パスフレーズを変えると、管理画面のセッションはみんなログアウト(`passVer`)。セッションは `sessionStorage`(タブを閉じると消える)で、ハブのプレイヤー用ログインとは別。次の段階で、パスキー(Face ID / Touch ID)も必須にする予定。
 - **ユーザー管理**(`/admin/users`):
   - 一覧: 表示名・ID・タグ・オンライン・最終アクセス・登録日時・ロック状態・PIN失敗回数・クラウドセーブ(更新日時・端末・rev)。
   - 追加: 招待コードなしで ID・表示名・PIN を指定して作る(人数の上限は守る)。
@@ -298,7 +299,7 @@ Mokuシリーズ全体で使う軽量な共有バックエンド。§1の「外�
 - **ゲームの設定**(`/admin/settings`、管理画面の「⚙️ 設定」タブ、2026-11-01〜): 時間・回数などの決まりの数字を**コードに書かず**、保護者が初期値から変えられるようにする仕組み。
   - 設定は [`backend/src/settings.js`](backend/src/settings.js) の `SCHEMA` に1つずつ書く(`key`・グループ・日本語の名前と説明・単位・初期値・最小/最大)。管理画面のフォームは `SCHEMA` から自動で作るので、**設定を足す時は `SCHEMA` に1行足して、使う所で `(await settings.get())["<key>"]` を読むだけ**。
   - 保存は同じテーブルの `pk CONFIG / sk SETTINGS` に、初期値と違う値だけ。「初期値に戻す」で消える。変更はアクセスログに `admin_settings`(前→後)。ゲームの API は60秒キャッシュするので、変更は最大1分で効く。
-  - 今ある設定(グループ「マルチプレイ」): `rooms.inviteExpiryMinutes`(招待の有効時間、初期値60分、5〜1440分)・`rooms.lobbyMaxMinutes`(ロビーで待てる時間、初期値120分、10〜1440分)・`challenges.expiryMinutes`(チャレンジの有効時間、初期値60分、10〜20160分)・`matches.inviteHours`(対局のお知らせを出す時間、初期値24時間、1〜168時間)。§7・§13・§14。グループ「記録の保管」(2026-12-10〜): `logs.keepDays`(アクセスログを残す日数、初期値 720 日、7〜1825 日)。グループ「Moku Alley(CPU の友達)」(2026-11-29〜、§14): `alley.enabled`(1 = 出す)・`alley.fromHour` / `alley.toHour`(来る時間、マレーシア時間 8〜22 時)・`alley.presencePercent`(いる確率 70%)・`alley.chessLevel`(3)・`alley.chessMoveSeconds`(12秒)・`alley.bridgeMinutes`(3分)・`alley.riddleSolvePercent`(Riddle Race で解ける確率 50%)・`alley.riddleSeconds`(答えるまでの時間 24秒)。
+  - 今ある設定(グループ「マルチプレイ」): `rooms.inviteExpiryMinutes`(招待の有効時間、初期値60分、5〜1440分)・`rooms.lobbyMaxMinutes`(ロビーで待てる時間、初期値120分、10〜1440分)・`challenges.expiryMinutes`(チャレンジの有効時間、初期値60分、10〜20160分)・`matches.inviteHours`(対局のお知らせを出す時間、初期値24時間、1〜168時間)。§7・§13・§14。グループ「記録の保管」(2026-12-10〜): `logs.keepDays`(アクセスログを残す日数、初期値 720 日、7〜1825 日)。グループ「ログイン」(2026-12-15〜): `auth.pinMinLength`(PIN の最小の桁数、初期値 6 桁、4〜8 桁。§10)。グループ「Moku Alley(CPU の友達)」(2026-11-29〜、§14): `alley.enabled`(1 = 出す)・`alley.fromHour` / `alley.toHour`(来る時間、マレーシア時間 8〜22 時)・`alley.presencePercent`(いる確率 70%)・`alley.chessLevel`(3)・`alley.chessMoveSeconds`(12秒)・`alley.bridgeMinutes`(3分)・`alley.riddleSolvePercent`(Riddle Race で解ける確率 50%)・`alley.riddleSeconds`(答えるまでの時間 24秒)。
 - **エラーの確認**(`/errors` `/admin/errors`、2026-10-25〜):
   - **収集**: [`shared/moku-errors.js`](shared/moku-errors.js) を**全ページの `<head>` の先頭**(`<meta charset>` の直後、ほかのどのスクリプトよりも前)で読み込む。予期しないエラー・Promise の未処理エラー・`<script>` の読み込み失敗(three.js の CDN など)を `POST /errors` へ送る。1回のページ表示で最大5件、同じエラーは1回だけ。cross-origin の「Script error.」・ブラウザ拡張・ResizeObserver の警告は送らない。セーブデータやPINは送らない。ログイン中ならトークンを本文に入れ、誰が影響を受けたかだけ分かるようにする(本文は text/plain の JSON にして CORS のプリフライトを出さない)。`aohaus.github.io`・`dechatgpt.com`・`localhost:3000` 以外では何もしない。
   - **まとめ方**: ページ+エラー文+ファイル+行が同じなら1件(`pk = ERR`、`sk` = シグネチャ)。回数・影響した人(ID)・最初/最後の日時・最後の端末/User-Agent/ゲームのバージョン(`#buildInfo`)/スタックを保持。最後の発生から60日で `ttl` により自動削除。
