@@ -597,7 +597,7 @@ body:not(.on-title) #buildInfo { display: none; }
   </div>
 </div>
 
-<div id="buildInfo">v1.3.0 · Updated Dec 17, 2026</div>
+<div id="buildInfo">v1.3.1 · Updated Dec 17, 2026</div>
 
 <script>
 (function() {
@@ -785,9 +785,13 @@ body:not(.on-title) #buildInfo { display: none; }
   var audioCtx = null;
   var masterGain = null;
   var songBus = null;
+  var songWet = null;   // 曲の響きの入口(曲を止めたら響きも止まるように)
   var noiseBuffer = null;
+  var reverbIn = null;   // 響き(小さなカフェの部屋)への入口
   var soundEnabled = true;
 
+  // 音のつながり: 各音 → masterGain → コンプレッサー(音割れ防止・まとまり)→ スピーカー
+  //               各音 → (wet)→ reverbIn → 響き → masterGain
   function getAudioContext() {
     if (!audioCtx) {
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -795,11 +799,48 @@ body:not(.on-title) #buildInfo { display: none; }
       try {
         audioCtx = new AudioContextClass();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = soundEnabled ? 1 : 0;
-        masterGain.connect(audioCtx.destination);
+        masterGain.gain.value = soundEnabled ? 0.9 : 0;
+        var out = audioCtx.destination;
+        try {
+          var comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 12;
+          comp.ratio.value = 3;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.2;
+          comp.connect(audioCtx.destination);
+          out = comp;
+        } catch (e) {}
+        masterGain.connect(out);
+        try { buildReverb(); } catch (e) { reverbIn = null; }
       } catch (e) { audioCtx = null; return null; }
     }
     return audioCtx;
+  }
+
+  // 響き: ノイズを減衰させて作ったインパルス(約1.6秒、少しこもらせて温かく)。音源ファイルは使わない
+  function buildReverb() {
+    var c = audioCtx;
+    var len = Math.floor(c.sampleRate * 1.6);
+    var ir = c.createBuffer(2, len, c.sampleRate);
+    for (var ch = 0; ch < 2; ch++) {
+      var d = ir.getChannelData(ch);
+      var lp = 0;
+      for (var i = 0; i < len; i++) {
+        var x = Math.random() * 2 - 1;
+        lp += (x - lp) * 0.35; // 高い音を少し丸める
+        d[i] = lp * Math.pow(1 - i / len, 3.2);
+      }
+    }
+    var conv = c.createConvolver();
+    conv.buffer = ir;
+    var pre = c.createBiquadFilter(); // 低い音は響かせない(にごらないように)
+    pre.type = 'highpass';
+    pre.frequency.value = 280;
+    var ret = c.createGain();
+    ret.gain.value = 0.5;
+    pre.connect(conv); conv.connect(ret); ret.connect(masterGain);
+    reverbIn = pre;
   }
 
   // タップ(ユーザー操作)の中で呼ぶ。iOS は無音のバッファを1つ鳴らすと音が出るようになる。
@@ -832,20 +873,76 @@ body:not(.on-title) #buildInfo { display: none; }
     setTimeout(go, 600); // resume が返ってこない端末でも止めない
   }
 
-  function tone(dest, t, freq, dur, type, vol, attack) {
+  // 出口: 左右(pan -1〜1)と響き(wet 0〜1)を付けて dest へ。StereoPanner がない端末はまん中
+  function route(node, dest, pan, wet) {
+    var c = audioCtx;
+    var last = node;
+    if (pan && c.createStereoPanner) {
+      try {
+        var p = c.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, pan));
+        node.connect(p);
+        last = p;
+      } catch (e) { last = node; }
+    }
+    last.connect(dest);
+    var wetIn = dest === songBus ? songWet : reverbIn;
+    if (wet && wetIn) {
+      var w = c.createGain();
+      w.gain.value = wet;
+      last.connect(w);
+      w.connect(wetIn);
+    }
+  }
+
+  // 1つの音: 波形・音量・立ち上がり・長さ。cents でわずかにずらす(重ねると温かくなる)
+  function tone(dest, t, freq, dur, type, vol, attack, pan, wet, cents) {
     var c = audioCtx;
     var osc = c.createOscillator();
     var g = c.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t);
+    if (cents) { try { osc.detune.setValueAtTime(cents, t); } catch (e) {} }
     var a = attack || 0.01;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(a + 0.02, dur));
     osc.connect(g);
-    g.connect(dest);
+    route(g, dest, pan, wet);
     osc.start(t);
     osc.stop(t + dur + 0.05);
+  }
+
+  // 伴奏の和音(パッド): 少しずらした2つの三角波を、こもらせるフィルターに通す。ふわっと出て、終わりは静かに消える
+  function padTone(dest, t, freq, dur, vol, slow) {
+    var c = audioCtx;
+    var g = c.createGain();
+    var lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = slow ? 1300 : 1800;
+    lp.Q.value = 0.4;
+    var a = slow ? 0.18 : 0.06;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + a);
+    g.gain.setTargetAtTime(vol * 0.65, t + a, dur * 0.35);
+    g.gain.setTargetAtTime(0.0001, t + dur * 0.82, 0.07);
+    [-7, 7].forEach(function(cents) {
+      var o = c.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      try { o.detune.setValueAtTime(cents, t); } catch (e) {}
+      o.connect(lp);
+      o.start(t);
+      o.stop(t + dur + 0.5);
+    });
+    lp.connect(g);
+    route(g, dest, 0, 0.3);
+  }
+
+  // ベース: 正弦波に、1オクターブ上を少し足す(スマホの小さいスピーカーでも聞こえるように)
+  function bassTone(dest, t, freq, dur, vol) {
+    tone(dest, t, freq, dur, 'sine', vol, 0.01);
+    tone(dest, t, freq * 2, dur * 0.7, 'triangle', vol * 0.22, 0.01);
   }
 
   function getNoise() {
@@ -857,76 +954,83 @@ body:not(.on-title) #buildInfo { display: none; }
     return noiseBuffer;
   }
 
-  function hat(dest, t, vol) {
+  function noiseHit(dest, t, type, freq, q, vol, dur, pan, wet) {
     var c = audioCtx;
     var src = c.createBufferSource();
     src.buffer = getNoise();
-    var hp = c.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 7000;
+    var f = c.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    if (q) f.Q.value = q;
     var g = c.createGain();
     g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    src.connect(hp); hp.connect(g); g.connect(dest);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g);
+    route(g, dest, pan, wet);
     src.start(t);
-    src.stop(t + 0.08);
+    src.stop(t + dur + 0.03);
   }
 
-  // そりの鈴(Jingle Bells)
+  // ハイハット: 高い所だけのやわらかい「チッ」。少し右に
+  function hat(dest, t, vol) {
+    noiseHit(dest, t, 'highpass', 7500, 0, vol * 0.85, 0.045, 0.25, 0);
+    noiseHit(dest, t, 'bandpass', 10500, 1.2, vol * 0.5, 0.03, 0.25, 0);
+  }
+
+  // そりの鈴(Jingle Bells): シャラッ(ノイズ)+小さな金属の「チリン」を2回
   function jingle(dest, t, vol) {
-    var c = audioCtx;
     for (var k = 0; k < 2; k++) {
-      var src = c.createBufferSource();
-      src.buffer = getNoise();
-      var bp = c.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 8500;
-      bp.Q.value = 3;
-      var g = c.createGain();
       var tk = t + k * 0.035;
-      g.gain.setValueAtTime(vol, tk);
-      g.gain.exponentialRampToValueAtTime(0.0001, tk + 0.16);
-      src.connect(bp); bp.connect(g); g.connect(dest);
-      src.start(tk);
-      src.stop(tk + 0.18);
+      var pan = k ? 0.35 : -0.15;
+      noiseHit(dest, tk, 'bandpass', 8000, 3, vol * 0.8, 0.14, pan, 0.2);
+      tone(dest, tk, 5270 + k * 310, 0.09, 'sine', vol * 0.35, 0.001, pan, 0.25);
+      tone(dest, tk, 7040 - k * 220, 0.06, 'sine', vol * 0.22, 0.001, pan, 0.25);
     }
   }
 
+  // キック: ドンという胴の音+スマホでも聞こえる小さな「トッ」
   function kick(dest, t) {
     var c = audioCtx;
     var osc = c.createOscillator();
     var g = c.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(130, t);
-    osc.frequency.exponentialRampToValueAtTime(48, t + 0.14);
-    g.gain.setValueAtTime(0.32, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(50, t + 0.13);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.34, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
     osc.connect(g); g.connect(dest);
     osc.start(t);
-    osc.stop(t + 0.2);
+    osc.stop(t + 0.22);
+    noiseHit(dest, t, 'bandpass', 1800, 1.5, 0.07, 0.015, 0, 0);
   }
 
   // 曲の1イベントを鳴らす(t は audioCtx の時刻)
   function playEvent(ev, t) {
     var dest = songBus;
     var spb = 60 / currentSong.bpm;
+    var calm = !!currentSong.calm;
     switch (ev.type) {
-      case 'click':
-        tone(dest, t, ev.accent ? 1568 : 1046.5, 0.08, 'square', 0.05, 0.003);
+      case 'click': // カウント: 木の拍子木のような「コッ」
+        var cf = ev.accent ? 1760 : 1320;
+        tone(dest, t, cf, 0.06, 'sine', 0.11, 0.002);
+        tone(dest, t, cf * 2.6, 0.025, 'sine', 0.03, 0.001);
         break;
-      case 'guide': // メロディのガイド(小さめのオルゴール)。タップしなくても曲が分かるように
-        tone(dest, t, ev.freq, Math.min(ev.beats * spb * 0.9, 0.9), 'triangle', 0.075, 0.01);
+      case 'guide': // メロディのガイド(オルゴール): 三角波+1オクターブ上のきらめき。少し響かせる
+        var gd = Math.min(ev.beats * spb * 0.9, 0.9);
+        tone(dest, t, ev.freq, gd, 'triangle', 0.07, 0.008, 0, 0.25);
+        tone(dest, t, ev.freq * 2, Math.min(gd, 0.35), 'sine', 0.018, 0.004, 0, 0.25);
         break;
-      case 'canon': // 輪唱で追いかけるもう1人(1オクターブ上の小さな笛)
-        tone(dest, t, ev.freq * 2, Math.min(ev.beats * spb * 0.85, 0.8), 'sine', 0.045, 0.02);
+      case 'canon': // 輪唱で追いかけるもう1人(1オクターブ上の小さな笛。左に置いて聞き分けやすく)
+        tone(dest, t, ev.freq * 2, Math.min(ev.beats * spb * 0.85, 0.8), 'sine', 0.045, 0.03, -0.45, 0.35);
         break;
       case 'chord':
         var cb = currentSong.chordBeats || 2;
         for (var i = 0; i < ev.tones.pad.length; i++) {
-          tone(dest, t, noteFreq(ev.tones.pad[i]), spb * cb * 0.95, 'triangle', 0.035, 0.04);
+          padTone(dest, t, noteFreq(ev.tones.pad[i]), spb * cb * 0.98, 0.03, calm);
         }
-        tone(dest, t, noteFreq(ev.tones.bass[0]), spb * 0.95, 'sine', 0.2, 0.01);
-        tone(dest, t + spb * (cb - 1), noteFreq(ev.tones.bass[1]), spb * 0.9, 'sine', 0.14, 0.01);
+        bassTone(dest, t, noteFreq(ev.tones.bass[0]), spb * 0.95, 0.2);
+        bassTone(dest, t + spb * (cb - 1), noteFreq(ev.tones.bass[1]), spb * 0.9, 0.14);
         break;
       case 'jingle':
         jingle(dest, t, ev.vol);
@@ -940,25 +1044,31 @@ body:not(.on-title) #buildInfo { display: none; }
     }
   }
 
-  // タップが当たった時の音: その音符の高さのベル。メロディを「自分で弾いている」感じにする
-  function playHitBell(freq, grade) {
+  // タップが当たった時の音: その音符の高さのベル(グロッケン風)。メロディを「自分で弾いている」感じにする
+  // 押したレーンの側から聞こえる(左・まん中・右)。少しずらした2つの音を重ねてキラッとさせる
+  function playHitBell(freq, grade, lane) {
     if (!audioCtx || !soundEnabled) return;
     try {
       var t = audioCtx.currentTime;
-      var v = grade === 'perfect' ? 0.2 : 0.14;
-      tone(masterGain, t, freq * 2, 0.7, 'sine', v, 0.004);
-      tone(masterGain, t, freq * 4, 0.3, 'sine', v * 0.35, 0.004);
-      tone(masterGain, t, freq * 6, 0.12, 'sine', v * 0.15, 0.002);
+      var v = grade === 'perfect' ? 0.17 : 0.12;
+      var pan = lane == null ? 0 : (lane - 1) * 0.35;
+      var f = freq * 2;
+      tone(masterGain, t, f, 0.8, 'sine', v, 0.003, pan, 0.3);
+      tone(masterGain, t, f, 0.6, 'sine', v * 0.35, 0.003, pan, 0.3, 6);
+      tone(masterGain, t, f * 2, 0.3, 'sine', v * 0.3, 0.002, pan, 0.3);
+      tone(masterGain, t, f * 3, 0.12, 'sine', v * 0.1, 0.002, pan, 0.2);
+      if (grade === 'perfect') tone(masterGain, t, f * 4, 0.08, 'sine', v * 0.08, 0.001, pan, 0.3);
     } catch (e) {}
   }
 
-  // コンボの節目: キラキラの3音
+  // コンボの節目: キラキラの音(左から右へ流れる)
   function playChime() {
     if (!audioCtx || !soundEnabled) return;
     try {
       var t = audioCtx.currentTime;
       [1046.5, 1318.5, 1568, 2093].forEach(function(f, i) {
-        tone(masterGain, t + i * 0.06, f, 0.35, 'sine', 0.07, 0.004);
+        tone(masterGain, t + i * 0.06, f, 0.45, 'sine', 0.065, 0.004, -0.45 + i * 0.3, 0.4);
+        tone(masterGain, t + i * 0.06, f * 2, 0.15, 'sine', 0.015, 0.002, -0.45 + i * 0.3, 0.4);
       });
     } catch (e) {}
   }
@@ -976,7 +1086,8 @@ body:not(.on-title) #buildInfo { display: none; }
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.07, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-      osc.connect(g); g.connect(masterGain);
+      osc.connect(g);
+      route(g, masterGain, 0, 0.15);
       osc.start(t);
       osc.stop(t + 0.3);
     } catch (e) {}
@@ -1149,6 +1260,10 @@ body:not(.on-title) #buildInfo { display: none; }
       try { songBus.gain.setValueAtTime(0, audioCtx.currentTime); songBus.disconnect(); } catch (e) {}
       songBus = null;
     }
+    if (songWet) {
+      try { songWet.gain.setValueAtTime(0, audioCtx.currentTime); songWet.disconnect(); } catch (e) {}
+      songWet = null;
+    }
   }
 
   function updateHud() {
@@ -1171,6 +1286,11 @@ body:not(.on-title) #buildInfo { display: none; }
       songBus = audioCtx.createGain();
       songBus.gain.value = 1;
       songBus.connect(masterGain);
+      if (reverbIn) {
+        songWet = audioCtx.createGain();
+        songWet.gain.value = 1;
+        songWet.connect(reverbIn);
+      }
     }
     startAt = clockNow() + 0.25 + countIn * (60 / song.bpm);
     state = 'playing';
@@ -1273,7 +1393,7 @@ body:not(.on-title) #buildInfo { display: none; }
       updateHud();
       onPartyHit(grade);
 
-      playHitBell(hitTarget.freq, grade);
+      playHitBell(hitTarget.freq, grade, hitTarget.lane);
       showJudgment(grade.toUpperCase() + '!', grade);
 
       var laneW = width / 3;
