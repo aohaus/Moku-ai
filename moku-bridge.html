@@ -216,11 +216,11 @@ body.on-title #controls { display: none; }
   position: fixed; left: 0; right: 0; bottom: 0;
   z-index: 20;
   padding: 0 calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 18px);
-  display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
   pointer-events: none;
 }
 #controls > * { pointer-events: auto; }
-#itemRow { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+#itemRow { display: flex; gap: 10px; justify-content: center; }
 .item-btn {
   position: relative;
   display: flex; align-items: center; gap: 6px;
@@ -265,65 +265,30 @@ body.on-title #controls { display: none; }
   display: grid; place-items: center;
   box-shadow: 0 0 0 2px var(--paper);
 }
-/* 左下のジョイスティック: 倒して狙い、離すとジャンプ(Flying Moku と同じ左手スティック) */
-#stick {
-  position: relative;
-  width: 148px; height: 148px;
-  flex: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.40), rgba(94,214,232,0.22) 70%, rgba(22,89,106,0.18));
+/* 左右の透けるボタン: 押している間は狙ったガラスが光り、離すとジャンプ(指をずらして離せばキャンセル) */
+#pickRow { display: flex; gap: 14px; width: 100%; max-width: 520px; }
+.pick-btn {
+  flex: 1;
+  height: 88px;
+  border-radius: 24px;
+  display: grid; place-items: center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.30), rgba(94,214,232,0.18));
   border: 2px solid rgba(255,255,255,0.75);
-  box-shadow: 0 6px 14px rgba(60,30,20,0.25), inset 0 0 18px rgba(94,214,232,0.35);
+  box-shadow: 0 6px 14px rgba(60,30,20,0.18), inset 0 0 18px rgba(94,214,232,0.30);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  color: #FFFFFF;
+  font-size: 34px; font-weight: 900; line-height: 1;
+  text-shadow: 0 2px 3px rgba(22,89,106,0.7);
   touch-action: none;
-  cursor: grab;
-  transition: opacity 0.2s, filter 0.2s;
+  transition: transform 0.08s, background 0.15s, opacity 0.2s, filter 0.2s;
 }
-#stick.off { opacity: 0.45; filter: saturate(0.5); }
-#stick::before {
-  content: '';
-  position: absolute; left: 14%; right: 14%; top: 50%;
-  height: 2px; margin-top: -1px;
-  background: rgba(255,255,255,0.45);
-  border-radius: 1px;
+.pick-btn.on {
+  transform: translateY(2px) scale(0.98);
+  background: linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,243,176,0.40));
+  border-color: #FFFFFF;
+  box-shadow: 0 0 18px rgba(255,243,176,0.85), inset 0 0 18px rgba(255,255,255,0.5);
 }
-.stick-arrow {
-  position: absolute; top: 50%;
-  transform: translateY(-50%);
-  font-size: 18px; font-weight: 900;
-  color: rgba(255,255,255,0.9);
-  text-shadow: 0 1px 2px rgba(22,89,106,0.7);
-  transition: transform 0.15s, color 0.15s;
-  pointer-events: none;
-}
-.stick-arrow.l { left: 10px; }
-.stick-arrow.r { right: 10px; }
-.stick-arrow.on { color: #FFF3B0; transform: translateY(-50%) scale(1.35); }
-#stickKnob {
-  position: absolute; left: 50%; top: 50%;
-  width: 66px; height: 66px; margin: -33px 0 0 -33px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #BDF1F8 35%, var(--hi) 75%, #39B5C9 100%);
-  border: 2px solid rgba(255,255,255,0.9);
-  box-shadow: 0 4px 0 var(--lo), 0 8px 14px rgba(22,89,106,0.35);
-  pointer-events: none;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-#stickKnob.active { transition: none; box-shadow: 0 2px 0 var(--lo), 0 0 16px rgba(255,243,176,0.8); }
-#stickHelp {
-  position: absolute; left: 50%; bottom: calc(100% + 8px);
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 4px 10px;
-  border-radius: 10px;
-  background: rgba(251,244,230,0.94);
-  color: var(--ink);
-  font-size: 12px; font-weight: 800;
-  box-shadow: 0 2px 0 rgba(122,79,46,0.4);
-  pointer-events: none;
-  animation: helpBob 1.4s ease-in-out infinite;
-}
-#stickHelp[hidden] { display: none; }
-@keyframes helpBob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+.pick-btn:disabled { opacity: 0.4; filter: saturate(0.5); cursor: default; }
 
 /* ---------- panels (shop / help / result) ---------- */
 .overlay {
@@ -460,8 +425,11 @@ button.chal-row:disabled { opacity: 0.6; }
 @media (orientation: landscape) and (max-height: 500px) {
   #titleHero { width: min(120px, 24vh); }
   #titleName { font-size: 40px; }
-  #stick { width: 124px; height: 124px; }
-  #stickKnob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+  /* 横持ちは ◀ ▶ を左右の端(親指の下)に、アイテムをその間に並べて Moku に重ねない */
+  #controls { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  #pickRow { display: contents; }
+  #leftBtn { order: 0; } #itemRow { order: 1; } #rightBtn { order: 2; }
+  .pick-btn { flex: 0 0 min(200px, 24vw); height: 72px; font-size: 28px; }
   #itemRow { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -479,7 +447,7 @@ button.chal-row:disabled { opacity: 0.6; }
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.6.7 · Updated Dec 4, 2026</div>
+<div id="buildInfo">v0.7.0 · Updated Dec 17, 2026</div>
 
 <!-- Item icons, reused by the HUD and the shop -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -531,12 +499,6 @@ button.chal-row:disabled { opacity: 0.6; }
 </div>
 
 <div id="controls">
-  <div id="stick" role="slider" aria-label="Joystick: push left or right, then let go to hop" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
-    <span class="stick-arrow l" id="arrowL">◀</span>
-    <span class="stick-arrow r" id="arrowR">▶</span>
-    <div id="stickKnob"></div>
-    <div id="stickHelp" hidden>Push, then let go!</div>
-  </div>
   <div id="itemRow">
     <button class="item-btn" id="hintBtn" type="button">
       <svg><use href="#icoHint"/></svg>
@@ -548,6 +510,10 @@ button.chal-row:disabled { opacity: 0.6; }
       <span>Magic Carpet<small id="carpetSub">40 Moints</small></span>
       <span class="item-count" id="carpetCount">0</span>
     </button>
+  </div>
+  <div id="pickRow">
+    <button class="pick-btn" id="leftBtn" type="button" aria-label="Hop left">◀</button>
+    <button class="pick-btn" id="rightBtn" type="button" aria-label="Hop right">▶</button>
   </div>
 </div>
 
@@ -568,7 +534,7 @@ button.chal-row:disabled { opacity: 0.6; }
     <h2>How to Play</h2>
     <ul class="help-list">
       <li><span>🪟</span><span>Each step has two glass panels. Only one is strong!</span></li>
-      <li><span>🕹️</span><span>Push the <b>stick</b> left or right, then let go to hop.</span></li>
+      <li><span>👆</span><span>Tap <b>◀</b> or <b>▶</b> to hop onto that glass.</span></li>
       <li><span>☁️</span><span>Pick the weak one and Moku falls into the soft clouds. A fall costs <b>3 Moints</b>.</span></li>
       <li><span>🧠</span><span>Moku remembers every panel he tried. Try again and get farther!</span></li>
       <li><span>🏁</span><span>Reach the goal to win <b>100+ Moints</b>. Lucky guesses give bonus Moints.</span></li>
@@ -980,7 +946,7 @@ button.chal-row:disabled { opacity: 0.6; }
   var step = 0;               // 次に踏む段(0..N)。N はゴール
   var run = null;             // { lucky, hints, carpets }
   var moku = { x: 0, y: 0, z: 0, vy: 0, squash: 0, tilt: 0, chute: 0, lean: 0, spin: 0 };
-  var stick = { active: false, id: null, x: 0, aim: -1 };   // aim: 0=左 1=右 -1=なし
+  var stick = { active: false, id: null, x: 0, aim: -1 };   // 押している左右ボタン。aim: 0=左 1=右 -1=なし
   var hop = null;             // { from, to, t, dur, carpet, outcome }
   var particles = [];
   var hintGlow = { row: -1, t: 0 };
@@ -1017,7 +983,6 @@ button.chal-row:disabled { opacity: 0.6; }
     buildDots();
     updateHud();
     var known = B.solved.filter(Boolean).length;
-    $('stickHelp').hidden = (progress.totalTries || 0) > 2;
     if (CH) hudMsg(B.tries === 1 ? 'Same bridge as ' + CH.name + '! Fewest falls wins.' :
       'Falls: ' + B.falls + '. Moku remembers ' + known + ' panel' + (known === 1 ? '' : 's') + '!', 2600);
     else if (B.tries === 1) hudMsg('Which glass is strong? Pick one!', 2200);
@@ -1057,7 +1022,7 @@ button.chal-row:disabled { opacity: 0.6; }
     var n = stepsNow();
     var ready = canPick() && step < n;
     var known = ready && B.solved[step];
-    $('stick').classList.toggle('off', !ready);
+    $('leftBtn').disabled = $('rightBtn').disabled = !ready;
     ['hint', 'carpet'].forEach(function (id) {
       var have = progress.items[id] || 0;
       // セール中で、持っていない時(=タップで買う時)だけ強調して半額を見せる
@@ -1347,7 +1312,7 @@ button.chal-row:disabled { opacity: 0.6; }
       if (hintGlow.t <= 0) { hintGlow.row = -1; renderItems(); }
     }
     moku.squash = Math.max(0, moku.squash - dt * 4);
-    // スティックを倒している方へ体を傾ける
+    // 押している左右ボタンの方へ体を傾ける
     var leanTarget = (state === STATE.READY && stick.active) ? stick.x : 0;
     moku.lean += (leanTarget - moku.lean) * Math.min(1, dt * 12);
 
@@ -2293,54 +2258,34 @@ button.chal-row:disabled { opacity: 0.6; }
   $('resultShop').addEventListener('click', function () { sfx.tap(); renderShop(); openOverlay('shopOverlay'); });
   $('resultTitleBtn').addEventListener('click', function () { sfx.tap(); toTitle(); });
 
-  // ---------- joystick: 左右に倒して狙い、離すとその方向へジャンプ ----------
-  var stickEl = $('stick'), knobEl = $('stickKnob');
-  var AIM_AT = 0.45;
-  function stickRadius() { return stickEl.clientWidth * 0.36; }
-  function moveStick(e) {
-    var rect = stickEl.getBoundingClientRect();
-    var R = stickRadius();
-    var dx = e.clientX - (rect.left + rect.width / 2);
-    var dy = e.clientY - (rect.top + rect.height / 2);
-    var len = Math.sqrt(dx * dx + dy * dy);
-    if (len > R) { dx *= R / len; dy *= R / len; }
-    knobEl.style.transform = 'translate(' + dx + 'px,' + dy * 0.5 + 'px)';
-    stick.x = dx / R;
-    var aim = stick.x < -AIM_AT ? 0 : (stick.x > AIM_AT ? 1 : -1);
-    if (aim !== stick.aim && aim >= 0 && canPick()) sfx.tap();
-    stick.aim = aim;
-    $('arrowL').classList.toggle('on', aim === 0);
-    $('arrowR').classList.toggle('on', aim === 1);
-    stickEl.setAttribute('aria-valuenow', stick.x.toFixed(2));
-  }
+  // ---------- 左右ボタン: 押すと狙ったガラスが光り、離すとその方向へジャンプ ----------
   function releaseStick() {
     stick.active = false; stick.id = null; stick.x = 0; stick.aim = -1;
-    knobEl.classList.remove('active');
-    knobEl.style.transform = 'translate(0px,0px)';
-    $('arrowL').classList.remove('on');
-    $('arrowR').classList.remove('on');
+    $('leftBtn').classList.remove('on');
+    $('rightBtn').classList.remove('on');
   }
-  stickEl.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    stick.active = true; stick.id = e.pointerId;
-    try { stickEl.setPointerCapture(e.pointerId); } catch (err) {}
-    knobEl.classList.add('active');
-    moveStick(e);
+  [[$('leftBtn'), 0], [$('rightBtn'), 1]].forEach(function (pair) {
+    var btn = pair[0], side = pair[1];
+    btn.addEventListener('pointerdown', function (e) {
+      if (!canPick() || stick.active) return;
+      e.preventDefault();
+      stick.active = true; stick.id = e.pointerId; stick.aim = side; stick.x = side ? 1 : -1;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      btn.classList.add('on');
+      sfx.tap();
+    });
+    btn.addEventListener('pointerup', function (e) {
+      if (!stick.active || e.pointerId !== stick.id) return;
+      // 指をボタンの外へずらしてから離したらキャンセル
+      var r = btn.getBoundingClientRect();
+      var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      releaseStick();
+      if (inside && canPick()) pick(side);
+    });
+    btn.addEventListener('pointercancel', function (e) { if (e.pointerId === stick.id) releaseStick(); });
+    // キーボード(Enter / Space)で押された時
+    btn.addEventListener('click', function (e) { if (e.detail === 0 && canPick()) pick(side); });
   });
-  stickEl.addEventListener('pointermove', function (e) {
-    if (stick.active && e.pointerId === stick.id) moveStick(e);
-  });
-  function endStick(e) {
-    if (!stick.active || e.pointerId !== stick.id) return;
-    var aim = stick.aim;
-    releaseStick();
-    if (aim >= 0 && canPick()) {
-      $('stickHelp').hidden = true;
-      pick(aim);
-    }
-  }
-  stickEl.addEventListener('pointerup', endStick);
-  stickEl.addEventListener('pointercancel', function (e) { if (e.pointerId === stick.id) releaseStick(); });
   document.addEventListener('keydown', function (e) {
     if (state === STATE.TITLE) {
       if ((e.key === 'Enter' || e.key === ' ') && !document.querySelector('.overlay.open')) { e.preventDefault(); leaveChallenge(); startRun(); }
