@@ -6,8 +6,9 @@ const { createMemoryStore } = require("../src/memoryStore");
 const token = require("../src/token");
 
 const SECRET = "test-secret-test-secret-test-secret-00";
+const ADMIN_PASS = "owls sip tea at dusk";
 
-function setup({ maxUsers = 100 } = {}) {
+function setup({ maxUsers = 100, restampBudgetMs } = {}) {
   let clock = Date.parse("2026-10-24T00:00:00Z");
   const store = createMemoryStore();
   const api = createAccountApi(store, {
@@ -15,6 +16,7 @@ function setup({ maxUsers = 100 } = {}) {
     inviteCode: "owl-invite",
     maxUsers,
     now: () => clock,
+    restampBudgetMs,
   });
   const call = async (method, path, body, tok) => {
     const [rawPath, qs] = path.split("?");
@@ -27,20 +29,22 @@ function setup({ maxUsers = 100 } = {}) {
     });
     return { status: res.statusCode, body: JSON.parse(res.body) };
   };
-  const register = (loginId, pin = "2580", extra = {}) =>
+  const register = (loginId, pin = "258094", extra = {}) =>
     call("POST", "/auth/register", { inviteCode: "owl-invite", loginId, pin, displayName: "Aoi", ...extra });
   // Like scripts/accounts.js create-admin.
-  const makeAdmin = async (loginId = "admin", pin = "8810") => {
+  const makeAdmin = async (loginId = "admin", pin = "881047") => {
     await store.createUser(
       { loginId, uid: "ad" + loginId.padEnd(14, "0"), displayName: "Admin", role: "admin",
         pinHash: await require("../src/pin").hashPin(pin), tv: 1, failCount: 0, lockedUntil: 0,
+        passHash: await require("../src/pin").hashPin(ADMIN_PASS), passVer: 1,
         lastSeenAt: 0, createdAt: new Date(clock).toISOString() },
       0,
       { uncounted: true }
     );
-    return (await call("POST", "/auth/login", { loginId, pin })).body.token;
+    // The admin page's token (passphrase), not the hub's (PIN).
+    return (await call("POST", "/auth/admin-login", { loginId, passphrase: ADMIN_PASS })).body.token;
   };
-  return { call, register, makeAdmin, advance: (ms) => (clock += ms) };
+  return { call, register, makeAdmin, store, advance: (ms) => (clock += ms) };
 }
 
 test("register → login → me", async () => {
@@ -50,7 +54,7 @@ test("register → login → me", async () => {
   assert.equal(r.body.user.loginId, "aoi_01");
   assert.match(r.body.user.tag, /^u[0-9a-f]{5}$/);
 
-  const l = await call("POST", "/auth/login", { loginId: "AOI_01", pin: "2580" });
+  const l = await call("POST", "/auth/login", { loginId: "AOI_01", pin: "258094" });
   assert.equal(l.status, 200);
   const me = await call("GET", "/auth/me", null, l.body.token);
   assert.deepEqual(me.body.user, r.body.user);
@@ -58,8 +62,8 @@ test("register → login → me", async () => {
 
 test("sign-up needs the invite code, a free ID and room", async () => {
   const { register } = setup({ maxUsers: 2 });
-  assert.equal((await register("aoi", "2580", { inviteCode: "nope" })).body.error, "bad_invite");
-  assert.equal((await register("aoi", "1111")).body.error, "weak_pin");
+  assert.equal((await register("aoi", "258094", { inviteCode: "nope" })).body.error, "bad_invite");
+  assert.equal((await register("aoi", "111111")).body.error, "weak_pin");
   assert.equal((await register("aoi", "123456")).body.error, "weak_pin");
   assert.equal((await register("a")).body.error, "invalid_login_id");
   assert.equal((await register("aoi")).status, 201);
@@ -70,7 +74,7 @@ test("sign-up needs the invite code, a free ID and room", async () => {
 
 test("display name is cleaned for leaderboards", async () => {
   const { register } = setup();
-  const r = await register("aoi", "2580", { displayName: "  A#o*i|/\\ the great owl " });
+  const r = await register("aoi", "258094", { displayName: "  A#o*i|/\\ the great owl " });
   assert.equal(r.body.user.displayName, "Aoi the grea");
 });
 
@@ -84,15 +88,15 @@ test("wrong PINs lock the account, and the lock expires", async () => {
   assert.equal(fifth.body.error, "locked");
   assert.equal(fifth.body.retryAfterSec, 15 * 60);
   // Even the right PIN is refused while locked.
-  assert.equal((await call("POST", "/auth/login", { loginId: "aoi", pin: "2580" })).body.error, "locked");
+  assert.equal((await call("POST", "/auth/login", { loginId: "aoi", pin: "258094" })).body.error, "locked");
   advance(15 * 60 * 1000 + 1);
-  assert.equal((await call("POST", "/auth/login", { loginId: "aoi", pin: "2580" })).status, 200);
+  assert.equal((await call("POST", "/auth/login", { loginId: "aoi", pin: "258094" })).status, 200);
 });
 
 test("unknown ID and wrong PIN look the same", async () => {
   const { call, register } = setup();
   await register("aoi");
-  const a = await call("POST", "/auth/login", { loginId: "nobody", pin: "2580" });
+  const a = await call("POST", "/auth/login", { loginId: "nobody", pin: "258094" });
   const b = await call("POST", "/auth/login", { loginId: "aoi", pin: "0000" });
   assert.deepEqual(a, b);
 });
@@ -132,13 +136,13 @@ test("save endpoints need a valid token", async () => {
 test("changing the PIN logs out other devices", async () => {
   const { call, register } = setup();
   const oldTok = (await register("aoi")).body.token;
-  const bad = await call("POST", "/auth/pin", { currentPin: "0000", newPin: "4826" }, oldTok);
+  const bad = await call("POST", "/auth/pin", { currentPin: "0000", newPin: "482619" }, oldTok);
   assert.equal(bad.status, 401);
-  const ok = await call("POST", "/auth/pin", { currentPin: "2580", newPin: "4826" }, oldTok);
+  const ok = await call("POST", "/auth/pin", { currentPin: "258094", newPin: "482619" }, oldTok);
   assert.equal(ok.status, 200);
   assert.equal((await call("GET", "/auth/me", null, oldTok)).status, 401);
   assert.equal((await call("GET", "/auth/me", null, ok.body.token)).status, 200);
-  assert.equal((await call("POST", "/auth/login", { loginId: "aoi", pin: "4826" })).status, 200);
+  assert.equal((await call("POST", "/auth/login", { loginId: "aoi", pin: "482619" })).status, 200);
 });
 
 test("tokens expire", () => {
@@ -150,9 +154,9 @@ test("tokens expire", () => {
 
 test("players list: public names only, newest first, online within 5 min", async () => {
   const { call, register, advance } = setup();
-  const aoi = (await register("aoi", "2580", { displayName: "Aoi" })).body.token;
+  const aoi = (await register("aoi", "258094", { displayName: "Aoi" })).body.token;
   advance(10 * 60 * 1000);
-  const ren = (await register("ren", "4826", { displayName: "Ren" })).body.token;
+  const ren = (await register("ren", "482619", { displayName: "Ren" })).body.token;
 
   assert.equal((await call("GET", "/players")).status, 401);
   const res = await call("GET", "/players", null, ren);
@@ -179,8 +183,8 @@ test("players list: public names only, newest first, online within 5 min", async
 
 test("players list: Hollow cards from PUT /save, cleaned", async () => {
   const { call, register } = setup();
-  const aoi = (await register("aoi", "2580", { displayName: "Aoi" })).body.token;
-  const ren = (await register("ren", "4826", { displayName: "Ren" })).body.token;
+  const aoi = (await register("aoi", "258094", { displayName: "Aoi" })).body.token;
+  const ren = (await register("ren", "482619", { displayName: "Ren" })).body.token;
   const card = {
     level: 4,
     outfit: { head: "wizard-hat", mood: "mood-cookie-eyes", face: "<script>", neck: 7, bg: "bg-japan", extra: "x" },
@@ -222,7 +226,7 @@ test("the server keeps an exact copy of the shared meaning network", () => {
 test("players/kin: Birds Like You and one surprise, from public cards only", async () => {
   const { call, register, makeAdmin } = setup();
   const save = (tok, card) => call("PUT", "/save", { data: { "moku:x": "1" }, baseRev: 0, card }, tok);
-  const me = (await register("ren", "4826", { displayName: "Ren" })).body.token;
+  const me = (await register("ren", "482619", { displayName: "Ren" })).body.token;
   assert.equal((await call("GET", "/players/kin")).status, 401);
 
   // no card yet: nothing to compare
@@ -233,13 +237,13 @@ test("players/kin: Birds Like You and one surprise, from public cards only", asy
   assert.equal(empty.body.me.spirit, "");
 
   await save(me, { records: { "moku-chess": 5 } });
-  const sora = (await register("sora", "4826", { displayName: "Sora" })).body.token;
+  const sora = (await register("sora", "482619", { displayName: "Sora" })).body.token;
   await save(sora, { records: { "moku-chess": 2, "moku-drop": 900 } });           // same game
-  const aoi = (await register("aoi", "4826", { displayName: "Aoi" })).body.token;
+  const aoi = (await register("aoi", "482619", { displayName: "Aoi" })).body.token;
   await save(aoi, { records: { "moku-fishing": 40 } });                           // different game, same patience
-  const kai = (await register("kai", "4826", { displayName: "Kai" })).body.token;
+  const kai = (await register("kai", "482619", { displayName: "Kai" })).body.token;
   await save(kai, { records: { "moku-kart": 6 } });                               // nothing in common
-  await register("mio", "4826", { displayName: "Mio" });                          // no card
+  await register("mio", "482619", { displayName: "Mio" });                          // no card
   await save(await makeAdmin(), { records: { "moku-chess": 9 } });                // admins never show up
 
   const r = (await call("GET", "/players/kin", null, me)).body;
@@ -260,7 +264,7 @@ test("players/kin: Birds Like You and one surprise, from public cards only", asy
 
 test("admin: only the admin role gets in; kids can't take reserved IDs", async () => {
   const { call, register, makeAdmin } = setup({ maxUsers: 1 });
-  const admin = await makeAdmin("admin", "8810");
+  const admin = await makeAdmin("admin", "881047");
   assert.ok(admin);
   assert.equal((await call("GET", "/auth/me", null, admin)).body.user.admin, true);
 
@@ -268,7 +272,7 @@ test("admin: only the admin role gets in; kids can't take reserved IDs", async (
   const kid = (await register("aoi")).body.token;
   assert.equal((await call("GET", "/admin/users", null, kid)).status, 403);
   assert.equal((await call("GET", "/admin/users")).status, 401);
-  assert.equal((await register("Admin", "2580", { inviteCode: "owl-invite" })).body.error, "id_taken");
+  assert.equal((await register("Admin", "258094", { inviteCode: "owl-invite" })).body.error, "id_taken");
 
   const list = (await call("GET", "/admin/users", null, admin)).body;
   assert.equal(list.count, 1);
@@ -284,11 +288,11 @@ test("admin: only the admin role gets in; kids can't take reserved IDs", async (
 test("admin: add, rename, change PIN, unlock and delete a player", async () => {
   const { call, register, makeAdmin } = setup();
   const admin = await makeAdmin();
-  const created = await call("POST", "/admin/users", { loginId: "ren", displayName: "Ren", pin: "4826" }, admin);
+  const created = await call("POST", "/admin/users", { loginId: "ren", displayName: "Ren", pin: "482619" }, admin);
   assert.equal(created.status, 201);
   assert.equal(created.body.user.loginId, "ren");
-  assert.equal((await call("POST", "/admin/users", { loginId: "ren", pin: "4826" }, admin)).body.error, "id_taken");
-  assert.equal((await call("POST", "/admin/users", { loginId: "mio", pin: "1111" }, admin)).body.error, "weak_pin");
+  assert.equal((await call("POST", "/admin/users", { loginId: "ren", pin: "482619" }, admin)).body.error, "id_taken");
+  assert.equal((await call("POST", "/admin/users", { loginId: "mio", pin: "111111" }, admin)).body.error, "weak_pin");
 
   const aoi = (await register("aoi")).body.token;
   await call("PUT", "/save", { data: { "moku:x": "1" }, baseRev: 0 }, aoi);
@@ -314,14 +318,14 @@ test("admin: add, rename, change PIN, unlock and delete a player", async () => {
   const locked = (await call("GET", "/admin/users", null, admin)).body.users.find((u) => u.loginId === "aoi2");
   assert.ok(locked.lockedUntil);
   await call("PATCH", "/admin/users/aoi2", { unlock: true }, admin);
-  assert.equal((await call("POST", "/auth/login", { loginId: "aoi2", pin: "2580" })).status, 200);
-  await call("PATCH", "/admin/users/aoi2", { pin: "3691" }, admin);
-  assert.equal((await call("POST", "/auth/login", { loginId: "aoi2", pin: "3691" })).status, 200);
+  assert.equal((await call("POST", "/auth/login", { loginId: "aoi2", pin: "258094" })).status, 200);
+  await call("PATCH", "/admin/users/aoi2", { pin: "369147" }, admin);
+  assert.equal((await call("POST", "/auth/login", { loginId: "aoi2", pin: "369147" })).status, 200);
 
   // Delete (account + save); the admin can't delete themselves.
   assert.equal((await call("DELETE", "/admin/users/admin", null, admin)).body.error, "cannot_delete_self");
   assert.equal((await call("DELETE", "/admin/users/aoi2", null, admin)).status, 200);
-  assert.equal((await call("POST", "/auth/login", { loginId: "aoi2", pin: "3691" })).status, 401);
+  assert.equal((await call("POST", "/auth/login", { loginId: "aoi2", pin: "369147" })).status, 401);
   assert.equal((await call("DELETE", "/admin/users/aoi2", null, admin)).status, 404);
 });
 
@@ -330,16 +334,16 @@ test("access log: logins, play (changed save keys), settings changes — never P
   const admin = await makeAdmin();
   const aoi = (await register("aoi")).body.token;
   await call("POST", "/auth/login", { loginId: "aoi", pin: "9999" });
-  await call("POST", "/auth/login", { loginId: "nobody", pin: "2580" });
-  await call("POST", "/auth/login", { loginId: "aoi", pin: "2580" });
+  await call("POST", "/auth/login", { loginId: "nobody", pin: "258094" });
+  await call("POST", "/auth/login", { loginId: "aoi", pin: "258094" });
   advance(1000);
   await call("PUT", "/save", { data: { "moku:moku-fight:progress": "{}", "moku:stats:streak": "1" }, baseRev: 0, device: "iPad" }, aoi);
   // Only the sync stamp changed → not a "play".
   await call("PUT", "/save", { data: { "moku:moku-fight:progress": "{}", "moku:stats:streak": "1", "moku:meta:saved-at": "{}" }, baseRev: 1 }, aoi);
   advance(1000);
   assert.equal((await call("GET", "/admin/logs", null, aoi)).status, 403);
-  await call("POST", "/auth/pin", { currentPin: "2580", newPin: "4826" }, aoi);
-  await call("PATCH", "/admin/users/aoi", { displayName: "Aoi-chan", pin: "3691" }, admin);
+  await call("POST", "/auth/pin", { currentPin: "258094", newPin: "482619" }, aoi);
+  await call("PATCH", "/admin/users/aoi", { displayName: "Aoi-chan", pin: "369147" }, admin);
 
   const { logs } = (await call("GET", "/admin/logs?days=1", null, admin)).body;
   const types = logs.map((l) => l.type);
@@ -364,7 +368,7 @@ test("access log: wrong PINs, lock and admin create/delete", async () => {
   const admin = await makeAdmin();
   await register("aoi");
   for (let i = 0; i < 5; i++) await call("POST", "/auth/login", { loginId: "aoi", pin: "9999" });
-  await call("POST", "/admin/users", { loginId: "ren", pin: "4826" }, admin);
+  await call("POST", "/admin/users", { loginId: "ren", pin: "482619" }, admin);
   await call("DELETE", "/admin/users/ren", null, admin);
   const { logs } = (await call("GET", "/admin/logs", null, admin)).body;
   const types = logs.map((l) => l.type);
@@ -450,4 +454,245 @@ test("admin settings: defaults, changes with limits, back to default, logged", a
     { key: "rooms.inviteExpiryMinutes", from: 30, to: 60 },
     { key: "rooms.inviteExpiryMinutes", from: 60, to: 30 },
   ]);
+});
+
+test("GET /wrap: my season (plays per game, days, time of day) and the family's", async () => {
+  const { call, register, makeAdmin, advance } = setup();
+  const aoi = (await register("aoi")).body.token;
+  const ren = (await register("ren")).body.token;
+  await makeAdmin();
+  let revs = { aoi: 0, ren: 0, admin: 0 };
+  const save = async (who, tok, data, card) => {
+    const r = await call("PUT", "/save", { data, baseRev: revs[who], ...(card ? { card } : {}) }, tok);
+    assert.equal(r.status, 200);
+    revs[who] = r.body.rev;
+  };
+  // 2026-10-24 00:00Z = 08:00 Malaysia (morning)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "1", "moku:stats:total": "1" });
+  advance(6 * 3600 * 1000); // 14:00 → afternoon
+  await save("aoi", aoi, { "moku:moku-chess:progress": "2", "moyomoyo-best": "9" });
+  await save("ren", ren, { "moku:played:mfb": "x" });
+  advance(24 * 3600 * 1000);
+  await save("aoi", aoi, { "moku:moku-chess:progress": "2", "moyomoyo-best": "9", "moku:moint:wallet": "5" }); // wallet only is not a game
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4", "moyomoyo-best": "9", "moku:moint:wallet": "6" });
+  // The parent plays on the hub with their PIN (the admin page's token lasts 12 h).
+  const adminHub = (await call("POST", "/auth/login", { loginId: "admin", pin: "881047" })).body.token;
+  await save("admin", adminHub, { "moku:moku-bridge:progress": "1" }); // the parent is not in the family numbers
+
+  const w = await call("GET", "/wrap", null, aoi);
+  assert.equal(w.status, 200);
+  assert.equal(w.body.plays, 3);
+  assert.equal(w.body.tried, 2);
+  assert.deepEqual(w.body.games, [{ id: "moku-chess", n: 3 }, { id: "moyomoyo", n: 1 }]);
+  assert.equal(w.body.days, 2);
+  assert.equal(w.body.favTime, "afternoon");
+  assert.ok(Math.abs(w.body.times.morning - 1 / 3) < 1e-9);
+  assert.equal(w.body.family.birds, 2);
+  assert.equal(w.body.family.plays, 4);
+  assert.equal(w.body.family.top[0].id, "moku-chess");
+  assert.ok(!w.body.family.top.some((g) => g.id === "moku-bridge"));
+  assert.equal(w.body.medals.gold, 0);
+  assert.equal((await call("GET", "/wrap")).status, 401);
+
+  // Achievements medals from the public cards (ties share a rank, admins left out)
+  await save("aoi", aoi, { "moku:moku-chess:progress": "4" }, { outfit: { head: "wizard-hat" }, records: { "moku-chess": 9, "moku-drop": 300 } });
+  await save("ren", ren, { "moku:played:mfb": "y" }, { records: { "moku-chess": 9, "moku-drop": 500 } });
+  await save("admin", adminHub, { "moku:moku-bridge:progress": "2" }, { records: { "moku-drop": 999 } });
+  const m = (await call("GET", "/wrap", null, aoi)).body;
+  assert.deepEqual([m.medals.gold, m.medals.silver, m.medals.bronze], [1, 1, 0]);
+  assert.deepEqual(m.medals.games, [{ id: "moku-chess", rank: 1, value: 9 }, { id: "moku-drop", rank: 2, value: 300 }]);
+  assert.equal(m.outfit.head, "wizard-hat");
+});
+
+test("access log entries expire after the logs.keepDays setting", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const ttls = [];
+  const addLog = store.addLog.bind(store);
+  store.addLog = (entry, ttlSec) => { ttls.push({ type: entry.type, ttlSec }); return addLog(entry, ttlSec); };
+  await register("Aoi_01");
+  const admin = await makeAdmin();
+  assert.ok(ttls.length > 0);
+  for (const t of ttls) assert.equal(t.ttlSec, 720 * 24 * 60 * 60);
+  const r = await call("PUT", "/admin/settings", { values: { "logs.keepDays": 30 } }, admin);
+  assert.equal(r.status, 200);
+  advance(61 * 1000); // settings are cached for up to a minute
+  ttls.length = 0;
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "258094" });
+  const login = ttls.find((t) => t.type === "login");
+  assert.ok(login);
+  assert.equal(login.ttlSec, 30 * 24 * 60 * 60);
+  for (const bad of [6, 1826]) {
+    const res = await call("PUT", "/admin/settings", { values: { "logs.keepDays": bad } }, admin);
+    assert.equal(res.status, 400);
+  }
+});
+
+test("opening the access log brings entries already written to logs.keepDays", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const DAY = 24 * 60 * 60;
+  // Entries from before the setting existed: kept 90 days.
+  const addLog = store.addLog.bind(store);
+  store.addLog = (entry) => addLog(entry, 90 * DAY);
+  advance(2 * DAY * 1000);   // the clock starts the day before the log began (LOGS_SINCE)
+  await register("Aoi_01");
+  advance(3 * DAY * 1000);
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "258094" });
+  store.addLog = addLog;
+  const admin = await makeAdmin();
+  const days = (rows) => rows.map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
+  assert.deepEqual(days(store.logTtls()), [90, 90, 720]);
+
+  assert.equal((await call("GET", "/admin/logs", null, admin)).status, 200);
+  assert.deepEqual(days(store.logTtls()), [720, 720, 720]);
+  assert.deepEqual([(await store.getLogTtlState()).days, (await store.getLogTtlState()).next], [720, null]);
+
+  // Changing the setting applies to the whole log at once.
+  assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 365 } }, admin)).status, 200);
+  assert.deepEqual(days(store.logTtls()), [365, 365, 365, 365]);
+});
+
+test("a busy log day is brought up to date across several openings of the log", async () => {
+  const { call, makeAdmin, store, advance } = setup({ restampBudgetMs: 0 });
+  const DAY = 24 * 60 * 60;
+  advance(2 * DAY * 1000);
+  for (let i = 0; i < 30; i++) {
+    await store.addLog({ at: new Date(Date.parse("2026-10-26T00:00:00Z") + i * 1000).toISOString(), type: "play" }, 90 * DAY);
+  }
+  const admin = await makeAdmin();
+  const days = () => store.logTtls().filter((l) => l.type === "play").map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
+
+  await call("GET", "/admin/logs", null, admin);   // 10-25 (no entries), then out of time
+  assert.deepEqual(days(), Array(30).fill(90));
+  assert.deepEqual([(await store.getLogTtlState()).next, (await store.getLogTtlState()).cursor], ["2026-10-26", null]);
+  await call("GET", "/admin/logs", null, admin);   // out of time after the first 25 entries of 10-26
+  assert.deepEqual(days(), [...Array(25).fill(720), ...Array(5).fill(90)]);
+  const mid = await store.getLogTtlState();
+  assert.equal(mid.next, "2026-10-26");
+  assert.ok(mid.cursor);
+
+  await call("GET", "/admin/logs", null, admin);   // the rest of that day
+  assert.deepEqual(days(), Array(30).fill(720));
+  for (let i = 0; i < 5 && (await store.getLogTtlState()).next; i++) await call("GET", "/admin/logs", null, admin);
+  assert.equal((await store.getLogTtlState()).next, null);
+});
+
+test("an entry written right after logs.keepDays changes gets the new value", async () => {
+  const { call, register, makeAdmin, store } = setup();
+  const DAY = 24 * 60 * 60;
+  await register("Aoi_01");
+  const admin = await makeAdmin();
+  await call("GET", "/admin/logs", null, admin);   // warms the settings cache
+  assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 7 } }, admin)).status, 200);
+  await call("POST", "/auth/login", { loginId: "aoi_01", pin: "0000" });   // no waiting for the cache
+  const last = store.logTtls().at(-1);
+  assert.equal(last.type, "login_failed");
+  assert.equal(last.ttl - Math.floor(Date.parse(last.at) / 1000), 7 * DAY);
+});
+
+test("PINs: new ones need auth.pinMinLength digits and no easy patterns; old short PINs still log in", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  assert.equal((await register("aoi", "48261")).body.error, "invalid_pin");          // 5 digits: too short now
+  assert.equal((await register("aoi", "482619735")).body.error, "invalid_pin");      // 9: too long
+  for (const easy of ["121212", "123123", "112233", "123321", "150812", "081215", "20160812"]) {
+    assert.equal((await register("aoi", easy)).body.error, "weak_pin", easy);
+  }
+  const aoi = await register("aoi", "48261973");
+  assert.equal(aoi.status, 201);
+
+  // An account from before (4-digit PIN, length not recorded) still logs in,
+  // and the login teaches the admin page how long the PIN is.
+  await store.createUser({ loginId: "ren", uid: "r".repeat(16), displayName: "Ren",
+    pinHash: await require("../src/pin").hashPin("5827"), tv: 1, failCount: 0, lockedUntil: 0,
+    lastSeenAt: 0, createdAt: "2026-10-24T00:00:00.000Z" }, 100);
+  const admin = await makeAdmin();
+  const lenOf = async (id) => (await call("GET", "/admin/users", null, admin)).body.users.find((u) => u.loginId === id).pinLength;
+  assert.equal(await lenOf("ren"), null);
+  const ren = (await call("POST", "/auth/login", { loginId: "ren", pin: "5827" })).body.token;
+  assert.ok(ren);
+  assert.equal(await lenOf("ren"), 4);
+  assert.equal(await lenOf("aoi"), 8);
+  // Changing it needs the new rule; the admin can set one for them too.
+  assert.equal((await call("POST", "/auth/pin", { currentPin: "5827", newPin: "7319" }, ren)).body.error, "invalid_pin");
+  assert.equal((await call("PATCH", "/admin/users/ren", { pin: "7319" }, admin)).body.error, "invalid_pin");
+  assert.equal((await call("PATCH", "/admin/users/ren", { pin: "731946" }, admin)).status, 200);
+  assert.equal(await lenOf("ren"), 6);
+
+  // The parent can change the minimum (4–8).
+  await call("PUT", "/admin/settings", { values: { "auth.pinMinLength": 8 } }, admin);
+  advance(61 * 1000);   // the settings cache
+  const r = await call("POST", "/admin/users", { loginId: "mio", pin: "731946" }, admin);
+  assert.equal(r.body.error, "invalid_pin");
+  assert.equal(r.body.minLength, 8);
+});
+
+test("admin page: passphrase login of its own; the hub's PIN token can't open /admin", async () => {
+  const { call, makeAdmin, store, advance } = setup();
+  const adminTok = await makeAdmin("admin", "881047");
+  const listed = (await call("GET", "/admin/users", null, adminTok)).body.users[0];
+  assert.equal(listed.passphraseSet, true);
+  assert.equal(listed.passHash, undefined);
+  assert.equal(listed.hasPass, undefined);
+
+  // The same admin's hub login (PIN) plays games, but isn't the admin page.
+  const hub = (await call("POST", "/auth/login", { loginId: "admin", pin: "881047" })).body.token;
+  assert.equal((await call("GET", "/auth/me", null, hub)).status, 200);
+  const denied = await call("GET", "/admin/users", null, hub);
+  assert.equal(denied.status, 401);
+  assert.equal(denied.body.error, "admin_login_required");
+  // The PIN doesn't work as the admin page's passphrase, and a kid can't use it.
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "881047" })).body.error, "bad_credentials");
+  await call("POST", "/auth/register", { inviteCode: "owl-invite", loginId: "aoi", pin: "258094" });
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "aoi", passphrase: "258094" })).body.error, "bad_credentials");
+
+  // Wrong passphrases lock the admin page only — the hub PIN still works.
+  // (The PIN tried above was the 1st wrong one.)
+  for (let i = 0; i < 3; i++) {
+    assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "not the one at all" })).status, 401);
+  }
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "not the one at all" })).status, 429);
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" })).status, 429);
+  assert.equal((await call("POST", "/auth/login", { loginId: "admin", pin: "881047" })).status, 200);
+  advance(16 * 60 * 1000);
+  const again = await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" });
+  assert.equal(again.status, 200);
+
+  // The admin page's session lasts 12 hours.
+  advance(12 * 3600 * 1000 + 1000);
+  assert.equal((await call("GET", "/admin/users", null, again.body.token)).status, 401);
+
+  // A new passphrase (scripts/accounts.js admin-passphrase bumps passVer) logs admin sessions out.
+  const fresh = (await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" })).body.token;
+  await store.updateUser("admin", { passVer: 2 });
+  assert.equal((await call("GET", "/admin/users", null, fresh)).status, 401);
+
+  // No passphrase set yet → told so (after the same work as a wrong try).
+  await store.updateUser("admin", { passHash: undefined });
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" })).body.error, "passphrase_not_set");
+});
+
+test("PIN hashes carry a pepper from AUTH_SECRET; old hashes still log in and are rewritten", async () => {
+  const pin = require("../src/pin");
+  const { call, register, store, makeAdmin } = setup();
+  await register("pepa", "258094");
+  const fresh = await store.getUser("pepa");
+  assert.match(fresh.pinHash, /^scrypt2\$/);
+  // Without the key the table's hash is useless: the same PIN doesn't verify.
+  assert.equal(await pin.verifyPin("258094", fresh.pinHash), false);
+  assert.equal(await pin.verifyPin("258094", fresh.pinHash, pin.pepperKey("another-secret-another-secret-0000")), false);
+  assert.equal(await pin.verifyPin("258094", fresh.pinHash, pin.pepperKey(SECRET)), true);
+
+  // A hash from before the pepper (or from the parent's CLI) logs in once…
+  await store.updateUser("pepa", { pinHash: await pin.hashPin("482619") });
+  const res = await call("POST", "/auth/login", { loginId: "pepa", pin: "482619" });
+  assert.equal(res.status, 200);
+  // …and is rewritten with the pepper.
+  const after = await store.getUser("pepa");
+  assert.match(after.pinHash, /^scrypt2\$/);
+  assert.equal((await call("POST", "/auth/login", { loginId: "pepa", pin: "482619" })).status, 200);
+  assert.equal((await call("POST", "/auth/login", { loginId: "pepa", pin: "369147" })).status, 401);
+
+  // The admin passphrase too (the CLI writes it without the pepper).
+  await makeAdmin();
+  assert.match((await store.getUser("admin")).passHash, /^scrypt2\$/);
+  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS })).status, 200);
 });

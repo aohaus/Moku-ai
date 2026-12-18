@@ -4,7 +4,8 @@
 // AWS. Data is lost when the server restarts.
 //
 // Invite code: "moku-dev" (override with MOKU_INVITE_CODE).
-// Dev-only admin for admin.html: ID "admin", PIN "1357" (not the real one).
+// Dev-only admin: ID "admin", hub PIN "135792", admin.html passphrase
+// "dev admin passphrase" (not the real ones).
 
 const { createAccountApi } = require("../src/accountApi");
 const { createMatchApi } = require("../src/matchApi");
@@ -22,7 +23,9 @@ module.exports = function mountDevAccounts(app) {
     0,
     { uncounted: true }
   );
-  require("../src/pin").hashPin("1357").then((h) => store.updateUser("admin", { pinHash: h }));
+  const { hashPin } = require("../src/pin");
+  hashPin("135792").then((h) => store.updateUser("admin", { pinHash: h, pinLen: 6 }));
+  hashPin("dev admin passphrase").then((h) => store.updateUser("admin", { passHash: h, passVer: 1 }));
   const DEV_SECRET = "dev-only-secret-not-for-production-0000";
   const handler = createAccountApi(store, {
     authSecret: DEV_SECRET,
@@ -36,7 +39,7 @@ module.exports = function mountDevAccounts(app) {
 
   // shared/moku-errors.js posts JSON as text/plain (keeps the request "simple").
   app.post("/errors", require("express").text({ type: "text/plain" }));
-  app.all(["/auth/:action", "/save", "/players", "/players/kin", "/admin/users", "/admin/users/:loginId", "/admin/logs", "/admin/errors", "/admin/errors/:sig", "/admin/settings", "/errors"], async (req, res) => {
+  app.all(["/auth/:action", "/save", "/players", "/players/kin", "/wrap", "/admin/users", "/admin/users/:loginId", "/admin/logs", "/admin/errors", "/admin/errors/:sig", "/admin/settings", "/errors"], async (req, res) => {
     const result = await handler({
       requestContext: { http: { method: req.method } },
       rawPath: req.path,

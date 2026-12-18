@@ -111,6 +111,10 @@ Resources:
       # every 3 s while it waits for the friend's move, so that route is the
       # busy one: ~50 players waiting at once ≈ 17/s.
       RouteSettings:
+        # The admin page's passphrase login: one parent, so keep it slow.
+        "POST /auth/admin-login":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 1
         "GET /matches/{id}":
           ThrottlingBurstLimit: 80
           ThrottlingRateLimit: 40
@@ -215,6 +219,12 @@ Resources:
             ApiId: !Ref MokuScoresApi
             Path: /auth/login
             Method: POST
+        AdminLogin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MokuScoresApi
+            Path: /auth/admin-login
+            Method: POST
         Me:
           Type: HttpApi
           Properties:
@@ -238,6 +248,12 @@ Resources:
           Properties:
             ApiId: !Ref MokuScoresApi
             Path: /players/kin
+            Method: GET
+        Wrap:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MokuScoresApi
+            Path: /wrap
             Method: GET
         AdminListUsers:
           Type: HttpApi

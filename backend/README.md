@@ -83,7 +83,7 @@ Actions → **Deploy backend** → **Run workflow**(Branch: `main`)。緑にな�
 - 初回のデプロイから、スタックの変更は `moku-cfn-exec` ロールで行われる(CloudFormation がスタックに覚える)。CloudShell から手で `sam deploy` しても、このロールが使われる。
 - `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity` で失敗した時は、GitHub が名乗った名前(トークンの `sub`)がロールの条件と合っていない。CloudShell で `aws cloudtrail lookup-events --region ap-southeast-5 --lookup-attributes AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity --max-results 3 --query "Events[].CloudTrailEvent" --output text | grep -o '"principalId":"[^"]*"'` を実行すると、名乗った名前が分かる(2026-11-01 には `repo:aohaus@991104/Moku-ai@1338191090:environment:production` という ID つきの形だった。テンプレートは ID なし・ID つきの両方を受け入れる)。
 - `AccessDenied` で失敗した時は、エラーに出ている操作をロールに足す。`moku-github-deploy` の権限なら Deploy のログ、`moku-cfn-exec` の権限ならスタックのイベント(CloudFormation コンソール)に出る。ロールは `.github/aws/deploy-roles.yaml` を直して手順1をもう一度実行すれば更新される。
-- **招待コード・AuthSecret を変える時**は、従来どおり CloudShell で下の `sam deploy --parameter-overrides …` を実行する。そのあとの自動デプロイは、その新しい値をそのまま使う。
+- **招待コード・AuthSecret を変える時**は、従来どおり CloudShell で下の `sam deploy --parameter-overrides …` を実行する。そのあとの自動デプロイは、その新しい値をそのまま使う。**AuthSecret を変えると全員の PIN と管理画面のパスフレーズも使えなくなる**(PIN のハッシュに AuthSecret から作ったペッパーを混ぜているため。2026-12-15〜)。変えたあとは `node scripts/accounts.js reset-pin` で全員の PIN を、`admin-passphrase` でパスフレーズを決め直す。
 
 ## デプロイ / 更新の手順(AWS CloudShell を使う)
 
@@ -104,7 +104,7 @@ sam deploy --parameter-overrides AllowedOrigin=https://aohaus.github.io AuthSecr
   - `No changes to deploy` と出たのに新しい機能が動かない時は、`.aws-sam` が残っていないか、`git log -1 --oneline` が最新か、を確かめる。スタックが本当に更新されたかは下の「デプロイ後の確認」の日時で分かる。
   - 新しいエンドポイントを足した時(例: 2026-10-24 の `GET /players`)もこれでよい。デプロイ前の古い API でもクライアントは壊れない(プロフィールの Players 欄が出ないだけ)。
   - 2026-10-25 のアクセスログ追加では、テーブルに TTL(`ttl` 属性で古いログを自動削除)の設定も入る。これも `sam deploy` だけでよい。
-- **AuthSecret を変えずに招待コードだけ変える**: 保管している AuthSecret を `SECRET=...` に入れてから、上の `sam deploy --parameter-overrides ...` を新しい招待コードで実行する。AuthSecret を変えると全員ログアウトされる。
+- **AuthSecret を変えずに招待コードだけ変える**: 保管している AuthSecret を `SECRET=...` に入れてから、上の `sam deploy --parameter-overrides ...` を新しい招待コードで実行する。AuthSecret を変えると全員ログアウトされ、PIN も使えなくなる(上)。
 - `sam deploy --guided`(質問形式)でもよいが、**`AuthSecret` と `InviteCode` は入力しても画面に何も表示されない**(パスワード入力と同じ)。
   貼り付けは1回だけにすること。見えない制御文字が混ざると `ParameterValue for ParameterKey AuthSecret contains invalid characters` で失敗する。
   上の `--parameter-overrides` 方式なら入力欄に貼らないのでこの問題が起きない。
@@ -138,7 +138,7 @@ curl -s -w ' HTTP %{http_code}\n' https://d6hl1cxi0i.execute-api.ap-southeast-5.
 | パラメータ | 値 |
 | --- | --- |
 | `AllowedOrigin` | ゲームを配信するオリジン(例: `https://aohaus.github.io`) |
-| `AuthSecret` | ログイントークンの署名鍵。`openssl rand -hex 32` で作る。**`dreamlo-proxy` にも同じ値を設定する**。変えると全員ログアウトされる |
+| `AuthSecret` | ログイントークンの署名鍵。`openssl rand -hex 32` で作る。**`dreamlo-proxy` にも同じ値を設定する**。PIN のハッシュのペッパーもここから作る。変えると全員ログアウトされ、全員の PIN と管理画面のパスフレーズの設定し直しが必要 |
 | `InviteCode` | 新規登録に必要な招待コード。参加してほしい人にだけ伝える。空にすると新規登録を締め切る |
 | `MaxUsers` | アカウント上限(既定 100) |
 
@@ -156,10 +156,11 @@ AWS CloudShell(リージョン `ap-southeast-5`)で:
 cd ~/Moku-ai/backend
 npm install                                      # 初回だけ
 node scripts/accounts.js list                    # 一覧(ID / 表示名 / 作成日 / ロック中か)
-node scripts/accounts.js reset-pin aoi 4826      # PINを忘れた時。他の端末はログアウトされる
-node scripts/accounts.js unlock aoi              # PIN間違いのロックを解除
+node scripts/accounts.js reset-pin aoi <PIN>     # PINを忘れた時(6〜8 桁)。他の端末はログアウトされる
+node scripts/accounts.js unlock aoi              # PIN・パスフレーズ間違いのロックを解除
 node scripts/accounts.js delete aoi              # アカウントとクラウドセーブを削除
 node scripts/accounts.js create-admin admin <PIN> # 管理者アカウントを作る(2回目以降はPINの変更)
+node scripts/accounts.js admin-passphrase admin  # 管理画面のパスフレーズを決める・変える(画面に出さずに聞く)
 ```
 
 ## 管理者アカウントと管理画面
@@ -170,10 +171,13 @@ node scripts/accounts.js create-admin admin <PIN> # 管理者アカウントを�
 ```sh
 cd ~/Moku-ai/backend
 npm install                                 # 初回だけ
-node scripts/accounts.js create-admin admin <PIN>
+node scripts/accounts.js create-admin admin <PIN>   # ハブで遊ぶ時の PIN(6〜8 桁)
+node scripts/accounts.js admin-passphrase admin    # 管理画面のパスフレーズ(12 文字以上)
 ```
 
-- ID は大文字・小文字を区別しない(`Admin` でログインできる)。PIN はこのリポジトリやチャットに書かないこと。
+- **管理画面(`admin.html`)にはパスフレーズで入る**(2026-12-15〜)。PIN はハブで遊ぶ時だけ。パスフレーズは、自分にしか分からない単語を3〜4つスペースでつないだもの(例の形: 「単語 単語 単語 単語」)がおすすめ。コマンドは入力を画面に出さず、2回聞く(シェルの履歴にも残らない)。
+- パスフレーズを変えると、管理画面のセッションはみんなログアウトする。5回まちがえると管理画面だけロック(`unlock` で解除)。
+- ID は大文字・小文字を区別しない(`Admin` でログインできる)。PIN もパスフレーズも、このリポジトリやチャットに書かないこと。
 - 管理者は100人の上限に数えず、Players 一覧にも出ない。
 - 同じコマンドをもう一度実行すると PIN の変更になる(管理者の端末はログアウト)。
 
@@ -200,7 +204,7 @@ sam local start-api
 - `src/db.js` — DynamoDB Document Client、`scoreSort`(降順ソート用ゼロ埋め文字列)の生成。
 - `src/accountApi.js` — `/auth/*` `/save` ハンドラ(ストア非依存。`createAccountApi(store, config)`)。
 - `src/accountStore.js` / `src/memoryStore.js` — DynamoDB(`moku-accounts` テーブル) / メモリ版のストア。
-- `src/token.js` / `src/pin.js` — ログイントークン(HMAC署名) / PINハッシュ(scrypt)。
+- `src/token.js` / `src/pin.js` — ログイントークン(HMAC署名) / PINハッシュ(AuthSecret から作ったペッパー+scrypt。テーブルが漏れても PIN を総当たりで解けない。前の形と CLI が書いた形は、次のログインで書き直す)。
 - `src/roomApi.js` — `/rooms` ハンドラ(Riddle Race。Lambda は `MatchFunction` を共用)。問題は `src/vendor/riddles-db.md`、読み込みと判定は `src/vendor/moku-riddles.js`(`src/riddles.js` が読み込む。どちらも `data/` と `shared/` のコピー。**直接直さない**。元を直して `cp data/riddles-db.md shared/moku-riddles.js backend/src/vendor/`)。問題を足した PR をマージすると、`backend/` が変わるので上の自動デプロイが走る(テストに通った時だけ)。
 - `src/matchApi.js` — `/matches` ハンドラ(オンライン対戦。Lambda は `MatchFunction`)。チェスのルールは `src/vendor/moku-chess-rules.js`(`shared/` のコピー。**直接直さない**。`shared/` を直して `cp shared/moku-chess-rules.js backend/src/vendor/`。違うと `npm test` が失敗する)。
 - `scripts/accounts.js` — 管理用CLI。`dev/mount.js` — `server.js` 用のモック。

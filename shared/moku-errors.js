@@ -14,6 +14,56 @@
  * The body is JSON sent as text/plain, so the request is a simple CORS
  * request (no preflight) and can use keepalive.
  */
+// Old-Safari fill-ins. Every page loads this script first, so small gaps in
+// older browsers are filled here once for all games. iPhone 7 stops at
+// iOS 15, whose Safari has no canvas roundRect() (added in iOS 16); games
+// that call it stopped drawing there ("ctx.roundRect is not a function").
+(function () {
+  'use strict';
+  // radii like the standard: a number, {x, y}, or a list of 1–4 of those.
+  function radiusOf(r) {
+    if (r == null) return 0;
+    if (typeof r === 'object') return Math.max(0, +r.x || 0);
+    return Math.max(0, +r || 0);
+  }
+  function roundRect(x, y, w, h, radii) {
+    var list = Array.isArray(radii) ? radii : [radii === undefined ? 0 : radii];
+    var r = list.map(radiusOf);
+    // 1: all · 2: (tl+br, tr+bl) · 3: (tl, tr+bl, br) · 4: tl, tr, br, bl
+    var tl, tr, br, bl;
+    if (r.length >= 4) { tl = r[0]; tr = r[1]; br = r[2]; bl = r[3]; }
+    else if (r.length === 3) { tl = r[0]; tr = bl = r[1]; br = r[2]; }
+    else if (r.length === 2) { tl = br = r[0]; tr = bl = r[1]; }
+    else { tl = tr = br = bl = r[0] || 0; }
+    // Negative sizes draw from the other corner, like the browser does.
+    if (w < 0) { x += w; w = -w; var t = tl; tl = tr; tr = t; t = bl; bl = br; br = t; }
+    if (h < 0) { y += h; h = -h; var s = tl; tl = bl; bl = s; s = tr; tr = br; br = s; }
+    // Corners too big for the box shrink together, as in the standard.
+    var k = Math.min(1,
+      w / Math.max(tl + tr, 1e-9), w / Math.max(bl + br, 1e-9),
+      h / Math.max(tl + bl, 1e-9), h / Math.max(tr + br, 1e-9));
+    tl *= k; tr *= k; br *= k; bl *= k;
+    this.moveTo(x + tl, y);
+    this.lineTo(x + w - tr, y);
+    if (tr) this.arcTo(x + w, y, x + w, y + tr, tr);
+    this.lineTo(x + w, y + h - br);
+    if (br) this.arcTo(x + w, y + h, x + w - br, y + h, br);
+    this.lineTo(x + bl, y + h);
+    if (bl) this.arcTo(x, y + h, x, y + h - bl, bl);
+    this.lineTo(x, y + tl);
+    if (tl) this.arcTo(x, y, x + tl, y, tl);
+    this.closePath();
+    this.moveTo(x, y);
+  }
+  ['CanvasRenderingContext2D', 'OffscreenCanvasRenderingContext2D', 'Path2D'].forEach(function (name) {
+    var C = typeof window !== 'undefined' && window[name];
+    if (C && C.prototype && typeof C.prototype.roundRect !== 'function') {
+      try { Object.defineProperty(C.prototype, 'roundRect', { value: roundRect, writable: true, configurable: true }); }
+      catch (e) { C.prototype.roundRect = roundRect; }
+    }
+  });
+})();
+
 (function (global) {
   'use strict';
 
