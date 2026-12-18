@@ -298,7 +298,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.2.0 · Updated Dec 4, 2026</div>
+<div id="buildInfo">v0.3.0 · Updated Dec 18, 2026</div>
 
 <!-- home: the cross-section of the mall (sketch 1) -->
 <div id="home">
@@ -310,8 +310,8 @@
   <div id="floorPick"></div>
   <div id="homeHint">Tap a floor to jump in</div>
   <div id="modeBtns">
-    <button class="mbtn" id="storyBtn">📖 Story<small id="storySub">Get a job at the mall</small></button>
-    <button class="mbtn" id="creativeBtn">🎨 Creative<small>Walk around freely</small></button>
+    <button class="mbtn" id="storyBtn">📖 Story<small id="storySub">Get a job and grow</small></button>
+    <button class="mbtn" id="creativeBtn">🎨 Creative<small>Make the mall better</small></button>
   </div>
 </div>
 
@@ -363,7 +363,7 @@
     { id: 'ramen',   f: 2, x0: -9,  x1: 3,   name: 'Moku Ramen',      icon: '🍜', color: '#C0392B', walls: true,  line: 'Slurp! Hot noodles.' },
     { id: 'tech',    f: 2, x0: 3,   x1: 17,  name: 'Tech Nest',       icon: '💻', color: '#4A6274', walls: true,  line: 'Shiny new gadgets to try.' },
     { id: 'atm',     f: 2, x0: 17,  x1: 30,  name: 'ATM Corner',      icon: '🏧', color: '#2F8F83', walls: false, line: 'Robbers love ATMs. Keep watch!' },
-    { id: 'bomb',    f: 1, x0: -30, x1: 2,   name: 'Bomb Battle',     icon: '💣', color: '#7A5BC4', walls: true,  line: 'Bomb games are coming soon!' },
+    { id: 'bomb',    f: 1, x0: -30, x1: 2,   name: 'Bomb Battle',     icon: '🎈', color: '#7A5BC4', walls: true,  line: 'Throw soft balls with friends. Coming soon!' },
     { id: 'books',   f: 1, x0: 2,   x1: 16,  name: 'Woodland Books',  icon: '📚', color: '#8B5E3C', walls: true,  line: 'Quiet stories from the forest.' },
     { id: 'rest',    f: 1, x0: 16,  x1: 30,  name: 'Rest Area',       icon: '🪴', color: '#6FAE4B', walls: false, line: 'Sit down and rest your wings.' },
     { id: 'game',    f: 0, x0: -30, x1: -16, name: 'Game Zone',       icon: '🕹️', color: '#16A085', walls: true,  line: 'Beep boop! Arcade games.' },
@@ -526,15 +526,18 @@
   const FLOOR_TINT = [0xFFFFFF, 0xFFF0F0, 0xF0F6FF, 0xFFF8E6];
 
   const world = new T.Group(); scene.add(world);
-  const anim = [];            // per-frame little animations (sushi plates, pets, bombs…)
+  const anim = [];            // per-frame little animations (sushi plates, pets, play balls…)
 
   function buildMall() {
     // ground and plaza in front
     const grass = addMesh(world, G.plane, M(0x9CC471), 400, 400, 1, 4, -0.05, 0); grass.rotation.x = -Math.PI / 2;
     const plazaTex = tileTex.clone(); plazaTex.needsUpdate = true; plazaTex.repeat.set(12, 4);
     const plaza = addMesh(world, G.plane, lam(0xFFFFFF, { map: plazaTex }), 80, 26, 1, 4, -0.02, 11); plaza.rotation.x = -Math.PI / 2;
-    // trees around the plaza
-    [[-36, 18], [-28, 24], [42, 20], [34, 26], [-44, 4], [48, 4], [12, 30], [-8, 32]].forEach(([x, z], i) => tree(x, z, 1 + (i % 3) * 0.2));
+    // around the plaza (2026-12-18, from the mall the kids go to): tall palms, a few round trees,
+    // and low hedges with flowers along the front of the plaza (with a gap for the path in the middle)
+    [[-38, 16, 1.15], [-30, 22, 0.95], [40, 18, 1.1], [47, 8, 1.2], [-45, 5, 1.05], [32, 24, 0.95]].forEach(([x, z, k], i) => palm(x, z, k, i));
+    [[-44, 26], [50, 24], [-52, 14], [56, 14]].forEach(([x, z], i) => tree(x, z, 1 + (i % 3) * 0.2));   // not in front of the camera
+    [[-34, -7], [15, 44]].forEach(([a, b]) => hedge(a, b, 24.8));
 
     for (let f = 0; f < 4; f++) {
       const y = f * H;
@@ -558,11 +561,9 @@
     }
     // ceiling of 4F = roof
     boxAt(world, 0xE9D6B5, -31, 38, 4 * H - 0.25, 4 * H + 0.5, BACK_Z - 0.4, RAIL_Z + 0.6);
-    boxAt(world, 0xB8875A, -31.5, 38.5, 4 * H + 0.5, 4 * H + 1.1, BACK_Z - 0.6, RAIL_Z + 0.9);
-    const roofSign = signTex('MOKU MALL', '#58B4F0', '🦉');
-    signPlane(world, roofSign, 22, 5.5, 0, 4 * H + 4, RAIL_Z - 1);
-    boxAt(world, 0x8A5A32, -6, -5.6, 4 * H + 1, 4 * H + 1.6, RAIL_Z - 1.2, RAIL_Z - 0.9);
-    boxAt(world, 0x8A5A32, 5.6, 6, 4 * H + 1, 4 * H + 1.6, RAIL_Z - 1.2, RAIL_Z - 0.9);
+    boxAt(world, 0xF0A33A, -31.5, 38.5, 4 * H + 0.5, 4 * H + 1.3, BACK_Z - 0.6, RAIL_Z + 0.9);
+    boxAt(world, 0xFFD45E, -31.55, 38.55, 4 * H + 0.75, 4 * H + 0.95, RAIL_Z + 0.88, RAIL_Z + 0.95);
+    buildRoofTower();
     // back wall and the left side wall
     boxAt(world, 0xF5E6CC, -31, 38, -0.4, 4 * H, BACK_Z - 0.6, BACK_Z);
     boxAt(world, 0xEBD5B0, -31.6, -31, -0.4, 4 * H + 0.5, BACK_Z - 0.6, RAIL_Z + 0.6);
@@ -577,6 +578,54 @@
     anim.push((t) => { spray.scale.y = 0.45 + Math.sin(t * 6) * 0.08; });
     // planters in the atrium
     [-12, 12, -22, 22].forEach(x => { addMesh(world, G.cyl, M(0xB8875A), 1, 0.9, 1, x, 0.45, 9); addMesh(world, G.sphereLo, M(0x6FAE4B), 1.2, 1.1, 1.2, x, 1.5, 9); });
+  }
+  // a palm tree: a gently leaning trunk of rings and a crown of drooping fronds
+  function palm(x, z, k, seed) {
+    const g = new T.Group(); g.position.set(x, 0, z); world.add(g);
+    const lean = ((seed % 3) - 1) * 0.07;
+    let px = 0;
+    for (let i = 0; i < 7; i++) {
+      const y = (0.6 + i * 1.15) * k;
+      px += lean * k;
+      addMesh(g, G.cyl, M(i % 2 ? 0x9C6B3E : 0xB07C48), (0.42 - i * 0.025) * k, 1.2 * k, (0.42 - i * 0.025) * k, px, y, 0);
+    }
+    const top = new T.Group(); top.position.set(px, 8.3 * k, 0); g.add(top);
+    for (let i = 0; i < 8; i++) {
+      const arm = new T.Group(); arm.rotation.y = i * Math.PI / 4 + seed; top.add(arm);
+      const leaf = addMesh(arm, G.box, M(i % 2 ? 0x4E9A3C : 0x63B04A), 0.9 * k, 0.12 * k, 3.6 * k, 0, 0, 1.6 * k);
+      leaf.rotation.x = 0.45;
+    }
+    [[0.3, 0], [-0.25, 0.2], [0, -0.3]].forEach(([a, b]) => addMesh(top, G.sphereLo, M(0x7A5230), 0.28 * k, 0.28 * k, 0.28 * k, a * k, -0.35 * k, b * k));
+    anim.push((t) => { top.rotation.z = Math.sin(t * 0.8 + seed) * 0.04; });
+  }
+  // a low trimmed hedge with little flowers on top
+  function hedge(x0, x1, z) {
+    boxAt(world, 0x5E9E46, x0, x1, 0, 1.0, z - 0.6, z + 0.6);
+    boxAt(world, 0x74B556, x0 + 0.1, x1 - 0.1, 1.0, 1.15, z - 0.5, z + 0.5);
+    const FL = [0xFF8FB1, 0xFFD25A, 0xFFFFFF, 0xFF9F68];
+    for (let x = x0 + 0.8, i = 0; x < x1 - 0.4; x += 1.6, i++) addMesh(world, G.sphereLo, M(FL[i % FL.length]), 0.22, 0.2, 0.22, x, 1.22, z + ((i % 2) - 0.5) * 0.5);
+  }
+  // the tower in the middle of the roof (2026-12-18): orange with yellow bands like the facade of the mall
+  // the kids know, a round emblem on top. The emblem is Moku's own (an owl), not that mall's logo.
+  function buildRoofTower() {
+    const y0 = 4 * H + 1.3, y1 = 4 * H + 9, z0 = BACK_Z + 3, z1 = RAIL_Z - 1.2;
+    boxAt(world, 0xF0A33A, -7, 7, y0, y1, z0, z1);
+    for (let y = y0 + 1.4; y < y1 - 0.4; y += 1.6) boxAt(world, 0xFFD45E, -7.05, 7.05, y, y + 0.28, z0 - 0.05, z1 + 0.05);
+    boxAt(world, 0xE58A2A, -7.4, 7.4, y1, y1 + 0.45, z0 - 0.3, z1 + 0.3);           // cap
+    boxAt(world, 0xBFE6F5, -1.4, 1.4, y0, y0 + 3.2, z1, z1 + 0.06);                   // glass strip under the emblem
+    // the emblem: a yellow disc with a red ring and Moku's face, standing out a little from the tower
+    const em = new T.Group(); em.position.set(0, y1 - 2.6, z1 + 0.25); world.add(em);
+    const disc = addMesh(em, G.cyl, M(0xFFC93C), 2.3, 0.3, 2.3, 0, 0, 0); disc.rotation.x = Math.PI / 2;
+    const ring = addMesh(em, G.torus, M(0xD9452F), 2.3, 2.3, 2.3, 0, 0, 0.12);
+    const face = new T.Mesh(G.plane, new T.MeshBasicMaterial({ map: emojiTex('🦉'), transparent: true }));
+    face.scale.set(3.2, 3.2, 1); face.position.set(0, 0.1, 0.18); em.add(face);
+    // the name under the emblem, white letters on the orange tower
+    const name = canvasTex(512, 96, (g, w, h) => {
+      g.fillStyle = '#FFFFFF'; g.strokeStyle = '#B05A16'; g.lineWidth = 6; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 64px Fredoka, ui-rounded, system-ui, sans-serif';
+      g.strokeText('MOKU MALL', w / 2, h / 2 + 2); g.fillText('MOKU MALL', w / 2, h / 2 + 2);
+    });
+    signPlane(world, name, 12, 2.25, 0, y0 + 1.9, z1 + 0.08);
   }
   function tree(x, z, k, parent) {
     const w = parent || world;
@@ -696,18 +745,26 @@
       boxAt(world, 0xC0392B, cx - 4, cx + 4, y + 0.95, y + 1.05, -7.04, -6.96);
     },
     bomb(p, y, cx) {
-      // the big arena from the sketch: a bomb, a cloud puff and a door
+      // the big play arena from the sketch (2026-12-18): Bomb Battle is a place where kids play, so no real bombs —
+      // big soft play balls that bounce, a ball pit, a cloud puff and a door
       const arena = addMesh(world, G.cyl, M(0xD8CCF2), 9, 0.08, 3.4, cx, y + 0.06, -8); arena.scale.set(12, 0.08, 3.4);
-      const bombs = [];
+      const BALL = [0xFF8FA3, 0x7FD3F2, 0xFFD25A, 0x9BD770];
+      const balls = [];
       [[-8, 0], [-2, 0.6], [5, -0.4], [10, 0.3]].forEach(([dx, dz], i) => {
         const g = new T.Group(); g.position.set(cx + dx, y + 0.9, -8 + dz); world.add(g);
-        addMesh(g, G.sphere, M(0x3A3346), 0.9, 0.9, 0.9, 0, 0, 0);
-        addMesh(g, G.sphereLo, M(0xFFFFFF), 0.18, 0.18, 0.12, -0.35, 0.35, 0.75);
-        addMesh(g, G.cyl, M(0x8A5A32), 0.1, 0.5, 0.1, 0.25, 1, 0).rotation.z = -0.4;
-        const spark = emojiSprite(g, '✨', 0.6, 0.45, 1.35, 0);
-        bombs.push([g, spark, i]);
+        addMesh(g, G.sphere, M(BALL[i]), 0.85, 0.85, 0.85, 0, 0, 0);
+        addMesh(g, G.torus, M(0xFFFFFF), 0.86, 0.86, 0.86, 0, 0, 0).rotation.y = Math.PI / 2;   // a white stripe like a beach ball
+        addMesh(g, G.sphereLo, M(0xFFFFFF), 0.18, 0.18, 0.12, -0.32, 0.36, 0.7);
+        balls.push([g, i]);
       });
-      anim.push((t) => bombs.forEach(([g, s, i]) => { g.rotation.z = Math.sin(t * 3 + i) * 0.12; s.scale.setScalar(0.5 + Math.abs(Math.sin(t * 8 + i)) * 0.3); }));
+      anim.push((t) => balls.forEach(([g, i]) => {
+        const b = Math.abs(Math.sin(t * 2.2 + i * 1.3));
+        g.position.y = y + 0.9 + b * 1.1; g.scale.set(1 + (1 - b) * 0.08, 1 - (1 - b) * 0.1, 1 + (1 - b) * 0.08);
+      }));
+      // a ball pit in the corner, full of little balls
+      const pit = cx - 13, pz = -10;
+      boxAt(world, 0xF2A9C4, pit - 2.2, pit + 2.2, y, y + 0.9, pz - 1.4, pz + 1.4);
+      for (let i = 0; i < 18; i++) addMesh(world, G.sphereLo, M(BALL[i % 4]), 0.32, 0.32, 0.32, pit - 1.7 + (i % 6) * 0.68, y + 0.95 + ((i * 7) % 3) * 0.08, pz - 0.9 + Math.floor(i / 6) * 0.9);
       const puff = new T.Group(); puff.position.set(cx + 7.5, y + 3.6, -10.6); world.add(puff);
       [[0, 0, 1.3], [1.3, 0.4, 1], [-1.2, 0.3, 1], [0.5, 1.1, 0.9], [-0.6, -0.6, 0.8]].forEach(([a, b, s]) => addMesh(puff, G.sphereLo, M(0xFFFFFF), s, s * 0.85, s * 0.6, a, b, 0));
       anim.push((t) => puff.scale.setScalar(1 + Math.sin(t * 1.5) * 0.05));
@@ -1367,7 +1424,7 @@
   // ---------- the flow ----------
   function renderStoryBtn() {
     document.getElementById('storySub').textContent = story.ch1 && story.job ? 'Chapter 1 ✔ · ' + JOBS[story.job].name
-      : story.job ? 'Continue: ' + JOBS[story.job].name : 'Get a job at the mall';
+      : story.job ? 'Continue: ' + JOBS[story.job].name : 'Get a job and grow';
   }
   function startStory() {
     audioUnlock(); sfx.click();
@@ -1693,7 +1750,7 @@
   floorPick.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => startPlay(+b.dataset.f)));
   document.getElementById('creativeBtn').addEventListener('click', () => {
     startPlay(null);
-    setTimeout(() => toast('🎨 Creative Mode', 'Building comes soon. Walk around freely for now!'), 900);
+    setTimeout(() => toast('🎨 Creative Mode', 'Make Moku Mall better: more shoppers, happy staff! Building comes soon. Walk around for now.'), 900);
   });
   document.getElementById('storyBtn').addEventListener('click', startStory);
   document.getElementById('backBtn').addEventListener('click', backHome);
