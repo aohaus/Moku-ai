@@ -490,7 +490,10 @@ body[data-band="morning"] #starsLayer { --star-opacity: 0.15; }
 
 /* Special Events: family-event apps that are not Moku games (SPEC.md §15).
    One wide card per event, listed in EVENTS in the script below. */
-#eventsList { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+/* ふつうのカードはいつも横いっぱいの1枚(PC で3列に並ぶと文字が1語ずつ折り返して縦に伸びた。2026-12-18)。
+   終わったイベントの細いカード(compact)だけ、横に並べる */
+#eventsList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
+#eventsList > .event-card:not(.compact) { grid-column: 1 / -1; }
 .event-card {
   --hi: #2F5BD8; --lo: #0E8A45;
   position: relative; display: flex; align-items: center; gap: 14px;
@@ -507,6 +510,8 @@ body[data-band="morning"] #starsLayer { --star-opacity: 0.15; }
 .event-card:hover { transform: translateY(-2px); }
 .event-card:active { transform: scale(0.99); }
 .event-flags { flex: none; font-size: clamp(34px, 8vw, 46px); line-height: 1; white-space: nowrap; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+/* EVENTS[].moku: 絵文字のとなりに Moku のイラスト(絵文字と同じ大きさ) */
+.event-flags .event-moku { width: 1.15em; height: 1.15em; object-fit: contain; vertical-align: -0.2em; margin-left: 0.1em; }
 .event-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .event-eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #FFD35A; }
 .event-when { letter-spacing: 0; font-size: 11px; background: #FFD35A; color: #3A2500; padding: 2px 8px; border-radius: 999px; }
@@ -3928,7 +3933,7 @@ html.me-open #ceoPeek { display: none; }
       peek: 'A New Year surprise is coming for Moku! Otoshidama on Jan 1, moku! 🧧',
       freshPeek: 'Happy New Year! Today\'s door is waiting for you, moku! 🎍' },
     // Moku Wrap 2026(2026-12-12 0:00〜1か月、保護者と決定)。event-moku-wrap.html の OPENS_AT / CLOSES_AT とそろえる
-    { name: 'Moku Wrap 2026', gameId: 'event-moku-wrap', flags: '🎁 🦉', result: 'Your season, wrapped! 🎁',
+    { name: 'Moku Wrap 2026', gameId: 'event-moku-wrap', flags: '🎁', moku: true, result: 'Your season, wrapped! 🎁',
       tag: 'Look back at your first season with Moku: your No. 1 game, your bird family & more!',
       date: '2026-12-12', from: '2026-12-12', until: '2027-01-11', opensAt: '2026-12-12T00:00:00+08:00',
       hi: '#C27AA6', lo: '#6E5AA8',
@@ -4034,7 +4039,16 @@ html.me-open #ceoPeek { display: none; }
       });
       a.style.setProperty('--hi', ev.hi);
       a.style.setProperty('--lo', ev.lo);
-      a.appendChild(el('span', 'event-flags', ev.flags));
+      var flags = el('span', 'event-flags', ev.flags);
+      if (ev.moku) {
+        var mk = document.createElement('img');
+        mk.className = 'event-moku';
+        mk.src = 'brand/mokumoku-hero.png';
+        mk.alt = 'Moku';
+        flags.appendChild(document.createTextNode(' '));
+        flags.appendChild(mk);
+      }
+      a.appendChild(flags);
       var body = el('span', 'event-body');
       var eyebrow = el('span', 'event-eyebrow');
       eyebrow.appendChild(el('span', null, new Date(day(ev.date)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()));
