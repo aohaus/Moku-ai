@@ -41,7 +41,7 @@
 | Moku Word Riddles | `moku-word-riddles.html` | 英語のレバス・パズル(問題は `data/riddles-db.md` に Markdown で追記するだけ)+早押しの Riddle Race |
 | Moku Dropper | `moku-dropper.html` | 3Dドロッパー(大きな木の幹の中を落ちてポータルへ。ライバルとレース) |
 | Moku Mall | `moku-mall.html` | モール経営+泥棒退治(店を開いて稼ぎ、ATM をねらう泥棒をつかまえる。4つのモール) |
-| Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。Story Mode(第1章まで)と Creative Mode、ハブ未公開) |
+| Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。Story Mode(第1章まで)と Creative Mode。ハブ未公開の公開前版で、Moku Mall のタイトル画面の「🏬 Moku Mall 3D · COMING SOON」から開く) |
 | Mokuball | `mokuball.html` | サッカー/ピンボール風(ハブ未公開) |
 | Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters から始まり、2026-12-07 に BWF の大会がある地域の 20 大会を足して全部で 24 の World Tour。戦術の振り返りと Tactics Book。2026-12-07 からシングルスの部(Moku はベンチのコーチ、進み具合はダブルスと別。v0.14.0 で試合の前のスカウティングと作戦えらび・8 点のインターバルのひとこと。v0.16.0 で Review と Tactics Book にシングルスのレッスン3つ(Open court / Buy time / Keep it in)。2026-12-08 から部はハブの詳細シートの Doubles / Singles の2つのボタンで選ぶ)。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
 | Moku Funny Bowl | `moku-funny-bowl.html` | ボウリング(玉もピンもプレイヤーもみんな Moku。5 フレームで最高点の人の勝ち。ときどき Moku が自分で転がる。2026-12-09〜、ハブの Action & Sports) |
