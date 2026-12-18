@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { createAccountApi } = require("../src/accountApi");
 const { createMemoryStore } = require("../src/memoryStore");
 const token = require("../src/token");
+const { createFakePasskey } = require("./fakePasskey");
 
 const SECRET = "test-secret-test-secret-test-secret-00";
 const ADMIN_PASS = "owls sip tea at dusk";
@@ -17,14 +18,15 @@ function setup({ maxUsers = 100, restampBudgetMs } = {}) {
     maxUsers,
     now: () => clock,
     restampBudgetMs,
+    passkeyOrigins: ["https://dechatgpt.com", "https://aohaus.github.io"],
   });
-  const call = async (method, path, body, tok) => {
+  const call = async (method, path, body, tok, origin = "https://dechatgpt.com") => {
     const [rawPath, qs] = path.split("?");
     const res = await api({
       requestContext: { http: { method } },
       rawPath,
       queryStringParameters: qs ? Object.fromEntries(new URLSearchParams(qs)) : undefined,
-      headers: { "user-agent": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)", ...(tok ? { authorization: `Bearer ${tok}` } : {}) },
+      headers: { "user-agent": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)", origin, ...(tok ? { authorization: `Bearer ${tok}` } : {}) },
       body: body ? JSON.stringify(body) : "",
     });
     return { status: res.statusCode, body: JSON.parse(res.body) };
@@ -41,10 +43,20 @@ function setup({ maxUsers = 100, restampBudgetMs } = {}) {
       0,
       { uncounted: true }
     );
-    // The admin page's token (passphrase), not the hub's (PIN).
-    return (await call("POST", "/auth/admin-login", { loginId, passphrase: ADMIN_PASS })).body.token;
+    // The admin page's token (passphrase + passkey), not the hub's (PIN).
+    return adminLogin(loginId);
   };
-  return { call, register, makeAdmin, store, advance: (ms) => (clock += ms) };
+  // admin.html: passphrase, then Face ID (made the first time).
+  const adminKey = createFakePasskey();
+  const adminLogin = async (loginId = "admin", passphrase = ADMIN_PASS) => {
+    const step = await call("POST", "/auth/admin-login", { loginId, passphrase });
+    if (step.status !== 200) return undefined;
+    const { mode, options } = step.body.passkey;
+    const credential = mode === "setup" ? adminKey.create(options) : adminKey.get(options);
+    const res = await call("POST", "/auth/admin-login/passkey", { credential });
+    return res.body.token;
+  };
+  return { call, register, makeAdmin, adminLogin, adminKey, store, advance: (ms) => (clock += ms) };
 }
 
 test("register → login → me", async () => {
@@ -540,15 +552,16 @@ test("opening the access log brings entries already written to logs.keepDays", a
   store.addLog = addLog;
   const admin = await makeAdmin();
   const days = (rows) => rows.map((l) => (l.ttl - Math.floor(Date.parse(l.at) / 1000)) / DAY);
-  assert.deepEqual(days(store.logTtls()), [90, 90, 720]);
+  // (+ the admin's first login: passkey made, logged in)
+  assert.deepEqual(days(store.logTtls()), [90, 90, 720, 720]);
 
   assert.equal((await call("GET", "/admin/logs", null, admin)).status, 200);
-  assert.deepEqual(days(store.logTtls()), [720, 720, 720]);
+  assert.deepEqual(days(store.logTtls()), [720, 720, 720, 720]);
   assert.deepEqual([(await store.getLogTtlState()).days, (await store.getLogTtlState()).next], [720, null]);
 
   // Changing the setting applies to the whole log at once.
   assert.equal((await call("PUT", "/admin/settings", { values: { "logs.keepDays": 365 } }, admin)).status, 200);
-  assert.deepEqual(days(store.logTtls()), [365, 365, 365, 365]);
+  assert.deepEqual(days(store.logTtls()), [365, 365, 365, 365, 365]);
 });
 
 test("a busy log day is brought up to date across several openings of the log", async () => {
@@ -626,7 +639,7 @@ test("PINs: new ones need auth.pinMinLength digits and no easy patterns; old sho
 });
 
 test("admin page: passphrase login of its own; the hub's PIN token can't open /admin", async () => {
-  const { call, makeAdmin, store, advance } = setup();
+  const { call, makeAdmin, adminLogin, store, advance } = setup();
   const adminTok = await makeAdmin("admin", "881047");
   const listed = (await call("GET", "/admin/users", null, adminTok)).body.users[0];
   assert.equal(listed.passphraseSet, true);
@@ -653,15 +666,15 @@ test("admin page: passphrase login of its own; the hub's PIN token can't open /a
   assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" })).status, 429);
   assert.equal((await call("POST", "/auth/login", { loginId: "admin", pin: "881047" })).status, 200);
   advance(16 * 60 * 1000);
-  const again = await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" });
-  assert.equal(again.status, 200);
+  const again = await adminLogin();
+  assert.ok(again);
 
   // The admin page's session lasts 12 hours.
   advance(12 * 3600 * 1000 + 1000);
-  assert.equal((await call("GET", "/admin/users", null, again.body.token)).status, 401);
+  assert.equal((await call("GET", "/admin/users", null, again)).status, 401);
 
   // A new passphrase (scripts/accounts.js admin-passphrase bumps passVer) logs admin sessions out.
-  const fresh = (await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: "owls sip tea at dusk" })).body.token;
+  const fresh = await adminLogin();
   await store.updateUser("admin", { passVer: 2 });
   assert.equal((await call("GET", "/admin/users", null, fresh)).status, 401);
 
@@ -672,7 +685,7 @@ test("admin page: passphrase login of its own; the hub's PIN token can't open /a
 
 test("PIN hashes carry a pepper from AUTH_SECRET; old hashes still log in and are rewritten", async () => {
   const pin = require("../src/pin");
-  const { call, register, store, makeAdmin } = setup();
+  const { call, register, store, makeAdmin, adminLogin } = setup();
   await register("pepa", "258094");
   const fresh = await store.getUser("pepa");
   assert.match(fresh.pinHash, /^scrypt2\$/);
@@ -694,5 +707,108 @@ test("PIN hashes carry a pepper from AUTH_SECRET; old hashes still log in and ar
   // The admin passphrase too (the CLI writes it without the pepper).
   await makeAdmin();
   assert.match((await store.getUser("admin")).passHash, /^scrypt2\$/);
-  assert.equal((await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS })).status, 200);
+  assert.ok(await adminLogin());
+});
+
+test("passkeys: a kid can add Face ID and log in with it (no Player ID); other sites and keys don't work", async () => {
+  const { call, register, makeAdmin, store, advance } = setup();
+  const kid = (await register("aoi")).body.token;
+  const face = createFakePasskey();
+
+  // Make one while logged in.
+  const opts = (await call("POST", "/auth/passkey/options", { purpose: "register" }, kid)).body.options;
+  assert.equal(opts.rp.id, "dechatgpt.com");
+  assert.equal(opts.authenticatorSelection.userVerification, "required");
+  assert.equal((await call("POST", "/auth/passkey/options", { purpose: "register" })).status, 401);
+  assert.equal((await call("POST", "/auth/passkey/register", { credential: face.create(opts) }, kid)).status, 201);
+  // The same options can't be used by someone else's session.
+  const other = (await register("ren", "731946")).body.token;
+  assert.equal((await call("POST", "/auth/passkey/register", { credential: createFakePasskey().create(opts) }, other)).status, 400);
+
+  const loginWith = async (key, extra = {}, origin) => {
+    const o = (await call("POST", "/auth/passkey/options", { purpose: "login" }, null, origin)).body.options;
+    return call("POST", "/auth/passkey/login", { credential: key.get(o, extra) }, null, origin);
+  };
+  const ok = await loginWith(face);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.user.loginId, "aoi");
+  assert.equal((await call("GET", "/auth/me", null, ok.body.token)).status, 200);
+  // Works while the PIN is locked (the lock is about guessing PINs).
+  await store.updateUser("aoi", { lockedUntil: Date.parse("2030-01-01") });
+  assert.equal((await loginWith(face)).status, 200);
+
+  // A different key with the same user handle, no Face ID check, another site,
+  // a site that isn't ours, or an old challenge: all refused.
+  const fake = createFakePasskey();
+  fake.create({ ...opts, user: opts.user });
+  assert.equal((await loginWith(fake)).status, 401);
+  assert.equal((await loginWith(face, { uv: false })).status, 401);
+  assert.equal((await call("POST", "/auth/passkey/options", { purpose: "login" }, null, "https://evil.example")).status, 404);
+  assert.equal((await loginWith(face, { o: "https://aohaus.github.io" }, "https://aohaus.github.io")).status, 401);
+  // A synced passkey keeps its counter at 0, so each challenge works only once:
+  // the same signed answer sent again is refused.
+  const synced = createFakePasskey();
+  const regOpts = (await call("POST", "/auth/passkey/options", { purpose: "register" }, other)).body.options;
+  assert.equal((await call("POST", "/auth/passkey/register", { credential: synced.create(regOpts) }, other)).status, 201);
+  const once = (await call("POST", "/auth/passkey/options", { purpose: "login" })).body.options;
+  const answer = synced.get(once, { synced: true });
+  assert.equal((await call("POST", "/auth/passkey/login", { credential: answer })).status, 200);
+  assert.equal((await call("POST", "/auth/passkey/login", { credential: answer })).status, 401);
+  assert.equal((await loginWith(synced, { synced: true })).status, 200);
+
+  const o = (await call("POST", "/auth/passkey/options", { purpose: "login" })).body.options;
+  advance(6 * 60 * 1000);
+  assert.equal((await call("POST", "/auth/passkey/login", { credential: face.get(o) })).status, 401);
+
+  // The admin page sees how many, never the keys; the parent can clear them.
+  const admin = await makeAdmin();
+  const listed = (await call("GET", "/admin/users", null, admin)).body;
+  assert.equal(listed.users.find((u) => u.loginId === "aoi").passkeys, 1);
+  assert.ok(!JSON.stringify(listed).includes((await store.getUser("aoi")).passkeys[0].key));
+  assert.equal((await call("PATCH", "/admin/users/aoi", { clearPasskeys: true }, admin)).body.user.passkeys, 0);
+  assert.equal((await loginWith(face)).status, 401);
+  assert.equal((await call("PATCH", "/admin/users/admin", { clearPasskeys: true }, admin)).body.error, "use_cli");
+});
+
+test("admin page: passphrase AND passkey; the passkey is made once, then required", async () => {
+  const { call, makeAdmin, adminLogin, adminKey, store } = setup();
+  await makeAdmin();   // first login made the admin passkey
+  const keys = () => store.getUser("admin").then((u) => u.passkeys);
+  assert.equal((await keys()).length, 1);
+  assert.equal((await keys())[0].admin, true);
+
+  // The passphrase alone gives no token: only the passkey step.
+  const step = await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS });
+  assert.equal(step.body.token, undefined);
+  assert.equal(step.body.passkey.mode, "verify");
+  // Someone with the passphrase but not the device can't make a new one…
+  const thief = createFakePasskey();
+  const setupOpts = { ...step.body.passkey.options, rp: { id: "dechatgpt.com" }, user: { id: "x" } };
+  assert.equal((await call("POST", "/auth/admin-login/passkey", { credential: thief.create(setupOpts) })).status, 401);
+  // …or sign with their own key.
+  thief.create({ ...setupOpts });
+  assert.equal((await call("POST", "/auth/admin-login/passkey", { credential: thief.get(step.body.passkey.options) })).status, 401);
+  assert.equal((await keys()).length, 1);
+  // The real device works.
+  const answer = adminKey.get(step.body.passkey.options);
+  const tok = (await call("POST", "/auth/admin-login/passkey", { credential: answer })).body.token;
+  assert.equal((await call("GET", "/admin/users", null, tok)).status, 200);
+  // The same answer can't open a second admin session.
+  assert.equal((await call("POST", "/auth/admin-login/passkey", { credential: answer })).status, 401);
+
+  // On the other site there is no admin passkey: told where to go.
+  const elsewhere = await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS }, null, "https://aohaus.github.io");
+  assert.equal(elsewhere.body.error, "passkey_other_site");
+  assert.equal(elsewhere.body.site, "dechatgpt.com");
+
+  // A new passphrase makes old passkey steps useless.
+  const old = (await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS })).body.passkey.options;
+  await store.updateUser("admin", { passVer: 2 });
+  assert.equal((await call("POST", "/auth/admin-login/passkey", { credential: adminKey.get(old) })).status, 401);
+  assert.ok(await adminLogin());
+
+  // scripts/accounts.js admin-passkey-reset clears it: the next login makes one again.
+  await store.updateUser("admin", { passkeys: [] });
+  const again = await call("POST", "/auth/admin-login", { loginId: "admin", passphrase: ADMIN_PASS });
+  assert.equal(again.body.passkey.mode, "setup");
 });

@@ -31,6 +31,7 @@ module.exports = function mountDevAccounts(app) {
     authSecret: DEV_SECRET,
     inviteCode: process.env.MOKU_INVITE_CODE || "moku-dev",
     maxUsers: 100,
+    passkeyOrigins: ["http://localhost:3000"],
   });
   // Online matches share the same accounts and store (as in production).
   const matchHandler = createMatchApi(store, { authSecret: DEV_SECRET });
@@ -39,7 +40,7 @@ module.exports = function mountDevAccounts(app) {
 
   // shared/moku-errors.js posts JSON as text/plain (keeps the request "simple").
   app.post("/errors", require("express").text({ type: "text/plain" }));
-  app.all(["/auth/:action", "/save", "/players", "/players/kin", "/wrap", "/admin/users", "/admin/users/:loginId", "/admin/logs", "/admin/errors", "/admin/errors/:sig", "/admin/settings", "/errors"], async (req, res) => {
+  app.all(["/auth/:action", "/auth/passkey/:action", "/auth/admin-login/passkey", "/save", "/players", "/players/kin", "/wrap", "/admin/users", "/admin/users/:loginId", "/admin/logs", "/admin/errors", "/admin/errors/:sig", "/admin/settings", "/errors"], async (req, res) => {
     const result = await handler({
       requestContext: { http: { method: req.method } },
       rawPath: req.path,

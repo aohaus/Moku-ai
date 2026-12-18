@@ -156,7 +156,10 @@ async function listUsers() {
       })
     );
     // No secrets in the list: just whether the admin has a passphrase.
-    for (const { pk, sk, pinHash, passHash, ...u } of res.Items || []) users.push(passHash ? { ...u, hasPass: true } : u);
+    // Passkeys: only how many (their public keys stay on the profile).
+    for (const { pk, sk, pinHash, passHash, passkeys, ...u } of res.Items || []) {
+      users.push({ ...u, ...(passHash ? { hasPass: true } : {}), ...(passkeys?.length ? { passkeyCount: passkeys.length } : {}) });
+    }
     ExclusiveStartKey = res.LastEvaluatedKey;
   } while (ExclusiveStartKey);
   return users;
@@ -273,6 +276,24 @@ async function renameUser(oldId, newId, fields) {
 // Items expire by themselves through the table's TTL attribute `ttl`.
 
 const LOG_LIMIT_PER_DAY = 500;
+
+// One-time use of a passkey challenge (its nonce). True the first time only;
+// the row goes away with the DynamoDB ttl after the challenge has expired.
+async function useOnce(id, ttlSec) {
+  try {
+    await doc.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: { pk: `ONCE#${id}`, sk: "ONCE", ttl: Math.floor(Date.now() / 1000) + ttlSec },
+        ConditionExpression: "attribute_not_exists(pk)",
+      })
+    );
+    return true;
+  } catch (e) {
+    if (e.name === "ConditionalCheckFailedException") return false;
+    throw e;
+  }
+}
 
 async function addLog(entry, ttlSec) {
   const day = entry.at.slice(0, 10);
@@ -734,7 +755,7 @@ async function listRoomStates(roomId) {
 
 module.exports = {
   getUser, createUser, updateUser, getSave, putSave, listUsers, listSaves, deleteUser, renameUser,
-  addLog, listLogs, listAllLogs, restampLogs, getLogTtlState, putLogTtlState, recordError, listErrors, updateError, deleteError,
+  useOnce, addLog, listLogs, listAllLogs, restampLogs, getLogTtlState, putLogTtlState, recordError, listErrors, updateError, deleteError,
   getSettings, putSettings,
   createMatch, getMatch, saveMatch, listPlayerMatches,
   createChallenge, getChallenge, saveChallenge, listPlayerChallenges,

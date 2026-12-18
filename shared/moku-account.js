@@ -625,18 +625,126 @@
       .catch(function () {});
   }
 
-  // ---------- account actions ----------
+  // ---------- passkeys (Face ID / Touch ID, SPEC.md §10) ----------
 
-  function finishLogin(res) {
-    setSession(res.token, res.user);
-    closeModal();
-    renderAll();
-    toast('Welcome, ' + res.user.displayName + '!');
-    return syncNow({ interactive: true });
+  // Kids can use them on dechatgpt.com only (a passkey belongs to one site,
+  // and the family plays there). localhost:3000 is the dev mock.
+  function passkeySite() {
+    var h = location.hostname;
+    return h === 'dechatgpt.com' || (h === 'localhost' && location.port === '3000');
+  }
+  function passkeySupported() {
+    return enabled && passkeySite() && !offlineMode() && !!(global.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+  }
+  // This device's answer for this player: 'yes' (made one here) / 'no' (said not now).
+  // Not synced: it's about this device.
+  function passkeyMark(user, value) {
+    var k = 'mokuhub:passkey:' + (user && user.tag);
+    if (value === undefined) return lsGet(k);
+    lsSet(k, value);
+  }
+  function platformAuthenticator() {
+    try {
+      return global.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function b64uToBuf(s) {
+    var bin = atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(s).length + 3) % 4));
+    var a = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) a[k] = bin.charCodeAt(k);
+    return a.buffer;
+  }
+  function bufToB64u(buf) {
+    var a = new Uint8Array(buf), s = '';
+    for (var k = 0; k < a.length; k++) s += String.fromCharCode(a[k]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function credJSON(c) {
+    var r = c.response, out = { id: c.id, rawId: bufToB64u(c.rawId), type: c.type, response: { clientDataJSON: bufToB64u(r.clientDataJSON) } };
+    if (r.attestationObject) out.response.attestationObject = bufToB64u(r.attestationObject);
+    if (r.authenticatorData) {
+      out.response.authenticatorData = bufToB64u(r.authenticatorData);
+      out.response.signature = bufToB64u(r.signature);
+      if (r.userHandle) out.response.userHandle = bufToB64u(r.userHandle);
+    }
+    return out;
+  }
+  function passkeyError(e) {
+    var err = new Error(e && e.name === 'NotAllowedError' ? 'Face ID / Touch ID was cancelled.' : (e && e.code ? e.message : 'Face ID / Touch ID didn’t work here. Use your PIN.'));
+    err.code = (e && e.code) || (e && e.name) || 'passkey';
+    return err;
   }
 
+  function passkeyLogin() {
+    return api('POST', '/auth/passkey/options', { purpose: 'login' }).then(function (res) {
+      var o = res.options;
+      return navigator.credentials.get({ publicKey: {
+        challenge: b64uToBuf(o.challenge), rpId: o.rpId, userVerification: o.userVerification, timeout: o.timeout
+      } });
+    }).then(function (cred) {
+      return api('POST', '/auth/passkey/login', { credential: credJSON(cred) });
+    }).catch(function (e) { throw passkeyError(e); }).then(function (res) {
+      passkeyMark(res.user, 'yes');
+      return finishLogin(res);
+    });
+  }
+
+  // Make a passkey for the logged-in player on this device.
+  function addPasskey() {
+    var user = getUser();
+    return api('POST', '/auth/passkey/options', { purpose: 'register' }).then(function (res) {
+      var o = res.options;
+      var pk = {
+        challenge: b64uToBuf(o.challenge), rp: o.rp,
+        user: { id: b64uToBuf(o.user.id), name: o.user.name, displayName: o.user.displayName },
+        pubKeyCredParams: o.pubKeyCredParams, authenticatorSelection: o.authenticatorSelection,
+        excludeCredentials: (o.excludeCredentials || []).map(function (c) { return { type: c.type, id: b64uToBuf(c.id) }; }),
+        attestation: o.attestation, timeout: o.timeout
+      };
+      return navigator.credentials.create({ publicKey: pk });
+    }).then(function (cred) {
+      return api('POST', '/auth/passkey/register', { credential: credJSON(cred), label: deviceLabel() });
+    }).then(function () {
+      passkeyMark(user, 'yes');
+      return 'ok';
+    }, function (e) {
+      // Already made on this device (excludeCredentials matched).
+      if (e && e.name === 'InvalidStateError') { passkeyMark(user, 'yes'); return 'ok'; }
+      throw passkeyError(e);
+    });
+  }
+
+  // Right after a PIN login: offer Face ID next time (once per device).
+  function shouldOfferPasskey(user) {
+    if (!passkeySupported() || passkeyMark(user)) return Promise.resolve(false);
+    return platformAuthenticator();
+  }
+
+  // ---------- account actions ----------
+
+  function finishLogin(res, opts) {
+    setSession(res.token, res.user);
+    renderAll();
+    var offer = opts && opts.offerPasskey ? shouldOfferPasskey(res.user) : Promise.resolve(false);
+    return offer.then(function (yes) {
+      if (yes && overlay) {
+        return new Promise(function (resolve) {
+          passkeyOfferDone = resolve;
+          renderModal('passkey-offer');
+        });
+      }
+    }).then(function () {
+      closeModal();
+      toast('Welcome, ' + res.user.displayName + '!');
+      return syncNow({ interactive: true });
+    });
+  }
+  var passkeyOfferDone = null;
+
   function login(loginId, pin) {
-    return api('POST', '/auth/login', { loginId: loginId, pin: pin }).then(finishLogin);
+    return api('POST', '/auth/login', { loginId: loginId, pin: pin }).then(function (res) {
+      return finishLogin(res, { offerPasskey: true });
+    });
   }
 
   function register(fields) {
@@ -748,6 +856,9 @@
     'font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}',
     '.mka-tab[aria-selected="true"]{background:rgba(255,255,255,0.12);color:#EDEEF6}',
     '.mka-form{display:flex;flex-direction:column;gap:12px}',
+    '.mka-passkey{width:100%}',
+    '.mka-or{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:12px;font-weight:700;color:rgba(237,238,246,0.45)}',
+    '.mka-or::before,.mka-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,0.12)}',
     '.mka-field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:rgba(237,238,246,0.7);letter-spacing:0.02em}',
     '.mka-field small{font-weight:600;color:rgba(237,238,246,0.42);letter-spacing:0}',
     '.mka-input{height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);',
@@ -940,6 +1051,11 @@
     overlay.remove();
     overlay = null;
     modalView = null;
+    if (passkeyOfferDone) {
+      var done = passkeyOfferDone;
+      passkeyOfferDone = null;
+      done();
+    }
     if (conflictResolve) {
       conflictResolve(null);
       conflictResolve = null;
@@ -994,6 +1110,10 @@
         '<div class="mka-tabs" role="tablist">' +
         '<button class="mka-tab" type="button" role="tab" data-go="login" aria-selected="' + isLogin + '">Log In</button>' +
         '<button class="mka-tab" type="button" role="tab" data-go="register" aria-selected="' + !isLogin + '">New Account</button></div>' +
+        (isLogin && passkeySupported()
+          ? '<button class="mka-primary mka-passkey" type="button" data-act="passkey-login">🙂 Log in with Face ID / Touch ID</button>' +
+            '<p class="mka-or"><span>or use your PIN</span></p>'
+          : '') +
         '<form class="mka-form" novalidate>' +
         (isLogin ? '' : field('Invite code', 'inviteCode', 'autocomplete="off" autocapitalize="none" spellcheck="false" required')) +
         field('Player ID', 'loginId', ID_ATTRS, isLogin ? '' : 'letters & numbers, 3–16') +
@@ -1003,6 +1123,13 @@
         '<button class="mka-primary" type="submit">' + (isLogin ? 'Log In' : 'Create Account') + '</button>' +
         (isLogin ? '<p class="mka-sub" style="text-align:center">Forgot your PIN? Ask a grown-up to reset it.</p>' : '') +
         '</form>';
+    } else if (view === 'passkey-offer') {
+      html += HERO + '<h2 class="mka-title" id="mkaTitle">Use Face ID next time?</h2>' +
+        '<p class="mka-sub">Log in on this device with Face ID or Touch ID — no PIN to type. ' +
+        'Your PIN still works too.</p></div>' +
+        '<p class="mka-error" role="alert"></p>' +
+        '<div class="mka-actions"><button class="mka-primary" type="button" data-act="passkey-add">🙂 Yes, set it up</button>' +
+        '<button class="mka-link" type="button" data-act="passkey-skip">Not now</button></div>';
     } else if (view === 'pin') {
       html += HERO + '<h2 class="mka-title" id="mkaTitle">Change PIN</h2>' +
         '<p class="mka-sub">Your other devices will need the new PIN.</p></div>' +
@@ -1070,6 +1197,39 @@
       }
       errorEl.textContent = msg;
     }
+
+    var pkLogin = panel.querySelector('[data-act="passkey-login"]');
+    if (pkLogin) pkLogin.addEventListener('click', function () {
+      pkLogin.disabled = true;
+      errorEl.textContent = '';
+      passkeyLogin().catch(function (err) {
+        if (err.code !== 'NotAllowedError') showError(err);
+      }).then(function () { pkLogin.disabled = false; });
+    });
+    // After a PIN login: "Use Face ID next time?"
+    function offerDone() {
+      var done = passkeyOfferDone;
+      passkeyOfferDone = null;
+      if (done) done();
+    }
+    var pkAdd = panel.querySelector('[data-act="passkey-add"]');
+    if (pkAdd) pkAdd.addEventListener('click', function () {
+      pkAdd.disabled = true;
+      errorEl.textContent = '';
+      addPasskey().then(function () {
+        toast('Face ID login is on! 🙂');
+        offerDone();
+      }, function (err) {
+        pkAdd.disabled = false;
+        if (err.code === 'NotAllowedError') return;
+        showError(err);
+      });
+    });
+    var pkSkip = panel.querySelector('[data-act="passkey-skip"]');
+    if (pkSkip) pkSkip.addEventListener('click', function () {
+      passkeyMark(getUser(), 'no');
+      offerDone();
+    });
 
     var syncBtn = panel.querySelector('[data-act="sync"]');
     if (syncBtn) syncBtn.addEventListener('click', function () { syncNow({ interactive: true }); });
@@ -1169,6 +1329,11 @@
           (offlineMode() ? '' : '<button class="mka-secondary is-wide" type="button" data-act="sync">☁️ Save now</button>') +
           '<button class="mka-secondary" type="button" data-go="pin">🔑 Change PIN</button>' +
           '<button class="mka-secondary" type="button" data-go="logout">👋 Log Out</button>' +
+          // Always there: a parent may have cleared the passkeys, or it was
+          // deleted on the device, while this device still says 'yes'.
+          (passkeySupported()
+            ? '<button class="mka-secondary is-wide" type="button" data-act="passkey">' +
+              (passkeyMark(user) === 'yes' ? '🙂 Set up Face ID again' : '🙂 Log in with Face ID next time') + '</button>' : '') +
           (user.admin ? '<a class="mka-secondary is-wide" href="admin.html">🛠 Admin</a>' : '') + '</div>' +
           '<p class="mka-id">Player ID: ' + esc(user.loginId) + ' · keep it secret</p>' +
           (offlineSupported()
@@ -1197,6 +1362,17 @@
       if (act === 'sync') syncNow({ interactive: true });
       else if (act === 'refresh') forceRefresh(b);
       else if (act === 'offline') toggleOffline(b);
+      else if (act === 'passkey') {
+        b.disabled = true;
+        addPasskey().then(function () {
+          toast('Face ID login is on! 🙂');
+          renderProfile();
+        }, function (err) {
+          b.disabled = false;
+          if (handleAuthError(err)) return;
+          if (err.code !== 'NotAllowedError') toast(err.message);
+        });
+      }
       else if (act === 'login') openModal('login');
       else if (b.hasAttribute('data-go')) openModal(b.getAttribute('data-go'));
     });

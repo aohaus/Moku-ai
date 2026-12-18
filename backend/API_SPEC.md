@@ -151,6 +151,15 @@ PIN は 4〜8 桁なら受け付ける(決まりが 6 桁になる前の 4〜5 �
 IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)・同じ処理時間。
 5回連続で失敗するとロック(15分→30分→…最大24時間)、ロック中は正しいPINでも `429 locked`。
 
+## パスキー(Face ID / Touch ID、2026-12-16〜。SPEC.md §10)
+
+WebAuthn を Node の `crypto` だけで確かめる(`src/webauthn.js`。ES256 / RS256、attestation は `none`、端末の本人確認 UV 必須、端末に残る discoverable credential)。チャレンジは `AuthSecret` で署名した5分のトークンを base64url にしたもの。ログインに使えるのは**1回だけ**(成功した時に `ONCE#pk:<nonce>` を条件つきで書き、`ttl` で消える。カウンターが 0 のままの同期パスキーで、同じ答えを送り直されないように)。**RP ID はページの `Origin` のホスト名**で、`Origin` は環境変数 `PASSKEY_ORIGINS`(`AllowedOrigin,ExtraAllowedOrigin`。https か localhost だけ)にあるものだけ受け付ける(ない時は `400 origin_not_allowed`、`PASSKEY_ORIGINS` が空なら全部 `404 passkeys_off`)。パスキーはサイトごとなので、dechatgpt.com で作ったものは aohaus.github.io では使えない(子どもの画面は dechatgpt.com だけで出す)。アカウントには `passkeys: [{ id, key(SPKI), alg, count, rp, at, used, label, admin? }]`(最大 10)。公開鍵も含め、一覧・管理 API では返さない(`passkeys` の数だけ)。
+
+- `POST /auth/passkey/options` `{ "purpose": "login" }`(ログイン不要)→ **200** `{ "options": { challenge, rpId, userVerification, timeout } }`。`allowCredentials` なし(端末が自分のパスキーを出す)。
+- `POST /auth/passkey/login` `{ "credential": { id, rawId, type, response: { clientDataJSON, authenticatorData, signature, userHandle } } }` → **200** `/auth/login` と同じ形。`userHandle` = アカウントの `uid`。登録のないパスキー・署名のまちがい・カウンターが戻った時は `401 passkey_failed`。アクセスログは `login`(`passkey: true`)/ `login_failed`(`reason`: `passkey` / `passkey_unknown`)。PIN のロック中のアカウントは `429 locked`。
+- `POST /auth/passkey/options` `{ "purpose": "register" }`(ログイン必要)→ **200** `{ "options": PublicKeyCredentialCreationOptions }`(`excludeCredentials` はこのサイトで作ったもの)。10 個あれば `403 too_many_passkeys`。
+- `POST /auth/passkey/register`(ログイン必要)`{ "credential": { …, response: { clientDataJSON, attestationObject } }, "label": "iPad" }` → **201** `{ "passkeys": n }`(同じものがすでにあれば 200)。アクセスログは `passkey_add`。
+
 ## `GET /auth/me`
 
 **200** `{ "user": { … } }`
@@ -259,7 +268,11 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 
 ## `POST /auth/admin-login`
 
-`{ "loginId": "admin", "passphrase": "…" }` → **200** `{ "token": "…", "user": { … } }`。トークンは `adm: 1` と `av`(パスフレーズの世代 `passVer`)入りで、**12 時間**で切れる。
+`{ "loginId": "admin", "passphrase": "…" }` → **200** `{ "passkey": { "mode": "setup" | "verify", "options": … } }`(2026-12-16〜、**トークンはまだ出さない**)。`setup` は管理者のパスキーがまだない時だけ(作成の options)、`verify` はそのサイトの管理者のパスキーで確かめる(`allowCredentials` つき)。ほかのサイトでしか作っていなければ `403 passkey_other_site`(`site`)。
+
+## `POST /auth/admin-login/passkey`
+
+`{ "credential": …, "label": "管理画面" }`(`setup` なら `attestationObject`、`verify` なら `signature` の形)→ **200** `{ "token": "…", "user": { … } }`。チャレンジはパスフレーズの段階が出した5分のもので、そのあとパスフレーズが変わっていれば使えない。トークンは `adm: 1` と `av`(パスフレーズの世代 `passVer`)入りで、**12 時間**で切れる。失敗は `401 passkey_failed`(パスフレーズのまちがいと同じ `passFail` に数える)。管理者のパスキーを作り直す時は CloudShell の `scripts/accounts.js admin-passkey-reset <ID>`(管理画面からは消せない。`400 use_cli`)。
 - 管理者ではない ID・存在しない ID・まちがいは同じ `401 bad_credentials`(同じ scrypt の処理時間)。パスフレーズがまだない時は `403 passphrase_not_set`(パスフレーズは `scripts/accounts.js admin-passphrase <ID>` で決める。12〜128 文字)。
 - まちがいは PIN とは別に数え(`passFail`)、5 回ごとにロック(15 分→30 分→…24 時間、`429 locked`)。ハブの PIN ログインには影響しない。API Gateway でもこのルートだけ 1 秒に 1 回(瞬間 5)に絞っている。
 - アクセスログは `login`(`detail.admin: true`)/ `login_failed`(`reason`: `wrong_passphrase` / `admin_unknown` / `locked`、`admin: true`)/ `locked`(`admin: true`)。
@@ -281,7 +294,7 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
   "maxUsers": 100
 }
 ```
-`count` は管理者を除いた人数。PINのハッシュは返さない。`pinLength` は PIN の桁数(まだ分からない人は `null`。次のログインで分かる)。管理者の行には `passphraseSet`(管理画面のパスフレーズがあるか。ハッシュは返さない)。
+`count` は管理者を除いた人数。PINのハッシュは返さない。`passkeys` はパスキーの数(公開鍵は返さない)。`pinLength` は PIN の桁数(まだ分からない人は `null`。次のログインで分かる)。管理者の行には `passphraseSet`(管理画面のパスフレーズがあるか。ハッシュは返さない)。
 
 ## `POST /admin/users`
 
@@ -290,7 +303,8 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 
 ## `PATCH /admin/users/{loginId}`
 
-変える項目だけ送る: `{ "loginId": "aoi2", "displayName": "Aoi-chan", "pin": "369147", "unlock": true }` → **200** `{ "user": … }`
+変える項目だけ送る: `{ "loginId": "aoi2", "displayName": "Aoi-chan", "pin": "369147", "unlock": true, "clearPasskeys": true }` → **200** `{ "user": … }`
+- `clearPasskeys`: その人のパスキーを全部消す(端末をなくした・ゆずった時。PIN ではログインできる)。管理者のアカウントには使えない(`400 use_cli`)。
 - `loginId`: アカウントとクラウドセーブを新しいIDへ移す(トランザクション)。トークン世代を上げるので本人の端末はログアウト。
 - `pin`: 本人の端末はログアウト。ロックも解除される。
 - `displayName`: 本人の端末は次の `GET /auth/me` で新しい `token` を受け取り、ログインしたまま名前が変わる(`/auth/me` はトークンの名前が古いと `token` を返す)。
@@ -317,14 +331,15 @@ IDが存在しない場合と PIN 違いは同じ応答(`401 bad_credentials`)�
 
 | `type` | いつ | `detail` |
 | --- | --- | --- |
-| `login` | ログイン成功 | — |
+| `login` | ログイン成功 | パスキーなら `passkey: true`、管理画面なら `admin: true` |
 | `register` | 招待コードで新規登録 | — |
 | `login_failed` | ログイン失敗 | `reason`: `wrong_pin`(+`failCount`) / `unknown_id` / `locked` |
 | `locked` | 5回目のPINまちがいでロック | `failCount` |
 | `play` | クラウドセーブで値が変わった | `keys`(最大30)・`rev` |
 | `pin_change` | 本人がPINを変更 | — |
 | `admin_create` / `admin_delete` | 管理者が追加 / 削除 | `by` |
-| `admin_update` | 管理者が変更 | `by`・`changes`(`loginId` `displayName` `pin` `unlock`)・`from`(旧ID)・`fromName`(旧表示名) |
+| `passkey_add` | パスキーを登録 | 管理画面のものは `admin: true` |
+| `admin_update` | 管理者が変更 | `by`・`changes`(`loginId` `displayName` `pin` `unlock` `passkeys`)・`from`(旧ID)・`fromName`(旧表示名) |
 
 PINはどこにも記録しない。DynamoDB の `ttl` で、設定 `logs.keepDays`(初期値 720 日)のあとに自動削除。設定を変えた時と `GET /admin/logs` の時に、前に書いた記録の `ttl` も「書いた時刻+日数」にそろえる(古い日から、1回で約2秒ぶん)。
 

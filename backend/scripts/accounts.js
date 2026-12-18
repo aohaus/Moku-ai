@@ -11,6 +11,8 @@
 //                                                           12+ characters). Asks for it, so it never
 //                                                           sits in the shell history. Logs the admin
 //                                                           page out everywhere
+//   node scripts/accounts.js admin-passkey-reset <loginId>  forget the admin page's Face ID / Touch ID
+//                                                           (lost phone): the next admin login makes a new one
 //
 // PINs and the passphrase are written without the API's pepper (this has no
 // AUTH_SECRET); the API rewrites them with the pepper at the next login.
@@ -142,6 +144,15 @@ async function main() {
       console.log(`Done. Log in at https://dechatgpt.com/Moku-ai/admin.html with ${loginId} and the passphrase.`);
       break;
     }
+    case "admin-passkey-reset": {
+      const user = await needUser();
+      if (user.role !== "admin") throw new Error(`${loginId} is not the admin account.`);
+      const keep = (user.passkeys || []).filter((c) => !c.admin);
+      // A new passVer also logs out the admin page everywhere.
+      await store.updateUser(loginId, { passkeys: keep, passVer: (user.passVer || 0) + 1 });
+      console.log("Done. Log in to admin.html with the passphrase; it will ask you to set up Face ID / Touch ID again.");
+      break;
+    }
     case "unlock":
       await needUser();
       await store.updateUser(loginId, { failCount: 0, lockedUntil: 0, passFail: 0, passLockedUntil: 0 });
@@ -153,7 +164,7 @@ async function main() {
       console.log(`Deleted ${loginId} and its cloud save.`);
       break;
     default:
-      console.log("usage: node scripts/accounts.js list | reset-pin <id> <pin> | unlock <id> | delete <id> | create-admin <id> <pin> | admin-passphrase <id>");
+      console.log("usage: node scripts/accounts.js list | reset-pin <id> <pin> | unlock <id> | delete <id> | create-admin <id> <pin> | admin-passphrase <id> | admin-passkey-reset <id>");
       process.exitCode = 1;
   }
 }
