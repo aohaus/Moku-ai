@@ -493,6 +493,7 @@ canvas#rhythmCanvas {
   to { box-shadow: 0 0 26px rgba(255, 201, 74, 0.6), 0 16px 40px rgba(0, 0, 0, 0.6); }
 }
 .cafe-stage.xmas { background: linear-gradient(180deg, #1C1F33 0%, #1F0D16 70%); }
+.cafe-stage.newyear { background: linear-gradient(180deg, #3A2440 0%, #5A2E2A 45%, #24160F 85%); }
 
 /* Song list groups */
 .song-group {
@@ -507,6 +508,9 @@ canvas#rhythmCanvas {
 .song-group.is-xmas { color: #9BE3A8; }
 .song-card.is-xmas { border-color: rgba(110, 231, 168, 0.45); }
 .song-card.is-xmas:hover { border-color: #6EE7A8; }
+.song-group.is-newyear { color: #FFB59A; }
+.song-card.is-newyear { border-color: rgba(255, 140, 110, 0.45); }
+.song-card.is-newyear:hover { border-color: #FF8C6E; }
 
 #buildInfo {
   position: fixed;
@@ -597,7 +601,7 @@ body:not(.on-title) #buildInfo { display: none; }
   </div>
 </div>
 
-<div id="buildInfo">v1.3.1 · Updated Dec 17, 2026</div>
+<div id="buildInfo">v1.4.0 · Updated Dec 17, 2026</div>
 
 <script>
 (function() {
@@ -611,6 +615,7 @@ body:not(.on-title) #buildInfo { display: none; }
   // lanes: 音の高さ → レーン(0 = 低い ☕ / 1 = 真ん中 🍰 / 2 = 高い 🍓)。
   // 長さは 1曲 30秒〜1分(2026-12-17 子どもたちと決定)。bpm × rounds で合わせる。
   // xmas: クリスマスの曲(雪・電飾・Moku にサンタ帽)。sleigh: 鈴の音。calm: キックなし。
+  // newyear: お正月の曲(朝焼けの空・電飾・金色の紙吹雪・Moku に鏡もちの帽子)。
   // ============================================================
   var SONGS = [
     {
@@ -739,6 +744,28 @@ body:not(.on-title) #buildInfo { display: none; }
       chords:
         'C C C C G G C C F F C C ' +
         'F F C C G G C C C G C C'
+    },
+    {
+      // 蛍の光の元の曲(スコットランド民謡)。英語の国では新年を迎える時にみんなで歌う
+      id: 'langsyne',
+      group: 'New Year',
+      title: 'Auld Lang Syne',
+      icon: '🎍',
+      level: 'Easy',
+      bpm: 92,
+      rounds: 1,
+      pickup: 1,
+      newyear: true,
+      lanes: { G3: 0, A3: 0, C4: 0, D4: 1, E4: 1, G4: 2, A4: 2, C5: 2 },
+      melody:
+        'G3:1 ' +
+        'C4:1.5 C4:0.5 C4:1 E4:1 D4:1.5 C4:0.5 D4:1 E4:1 C4:1.5 C4:0.5 E4:1 G4:1 A4:3 A4:1 ' +
+        'G4:1.5 E4:0.5 E4:1 C4:1 D4:1.5 C4:0.5 D4:1 E4:1 C4:1.5 A3:0.5 A3:1 G3:1 C4:3 A4:1 ' +
+        'G4:1.5 E4:0.5 E4:1 C4:1 D4:1.5 C4:0.5 D4:1 A4:1 G4:1.5 E4:0.5 E4:1 G4:1 A4:3 C5:1 ' +
+        'G4:1.5 E4:0.5 E4:1 C4:1 D4:1.5 C4:0.5 D4:1 E4:1 C4:1.5 A3:0.5 A3:1 G3:1 C4:4',
+      chords:
+        'C C G G C C F F C C G G F G C C ' +
+        'C C G F C C F F C C G G F G C C'
     }
   ];
 
@@ -1329,12 +1356,12 @@ body:not(.on-title) #buildInfo { display: none; }
       if (song.group !== lastGroup) {
         lastGroup = song.group;
         var h = document.createElement('div');
-        h.className = 'song-group' + (song.xmas ? ' is-xmas' : '');
-        h.textContent = song.xmas ? '🎄 Christmas Songs' : '🎵 ' + song.group;
+        h.className = 'song-group' + (song.xmas ? ' is-xmas' : '') + (song.newyear ? ' is-newyear' : '');
+        h.textContent = song.xmas ? '🎄 Christmas Songs' : (song.newyear ? '🎍 New Year Songs' : '🎵 ' + song.group);
         list.appendChild(h);
       }
       var btn = document.createElement('button');
-      btn.className = 'song-card' + (song.xmas ? ' is-xmas' : '');
+      btn.className = 'song-card' + (song.xmas ? ' is-xmas' : '') + (song.newyear ? ' is-newyear' : '');
       var best = bests[song.id] || 0;
       var sec = Math.round(songSeconds(song));
       btn.innerHTML =
@@ -1533,6 +1560,7 @@ body:not(.on-title) #buildInfo { display: none; }
   var FEVER_COMBO = 30;
   var CHEERS = ['Hoot hoot!', 'So good!', 'Keep going!', 'Yummy beat!', 'You rock!', 'Moku loves it!'];
   var XMAS_CHEERS = ['Ho ho hoot!', 'Merry Moku-mas!', 'Jingle jingle!', 'So festive!'];
+  var NEWYEAR_CHEERS = ['Happy New Year!', 'Hoot hoot hooray!', 'What a great start!', 'Lucky year!'];
   var OOPS = ["Oops! 💦", "It's okay!", "Don't mind!", "Let's go again!"];
   var party = {
     move: 'bop', moveBeat: 0, lastBar: null, lastBeat: null,
@@ -1553,6 +1581,8 @@ body:not(.on-title) #buildInfo { display: none; }
         for (var k in cur) eq[k] = cur[k];
         // クリスマスの曲は、帽子をかぶっていなければサンタ帽(この曲の間だけ。Closet は変えない)
         if (song && song.xmas && !eq.head && !eq.look) eq.head = 'santa-hat';
+        // お正月の曲は鏡もちの帽子(見た目だけ。持っていなくても Closet には入らない)
+        if (song && song.newyear && !eq.head && !eq.look) eq.head = 'ny-kagami-mochi';
         html = MokuMoint.outfitSVG(eq);
       }
     } catch (e) {}
@@ -1571,6 +1601,7 @@ body:not(.on-title) #buildInfo { display: none; }
     snow = [];
     stageEl.classList.remove('fever');
     stageEl.classList.toggle('xmas', !!(song && song.xmas));
+    stageEl.classList.toggle('newyear', !!(song && song.newyear));
     comboBannerEl.className = '';
     hideBubble();
     if (song) {
@@ -1628,7 +1659,8 @@ body:not(.on-title) #buildInfo { display: none; }
     var xmas = currentSong.xmas;
     if (COMBO_MILESTONES.indexOf(combo) >= 0 || (combo > 200 && combo % 50 === 0)) {
       showComboBanner('<b>' + combo + '</b> COMBO!', combo >= FEVER_COMBO ? 'big' : '');
-      say(pick(xmas && Math.random() < 0.6 ? XMAS_CHEERS : CHEERS));
+      var special = xmas ? XMAS_CHEERS : (currentSong.newyear ? NEWYEAR_CHEERS : null);
+      say(pick(special && Math.random() < 0.6 ? special : CHEERS));
       react('cheer');
       burstConfetti(c.x, c.y, combo >= 50 ? 46 : 30);
       playChime();
@@ -1642,7 +1674,7 @@ body:not(.on-title) #buildInfo { display: none; }
     if (!party.fever && combo >= FEVER_COMBO) {
       party.fever = true;
       stageEl.classList.add('fever');
-      say(xmas ? 'Christmas party! 🎉' : 'Party time! 🎉', 1600);
+      say(xmas ? 'Christmas party! 🎉' : (currentSong.newyear ? 'New Year party! 🎍' : 'Party time! 🎉'), 1600);
     }
   }
 
@@ -1663,8 +1695,9 @@ body:not(.on-title) #buildInfo { display: none; }
   // --- 紙吹雪・ハート・音符 ---
   var CONFETTI = ['#FFC94A', '#FF6B97', '#38BDF8', '#6EE7A8', '#C084FC'];
   var XMAS_CONFETTI = ['#E5484D', '#3FA65A', '#FFC94A', '#FFFFFF'];
+  var NEWYEAR_CONFETTI = ['#E5484D', '#FFC94A', '#FFFFFF', '#F2A65A'];
   function burstConfetti(x, y, n) {
-    var cols = currentSong && currentSong.xmas ? XMAS_CONFETTI : CONFETTI;
+    var cols = currentSong && currentSong.xmas ? XMAS_CONFETTI : (currentSong && currentSong.newyear ? NEWYEAR_CONFETTI : CONFETTI);
     for (var i = 0; i < n; i++) {
       var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
       var sp = 3 + Math.random() * 5;
@@ -1920,8 +1953,9 @@ body:not(.on-title) #buildInfo { display: none; }
     // 3. 上: 踊る Moku(DOM の #dancer)と、左上に曲名・進み具合
     var owlX = width * 0.5;
     if (state !== 'title') {
-      if (currentSong.xmas) drawLights(t / spb);
-      var infoY = currentSong.xmas ? 26 : 14;
+      var festive = currentSong.xmas || currentSong.newyear;
+      if (festive) drawLights(t / spb);
+      var infoY = festive ? 26 : 14;
       var infoW = width / 2 - dancerSize() / 2 - 22;
       ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'left';
