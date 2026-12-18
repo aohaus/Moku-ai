@@ -606,7 +606,7 @@
     for (let x = x0 + 0.8, i = 0; x < x1 - 0.4; x += 1.6, i++) addMesh(world, G.sphereLo, M(FL[i % FL.length]), 0.22, 0.2, 0.22, x, 1.22, z + ((i % 2) - 0.5) * 0.5);
   }
   // the tower in the middle of the roof (2026-12-18): orange with yellow bands like the facade of the mall
-  // the kids know, a round emblem on top. The emblem is Moku's own (an owl), not that mall's logo.
+  // the kids know, a round emblem on top. The emblem is a simplified CEO Moku, not that mall's logo.
   function buildRoofTower() {
     const y0 = 4 * H + 1.3, y1 = 4 * H + 9, z0 = BACK_Z + 3, z1 = RAIL_Z - 1.2;
     boxAt(world, 0xF0A33A, -7, 7, y0, y1, z0, z1);
@@ -617,8 +617,8 @@
     const em = new T.Group(); em.position.set(0, y1 - 2.6, z1 + 0.25); world.add(em);
     const disc = addMesh(em, G.cyl, M(0xFFC93C), 2.3, 0.3, 2.3, 0, 0, 0); disc.rotation.x = Math.PI / 2;
     const ring = addMesh(em, G.torus, M(0xD9452F), 2.3, 2.3, 2.3, 0, 0, 0.12);
-    const face = new T.Mesh(G.plane, new T.MeshBasicMaterial({ map: emojiTex('🦉'), transparent: true }));
-    face.scale.set(3.2, 3.2, 1); face.position.set(0, 0.1, 0.18); em.add(face);
+    const face = new T.Mesh(G.plane, new T.MeshBasicMaterial({ map: mokuEmblemTex(), transparent: true }));
+    face.scale.set(3.6, 3.6, 1); face.position.set(0, 0.05, 0.18); em.add(face);
     // the name under the emblem, white letters on the orange tower
     const name = canvasTex(512, 96, (g, w, h) => {
       g.fillStyle = '#FFFFFF'; g.strokeStyle = '#B05A16'; g.lineWidth = 6; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -626,6 +626,49 @@
       g.strokeText('MOKU MALL', w / 2, h / 2 + 2); g.fillText('MOKU MALL', w / 2, h / 2 + 2);
     });
     signPlane(world, name, 12, 2.25, 0, y0 + 1.9, z1 + 0.08);
+  }
+  // the emblem picture (2026-12-18, parent: "Moku's picture is better than an owl icon"): a simplified,
+  // flat CEO Moku in the series' picture-book style — top hat, one eye with the angry brow, a wink behind
+  // the monocle, orange beak, teal bow and the gold M medal. Dark-brown outlines, few colors.
+  function mokuEmblemTex() {
+    return canvasTex(256, 256, (g) => {
+      const INK = '#4A2C17';
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const blob = (fill, draw, lw) => { g.beginPath(); draw(); g.fillStyle = fill; g.fill(); g.lineWidth = lw || 6; g.strokeStyle = INK; g.stroke(); };
+      // body and wings
+      blob('#C98A55', () => g.ellipse(128, 150, 92, 88, 0, 0, Math.PI * 2));
+      blob('#B47444', () => g.ellipse(46, 168, 22, 42, 0.25, 0, Math.PI * 2), 5);
+      blob('#B47444', () => g.ellipse(210, 168, 22, 42, -0.25, 0, Math.PI * 2), 5);
+      // face mask (two soft lobes) and a cream tummy
+      blob('#F6E9D8', () => { g.ellipse(98, 132, 42, 38, 0, 0, Math.PI * 2); g.moveTo(198, 132); g.ellipse(158, 132, 42, 38, 0, 0, Math.PI * 2); }, 5);
+      g.fillStyle = '#F6E9D8'; g.beginPath(); g.ellipse(128, 140, 56, 30, 0, 0, Math.PI * 2); g.fill();
+      blob('#F6E9D8', () => g.ellipse(128, 210, 44, 26, 0, Math.PI, 0), 4);
+      // cheeks
+      g.fillStyle = 'rgba(240,140,140,.55)';
+      g.beginPath(); g.arc(70, 156, 11, 0, Math.PI * 2); g.arc(186, 156, 11, 0, Math.PI * 2); g.fill();
+      // left eye with the brow
+      blob('#FFFFFF', () => g.arc(98, 128, 20, 0, Math.PI * 2), 4);
+      g.fillStyle = '#2B1A10'; g.beginPath(); g.arc(100, 130, 15, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(94, 124, 5, 0, Math.PI * 2); g.arc(105, 136, 2.4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 7; g.beginPath(); g.moveTo(74, 100); g.quadraticCurveTo(96, 90, 118, 100); g.stroke();
+      // right eye: a wink behind the gold monocle (with a little chain)
+      g.lineWidth = 6; g.beginPath(); g.moveTo(144, 130); g.quadraticCurveTo(158, 116, 172, 130); g.stroke();
+      g.strokeStyle = '#D9A21E'; g.lineWidth = 7; g.beginPath(); g.arc(158, 126, 25, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.moveTo(170, 148); g.quadraticCurveTo(186, 176, 176, 196); g.stroke();
+      // beak
+      blob('#F39A2E', () => { g.moveTo(112, 146); g.quadraticCurveTo(128, 138, 144, 146); g.quadraticCurveTo(136, 168, 128, 176); g.quadraticCurveTo(120, 168, 112, 146); g.closePath(); }, 4);
+      // teal bow tie and the gold M medal
+      blob('#2E9E92', () => { g.moveTo(128, 196); g.quadraticCurveTo(98, 178, 84, 186); g.quadraticCurveTo(88, 204, 128, 200); g.closePath(); }, 4);
+      blob('#2E9E92', () => { g.moveTo(128, 196); g.quadraticCurveTo(158, 178, 172, 186); g.quadraticCurveTo(168, 204, 128, 200); g.closePath(); }, 4);
+      blob('#247F76', () => g.arc(128, 196, 8, 0, Math.PI * 2), 3);
+      blob('#F5C23C', () => g.arc(128, 222, 15, 0, Math.PI * 2), 4);
+      g.fillStyle = INK; g.font = '700 18px Fredoka, ui-rounded, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', 128, 223);
+      // top hat with a red band
+      blob('#3A3550', () => g.ellipse(128, 62, 62, 11, 0, 0, Math.PI * 2), 5);
+      blob('#3A3550', () => { g.rect(90, 8, 76, 54); }, 5);
+      g.fillStyle = '#E2463A'; g.fillRect(92, 42, 72, 12);
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(100, 14, 7, 26);
+    });
   }
   function tree(x, z, k, parent) {
     const w = parent || world;
