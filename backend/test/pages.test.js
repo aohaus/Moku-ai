@@ -70,11 +70,16 @@ test("pages: #hub-link says Home on every game except the Classic pages", () => 
 // from CATALOG[].arrived (or the day of opensAt). A title that still has its NEW
 // badge must say when it arrived, or it never shows up there (2026-11-26).
 const BEFORE_ARRIVED = ["mfg", "mfr", "mw6", "mbr", "mch", "mwr", "mdp", "mml", "ceo"];
+// Older titles that got NEW back for new content, not a new arrival: they must
+// not show in "Just Arrived" as a new game (Moku Rhythm Cafe's Christmas songs,
+// 2026-12-17). A big new mode should use CATALOG[].news instead (SPEC.md §7).
+const NEW_CONTENT = ["mrc"];
 test("pages: every NEW title in the hub CATALOG has arrived or opensAt", () => {
   const hub = fs.readFileSync(path.join(ROOT, "hub.html"), "utf8");
   const missing = [];
   for (const m of hub.matchAll(/^\s{4}(\w+):\s*\{ name: [^\n]*newUntil: '(\d{4}-\d{2}-\d{2})'[^\n]*$/gm)) {
     if (BEFORE_ARRIVED.includes(m[1])) continue; // titles from before the rule
+    if (NEW_CONTENT.includes(m[1])) continue; // old title, NEW for new content
     if (!/\barrived: '\d{4}-\d{2}-\d{2}'|\bopensAt:/.test(m[0])) missing.push(m[1]);
   }
   assert.deepEqual(missing, []);
