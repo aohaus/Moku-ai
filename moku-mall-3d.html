@@ -25,6 +25,12 @@
   第1段階は歩き回る・エレベーターで階を移る・お店をのぞくだけ。お店を開いて稼ぐ・泥棒がエレベーターで
   逃げる追いかけっこ・WC / Pets / くじ / Bomb Battle の決まりは次の段階。
   本家の Moku Mall(moku-mall.html)とはセーブも別(moku:moku-mall-3d:*)。
+  v0.5.0(2026-12-18): Creative の段の1「お店を開く」。10 のお店は空き区画から始まり、モールの中だけのお金を
+  貯めて開く(値段の順 = 実際のお店の種類の感覚。SHOPS)。Story ではモール全部が開いている。
+  v0.6.0(2026-12-18): ①ぶつかる(保護者「Moku がお客さん・CEO・机と重なって、3D 酔いしかねない」)。家具は SOLIDS の箱、
+  お客さんと CEO は円で、Moku も相手も通りぬけない。カメラは壁・高い棚・Moku の中に入らず、近づく時は上から見下ろす。
+  ②Story 第2章「First Shift」(バックログの段の2。SHIFT は子どもたちが変えてよいたたき台)。
+  ③Creative のお客さんの満足度(段の3。頭の上の顔・WC の個室が足りないと帰る・満足度で売り上げ ×0.75〜1.25)。
 -->
 <style>
   :root {
@@ -289,6 +295,45 @@
     #actBtns { width: 128px; height: 108px; } #jumpBtn { width: 68px; height: 68px; } #dashBtn { width: 54px; height: 54px; }
     #lookHint { display: none; }
   }
+  /* Creative: mall money, the Open button and the shop list (step 1, 2026-12-18) */
+  #cashPill {
+    position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px));
+    pointer-events: auto; font-size: 16px; padding: 4px 14px 5px; text-align: right; line-height: 1.1;
+  }
+  #cashPill b { font-weight: 700; }
+  #cashPill small { display: block; font-size: 10.5px; font-weight: 600; color: var(--ink-soft); }
+  #cashPill.bump { animation: cardIn .35s ease-out; }
+  #openBtn {
+    display: block; margin: 6px auto 1px; pointer-events: auto; font-size: 15px; padding: 6px 18px 7px;
+    background: linear-gradient(180deg, #FFC45E, var(--btn)); color: #fff; border: 3px solid var(--btn-dk); border-radius: 999px;
+    box-shadow: 0 4px 0 var(--btn-dk); text-shadow: 0 2px 0 rgba(140,80,10,.45); font-weight: 700; max-width: 100%; line-height: 1.15;
+  }
+  #openBtn.save { background: #FFF6E6; color: var(--ink-soft); border-color: #C9B79C; box-shadow: 0 3px 0 #C9B79C; text-shadow: none; font-size: 13.5px; }
+  #openBtn:active { transform: translateY(3px); }
+  #placeCard.rent { border-style: dashed; }
+  #shopList {
+    position: fixed; inset: 0; z-index: 46; display: grid; place-items: center; padding: 16px; background: rgba(74,44,23,.18);
+  }
+  #shopList .box {
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 rgba(74,44,23,.35);
+    padding: 12px 14px; width: min(420px, 94vw); max-height: 88vh; overflow-y: auto; animation: cardIn .3s ease-out; touch-action: pan-y;
+  }
+  #shopList h2 { font-size: 18px; text-align: center; }
+  #shopList .sub { font-size: 12px; font-weight: 600; color: var(--ink-soft); text-align: center; margin: 2px 0 8px; }
+  #shopList .row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+  #shopList .row + .row { margin-top: 3px; }
+  #shopList .row .ic { font-size: 20px; width: 26px; text-align: center; }
+  #shopList .row .nm { flex: 1; line-height: 1.1; }
+  #shopList .row .nm small { display: block; font-size: 11px; color: var(--ink-soft); }
+  #shopList .row .pr { font-weight: 700; white-space: nowrap; }
+  #shopList .row.open { background: #E6F4DA; }
+  #shopList .row.open .pr { color: #3F7F2A; }
+  #shopList .row.next { background: #FFF0C8; outline: 2px dashed #E0A030; }
+  #shopList .close { display: block; margin: 10px auto 0; }
+  #shopList .mood { background: #EAF4FF; border-radius: 12px; padding: 6px 10px; margin-bottom: 8px; font-size: 13.5px; line-height: 1.2; }
+  #shopList .mood small { display: block; font-size: 11px; font-weight: 600; color: var(--ink-soft); margin-bottom: 4px; }
+  @media (max-width: 600px) { #placeCard { top: calc(88px + env(safe-area-inset-top, 0px)); max-width: 84vw; } }
+  @media (max-height: 430px) { #cashPill { font-size: 14px; } #openBtn { font-size: 13.5px; padding: 4px 14px 5px; margin-top: 4px; } }
   #fade { position: fixed; inset: 0; background: #FCE3C2; z-index: 70; pointer-events: none; transition: opacity .5s; }
 </style>
 <script src="shared/moku-account.js?v=20261215" data-mode="background"></script>
@@ -300,7 +345,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.4.0 · Updated Dec 18, 2026</div>
+<div id="buildInfo">v0.6.0 · Updated Dec 18, 2026</div>
 
 <!-- home: the cross-section of the mall (sketch 1) -->
 <div id="home">
@@ -308,6 +353,7 @@
     <h1>MOKU MALL <span>3D</span></h1>
     <p>Make the best mall in the world!</p>
     <div class="visits" id="visits">📍 Places found: 0 / 16</div>
+    <div class="visits" id="shopsLine"></div>
     <div class="season" id="seasonTag" hidden></div>
   </div>
   <div id="floorPick"></div>
@@ -322,7 +368,8 @@
 <div id="hud">
   <button id="backBtn" class="pill">◀ Mall</button>
   <div id="floorBadge" class="pill">1F</div>
-  <div id="placeCard"><div class="nm" id="placeName"></div><div class="ln" id="placeLine"></div></div>
+  <div id="placeCard"><div class="nm" id="placeName"></div><div class="ln" id="placeLine"></div><button id="openBtn" class="hidden"></button></div>
+  <button id="cashPill" class="pill hidden">💰 <b id="cashNum">$0</b><small id="cashRate"></small></button>
   <div id="joyBase"><div id="joyKnob"></div><div id="joyHint">MOVE</div></div>
   <div id="lookHint">Drag here to look around</div>
   <div id="liftPanel" class="hidden"></div>
@@ -334,6 +381,7 @@
 </div>
 <div id="storyCard" class="hidden"></div>
 <div id="talk" class="hidden"><div class="pic"><div class="face" id="talkFace"></div><div class="who" id="talkWho"></div></div><div class="txt" id="talkTxt"></div><div class="tap">▼</div></div>
+<div id="shopList" class="hidden"></div>
 <div id="toast"></div>
 <div id="fade"></div>
 
@@ -376,11 +424,51 @@
   ];
   const LIFT_PLACE = { id: 'lift', name: 'The Lift', icon: '🛗', line: 'Pick a floor. Going up!' };
   const TOTAL_PLACES = PLACES.length + 1;
+  // Creative step 1 "open shops" (2026-12-18, parent: save up and then open. The order follows the price, and
+  // the prices should feel like real shops: a ticket kiosk is cheap, a cinema costs the most).
+  // The money ($) is only for Moku Mall 3D, not Moint. rate = $ a shop earns each second while you play Creative.
+  // The other places (Food Court, ATM Corner, Rest Area, Restrooms, Info Desk) belong to the mall and are always there.
+  const SHOPS = {
+    tickets: { price: 100,  rate: 3,  kind: 'ticket kiosk' },
+    books:   { price: 300,  rate: 4,  kind: 'bookshop' },
+    ramen:   { price: 600,  rate: 6,  kind: 'noodle shop' },
+    india:   { price: 1000, rate: 9,  kind: 'restaurant' },
+    pets:    { price: 1500, rate: 12, kind: 'pet shop' },
+    sushi:   { price: 2200, rate: 15, kind: 'sushi train' },
+    game:    { price: 3200, rate: 19, kind: 'arcade' },
+    tech:    { price: 4500, rate: 24, kind: 'gadget store' },
+    bomb:    { price: 6000, rate: 29, kind: 'play park' },
+    cinema:  { price: 8000, rate: 35, kind: 'cinema' },
+  };
+  const SHOP_IDS = Object.keys(SHOPS);
+  const START_CASH = 150;                      // enough for the ticket kiosk, with a little left
+  const AWAY_SHARE = 0.25, AWAY_MAX_SEC = 30 * 60;   // while away, shops earn a quarter, for up to 30 minutes
   // Story Mode: the three starter jobs on the kids' whiteboard (Jobs: 1 Janitor Moku / 2 Delivery Moku / 3 Piano Moku)
   const JOBS = {
     janitor:  { name: 'Janitor Moku',  icon: '🧹', line: 'Keep the mall sparkly clean.', color: 0x5B9BD5 },
     delivery: { name: 'Delivery Moku', icon: '📦', line: 'Bring boxes to every shop.', color: 0xD9925A },
     piano:    { name: 'Piano Moku',    icon: '🎹', line: 'Play happy music for everyone.', color: 0x7A5BC4 },
+  };
+  // Story chapter 2 "First Shift" (2026-12-18, backlog step 2): the first three tasks of each job.
+  // A first draft: the kids can change the tasks (title, hint, where the spots are) right here.
+  //   kind: spill / spark / litter (walk over it) · drop (bring a box) · piano (play a song there)
+  //   f = floor (0 = 1F), spots = [x, z] on that floor (the corridor is z −4 … 3, inside the shops z −11 … −5)
+  const SHIFT = {
+    janitor: [
+      { q: 'Sweep up the spills', d: 'Find 3 spills on 1F', kind: 'spill', f: 0, spots: [[-22, 1.5], [-5, -1.5], [7, 2.5]] },
+      { q: 'Shine the Restrooms', d: 'Make both rooms sparkle (1F)', kind: 'spark', f: 0, spots: [[-13, -9], [-7, -9]] },
+      { q: 'Pick up the litter', d: 'Find 4 bits of litter on 2F', kind: 'litter', f: 1, spots: [[-22, 0], [-7, 2], [9, -1.5], [24, 1]] },
+    ],
+    delivery: [
+      { q: 'Deliver to Pets', d: 'Bring the box into Pets (1F)', kind: 'drop', f: 0, spots: [[1, -5]], shop: 'Pets' },
+      { q: 'Deliver to Woodland Books', d: 'Take the box up to 2F', kind: 'drop', f: 1, spots: [[9, -5]], shop: 'Woodland Books' },
+      { q: 'Deliver to Sushi Mokuro', d: 'Take the box up to 4F', kind: 'drop', f: 3, spots: [[-5, -5]], shop: 'Sushi Mokuro' },
+    ],
+    piano: [
+      { q: 'Morning music', d: 'Play the piano by the fountain (1F)', kind: 'piano', f: 0, spots: [[8, 5]] },
+      { q: 'A calm song', d: 'Play the piano in the Rest Area (2F)', kind: 'piano', f: 1, spots: [[23, -6]] },
+      { q: 'Lunch-time music', d: 'Play the piano at the Food Court (4F)', kind: 'piano', f: 3, spots: [[27.5, -8.5]] },
+    ],
   };
 
   // ---------- save ----------
@@ -391,7 +479,18 @@
   const settings = Object.assign({}, loadJSON(SET_KEY, {}), { sound: true }); // 音の ON/OFF の切り替えは 2026-12-04 に廃止(端末の音量で調整する)。前に OFF にした人も音が出るようにする
   if (!prog.story || typeof prog.story !== 'object') prog.story = {};
   const story = prog.story;   // { job, ch1 (chapter 1 cleared), ch1At }
-  if (story.job && !JOBS[story.job]) story.job = null;
+  if (story.job && !JOBS[story.job]) story.job = null;   // also ch2 / ch2At (chapter 2 cleared)
+  if (!prog.creative || typeof prog.creative !== 'object') prog.creative = {};
+  const shop = prog.creative;  // { cash, open: { shop id: opened at }, earned, lastAt, stalls, left }
+  if (typeof shop.cash !== 'number' || !isFinite(shop.cash) || shop.cash < 0) shop.cash = START_CASH;
+  if (!shop.open || typeof shop.open !== 'object') shop.open = {};
+  for (const id in shop.open) if (!SHOPS[id]) delete shop.open[id];
+  shop.earned = +shop.earned || 0;
+  shop.stalls = Math.max(1, Math.min(4, Math.floor(+shop.stalls || 1)));   // Restroom stalls (Creative step 3)
+  function isOpen(id) { return !SHOPS[id] || !!shop.open[id]; }
+  function openCount() { return Object.keys(shop.open).length; }
+  function incomeRate() { return Object.keys(shop.open).reduce((s, id) => s + SHOPS[id].rate, 0); }
+  function money(n) { return '$' + Math.floor(n).toLocaleString('en-US'); }
   function saveProg() { prog.updatedAt = new Date().toISOString(); saveJSON(SAVE_KEY, prog); }
   function visitedCount() { return Object.keys(prog.visited).filter(id => id === 'lift' || PLACES.some(p => p.id === id)).length; }
 
@@ -530,6 +629,33 @@
 
   const world = new T.Group(); scene.add(world);
   const anim = [];            // per-frame little animations (sushi plates, pets, play balls…)
+  // things Moku (and the shoppers) bump into instead of walking through (2026-12-18, parent: Moku melted into
+  // desks, shoppers and CEO Moku — that can make kids feel sick in 3D).
+  //   box:    { f, x0, x1, z0, z1, top, g }   circle: { f, x, z, r, at() }   (f = floor, or 'room')
+  //   g = the group that must be visible (a shop that is open / its For Rent look); on() = only while it returns true
+  const SOLIDS = [];
+  function solidAt(f, x, z, r, tall) {
+    for (const s of SOLIDS) {
+      if (s.f !== f || (s.g && !s.g.visible) || (s.on && !s.on())) continue;
+      if (tall != null && !(s.top > tall)) continue;
+      if (s.r != null) {
+        const c = s.at ? s.at() : s;
+        if (c && (x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) < (s.r + r) * (s.r + r)) return s;
+      } else if (x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r) return s;
+    }
+    return null;
+  }
+  // every mesh (or a group marked userData.solid) that stands on the floor at the height of Moku's body becomes a box
+  const solidBox = new T.Box3();
+  function collectSolids(objs, f, y, g) {
+    for (const o of objs) {
+      if (!(o.isMesh || (o.isGroup && o.userData.solid))) continue;
+      o.updateMatrixWorld(true);
+      solidBox.setFromObject(o);
+      if (solidBox.isEmpty() || solidBox.min.y > y + 1.2 || solidBox.max.y < y + 0.35 || solidBox.max.x - solidBox.min.x > 30) continue;
+      SOLIDS.push({ f, x0: solidBox.min.x, x1: solidBox.max.x, z0: solidBox.min.z, z1: solidBox.max.z, top: solidBox.max.y - y, g });
+    }
+  }
 
   function buildMall() {
     // ground and plaza in front
@@ -690,10 +816,15 @@
     const fl = addMesh(world, G.plane, lam(tint.clone().lerp(new T.Color(0xFFF6E6), 0.55)), w - 0.4, FRONT_Z - BACK_Z, 1, cx, y + 0.02, (FRONT_Z + BACK_Z) / 2);
     fl.rotation.x = -Math.PI / 2;
     const tex = signTex(p.name, p.color, p.icon);
-    if (p.walls) {
-      // side walls and the sign band over the opening
+    if (p.walls) {   // side walls (stay when the unit is empty)
       boxAt(world, 0xF0DDBD, x0, x0 + 0.35, y, y + H - 0.5, BACK_Z, FRONT_Z);
       boxAt(world, 0xF0DDBD, x1 - 0.35, x1, y, y + H - 0.5, BACK_Z, FRONT_Z);
+    }
+    // everything from here is the open shop (signs and what is inside); for a shop you open in Creative it goes
+    // into its own group, and an empty "For Rent" unit is built next to it
+    const mark = world.children.length;
+    if (p.walls) {
+      // the sign band over the opening
       boxAt(world, lam(tint), x0, x1, y + H - 2.1, y + H - 0.5, FRONT_Z - 0.3, FRONT_Z + 0.1);
       signPlane(world, tex, Math.min(w - 1.2, 8), 2, cx, y + H - 1.3, FRONT_Z + 0.12);
       // awning stripes
@@ -709,7 +840,57 @@
     boxAt(world, 0x8A5A32, bx - 0.05, bx + 0.05, by + 0.8, y + H - 0.5, FRONT_Z + 0.4, FRONT_Z + 0.5);
     signPlane(world, tex, 3.4, 0.85, bx + 0.02, by, FRONT_Z + 1.9, Math.PI / 2);
     signPlane(world, tex, 3.4, 0.85, bx - 0.02, by, FRONT_Z + 1.9, -Math.PI / 2);
+    const sMark = SOLIDS.length;
     PROPS[p.id] && PROPS[p.id](p, y, cx);
+    if (SHOPS[p.id]) {
+      const og = new T.Group();
+      world.children.slice(mark).forEach(o => og.add(o));
+      world.add(og);
+      shopLook[p.id] = { open: og, rent: buildForRent(p, y, cx, w) };
+      SOLIDS.slice(sMark).forEach(s => { if (!s.g) s.g = og; });   // the pets walk only while the shop is open
+      collectSolids(og.children, p.f, y, og);
+      collectSolids(shopLook[p.id].rent.children, p.f, y, shopLook[p.id].rent);
+    } else collectSolids(world.children.slice(mark), p.f, y, null);
+  }
+  // an empty unit waiting for a shop: a plain sign band, "For Rent" signs, a board that shows which shop
+  // can open here and its price, and a few cardboard boxes and a ladder
+  const shopLook = {};
+  function buildForRent(p, y, cx, w) {
+    const g = new T.Group(); world.add(g);
+    const s = SHOPS[p.id];
+    const rent = signTex('For Rent', '#A8957C', '🔑');
+    if (p.walls) boxAt(g, 0xD8C6A8, p.x0, p.x1, y + H - 2.1, y + H - 0.5, FRONT_Z - 0.3, FRONT_Z + 0.1);
+    signPlane(g, rent, Math.min(w - 1.2, 8), 2, cx, y + H - 1.3, FRONT_Z + 0.12);
+    const bx = p.x0 + 0.9, by = y + H - 3.1;
+    boxAt(g, 0x8A5A32, bx - 0.05, bx + 0.05, by + 0.8, y + H - 0.5, FRONT_Z + 0.4, FRONT_Z + 0.5);
+    signPlane(g, rent, 3.4, 0.85, bx + 0.02, by, FRONT_Z + 1.9, Math.PI / 2);
+    signPlane(g, rent, 3.4, 0.85, bx - 0.02, by, FRONT_Z + 1.9, -Math.PI / 2);
+    // the board on a stand in the middle of the unit
+    const bw = Math.min(w - 2, 5.2);
+    boxAt(g, 0x8A5A32, cx - 0.07, cx + 0.07, y, y + 2.4, -8.1, -7.95);
+    signPlane(g, signTex(p.name, p.color, p.icon), bw, bw / 4, cx, y + 3.1 + bw / 8, -7.9);
+    signPlane(g, signTex('Open for ' + money(s.price), '#E0A030'), bw * 0.8, bw / 5, cx, y + 2.55, -7.88);
+    // cardboard boxes and a little ladder
+    boxAt(g, 0xC9965A, cx - w / 2 + 0.8, cx - w / 2 + 2, y, y + 1, -11.2, -10);
+    boxAt(g, 0xD6A86C, cx - w / 2 + 1, cx - w / 2 + 1.8, y + 1, y + 1.7, -11, -10.2);
+    boxAt(g, 0xC9965A, cx + w / 2 - 2, cx + w / 2 - 0.9, y, y + 0.8, -11.4, -10.4);
+    [-0.45, 0.45].forEach(dx => { const leg = boxAt(g, 0xA8743F, cx + w / 2 - 2.6 + dx - 0.06, cx + w / 2 - 2.6 + dx + 0.06, y, y + 2.6, -10.2, -10.08); leg.rotation.x = 0.18; });
+    for (let i = 1; i <= 4; i++) boxAt(g, 0xA8743F, cx + w / 2 - 3.1, cx + w / 2 - 2.1, y + i * 0.55 - 0.05, y + i * 0.55 + 0.05, -10.2 + i * 0.09, -10.08 + i * 0.09);
+    return g;
+  }
+  // which look each shop shows: in Story the whole mall is open (it is a working mall there);
+  // in Creative only the shops you have opened
+  let lookKey = null;
+  function applyShopLooks() {
+    const all = S.on;
+    const key = all ? 'all' : SHOP_IDS.filter(isOpen).join(',');
+    if (key === lookKey) return;
+    lookKey = key;
+    for (const id of SHOP_IDS) {
+      const on = all || isOpen(id);
+      shopLook[id].open.visible = on;
+      shopLook[id].rent.visible = !on;
+    }
   }
 
   // ---------- what is inside each place (simple, toy-like) ----------
@@ -797,7 +978,7 @@
       const BALL = [0xFF8FA3, 0x7FD3F2, 0xFFD25A, 0x9BD770];
       const balls = [];
       [[-8, 0], [-2, 0.6], [5, -0.4], [10, 0.3]].forEach(([dx, dz], i) => {
-        const g = new T.Group(); g.position.set(cx + dx, y + 0.9, -8 + dz); world.add(g);
+        const g = new T.Group(); g.position.set(cx + dx, y + 0.9, -8 + dz); g.userData.solid = true; world.add(g);
         addMesh(g, G.sphere, M(BALL[i]), 0.85, 0.85, 0.85, 0, 0, 0);
         addMesh(g, G.torus, M(0xFFFFFF), 0.86, 0.86, 0.86, 0, 0, 0).rotation.y = Math.PI / 2;   // a white stripe like a beach ball
         addMesh(g, G.sphereLo, M(0xFFFFFF), 0.18, 0.18, 0.12, -0.32, 0.36, 0.7);
@@ -859,11 +1040,18 @@
       const dog = pet(0xD9A066, 0x8A5A32, true), cat = pet(0xF2F2F2, 0x9AA3A8, false);
       [[dog, 0], [cat, 2]].forEach(([g, ph]) => {
         world.add(g);
+        // each pet keeps its own clock, which stops while Moku stands in its way (so they never walk through Moku)
+        let lt = 0, prev = null;
+        const spot = (u) => ({ x: cx - 2 + Math.cos(u * 0.5 + ph) * 3.5, z: -8 + Math.sin((u * 0.5 + ph) * 1.3) * 1.8 });
         anim.push((t) => {
-          const a = t * 0.5 + ph;
-          g.position.set(cx - 2 + Math.cos(a) * 3.5, y + Math.abs(Math.sin(t * 6 + ph)) * 0.12, -8 + Math.sin(a * 1.3) * 1.8);
+          const dt = prev == null ? 0 : Math.min(0.1, t - prev); prev = t;
+          const n = spot(lt + dt);
+          if (!(mokuOn(p.f) && Math.hypot(n.x - P.x, n.z - P.z) < R + 0.75)) lt += dt;
+          const c = spot(lt), a = lt * 0.5 + ph;
+          g.position.set(c.x, y + Math.abs(Math.sin(t * 6 + ph)) * 0.12, c.z);
           g.rotation.y = Math.atan2(-Math.sin(a) * 3.5, Math.cos(a * 1.3) * 1.8 * 1.3);
         });
+        SOLIDS.push({ f: p.f, r: 0.6, at: () => g.position });
       });
       emojiSprite(world, '🐾', 1.2, cx - 4, y + 4.4, -11.4);
     },
@@ -1092,42 +1280,186 @@
     addShadow(g, 0.75);
     world.add(g);
     const f = [0, 2, 3, 1][i % 4];   // the first few shoppers spread over different floors
-    const s = { g, body, f, x: -20 + (i * 9) % 44, z: -1, path: [], pause: Math.random() * 3, phase: Math.random() * 6 };
+    const face = emojiSprite(g, '🙂', 0.72, 0, 2.45, 0); face.visible = false;
+    const s = { g, body, face, ic: null, f, x: -20 + (i * 9) % 44, z: -1, path: [], pause: Math.random() * 3, phase: Math.random() * 6,
+      state: 'shop', mood: MOOD_START + Math.random() * 15, need: Math.random() * 0.6, needRate: 1 / (45 + Math.random() * 30), inStall: false };
     g.position.set(s.x, f * H, s.z);
     shoppers.push(s);
   }
+  // is the straight walk from a to b free of furniture? (shoppers plan around desks and shelves)
+  function lineClear(f, ax, az, bx, bz, r) {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
+    for (let i = 1; i <= n; i++) if (solidAt(f, ax + (bx - ax) * i / n, az + (bz - az) * i / n, r)) return false;
+    return true;
+  }
+  // shoppers do not stand on a Story task spot (the spill, the box drop, the piano…)
+  function nearTask(f, x, z) { return !!(S.spots && S.spots.some(sp => !sp.done && sp.f === f && Math.hypot(sp.x - x, sp.z - z) < 2.6)); }
   function planShopper(s) {
-    const options = PLACES.filter(p => p.f === s.f);
-    const p = options[Math.floor(Math.random() * options.length)];
-    const tx = p.x0 + 1.5 + Math.random() * (p.x1 - p.x0 - 3);
-    const inShop = Math.random() < 0.6;
-    if (s.z < FRONT_Z) s.path.push([s.x, -1.5 + Math.random()]);
-    s.path.push([tx, -2 + Math.random() * (s.f === 0 ? 8 : 3.5)]);
-    if (inShop) s.path.push([tx, -6.5 - Math.random() * 2.5]);
+    const options = PLACES.filter(p => p.f === s.f && (S.on || isOpen(p.id)));   // shoppers only go into open shops
+    const zMax = s.f === 0 ? 5 : 2.4;
+    let x0 = s.x, z0 = s.z;
+    if (s.z < FRONT_Z) { s.path.push([s.x, -1.5 + Math.random()]); x0 = s.x; z0 = -1.5; }
+    for (let k = 0; k < 10; k++) {
+      const p = options[Math.floor(Math.random() * options.length)];
+      const tx = p.x0 + 1.5 + Math.random() * (p.x1 - p.x0 - 3);
+      const tz = -2 + Math.random() * (zMax + 2);
+      if (solidAt(s.f, tx, tz, 0.8) || nearTask(s.f, tx, tz) || !lineClear(s.f, x0, z0, tx, tz, 0.75)) continue;
+      s.path.push([tx, tz]);
+      if (Math.random() < 0.6) {
+        const iz = -6 - Math.random() * 3.5;
+        if (!solidAt(s.f, tx, iz, 0.8) && !nearTask(s.f, tx, iz) && lineClear(s.f, tx, tz, tx, iz, 0.75)) { s.path.push([tx, iz]); s.visit = p.id; }
+      }
+      return;
+    }
+    s.pause = 1 + Math.random() * 2;   // nowhere free just now: wait a little
+  }
+  // a shopper walks toward (tx, tz); returns false while Moku is in the way (shoppers never walk through Moku)
+  function stepShopper(s, tx, tz, dt) {
+    const dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz);
+    const sp = 1.9 * dt;
+    const nx = s.x + dx / d * Math.min(sp, d), nz = s.z + dz / d * Math.min(sp, d);
+    if (mokuOn(s.f) && Math.hypot(nx - P.x, nz - P.z) < R + 0.8 && Math.hypot(nx - P.x, nz - P.z) < Math.hypot(s.x - P.x, s.z - P.z)) {
+      s.g.rotation.y += angDiff(Math.atan2(P.x - s.x, P.z - s.z), s.g.rotation.y) * Math.min(1, dt * 4);   // look at Moku
+      return false;
+    }
+    s.x = nx; s.z = nz;
+    s.g.rotation.y = Math.atan2(dx, dz);
+    return true;
+  }
+
+  // ---------- Creative step 3: how happy the shoppers are (2026-12-18) ----------
+  // Each shopper has a mood (the face over the head). Visiting an open shop makes them happier. Now and then they
+  // need the restroom: the Restrooms on 1F serve one shopper per stall at a time, so when the mall gets busy and
+  // there are too few stalls, shoppers wait, get grumpy, and go home (a new shopper comes later).
+  // Happy shoppers spend more: the shops earn ×0.75 (nobody happy) … ×1.25 (everyone happy).
+  const MOOD_START = 65, MOOD_VISIT = 5, MOOD_WAIT = 3, MOOD_LEAVE = 15, WC_TIME = 5, BACK_IN = 6;
+  const STALL_PRICES = [400, 1200, 2500];   // the 2nd, 3rd and 4th stall (the Restrooms start with 1)
+  const wcQueue = [], wcBusy = [];          // waiting shoppers, and [shopper, seconds left] for each stall in use
+  let leftTip = 0;
+  function moodIcon(s) {
+    if (s.state === 'leave') return '😤';
+    if (s.state === 'wc') return s.inStall ? '🚽' : '🚻';
+    return s.mood >= 75 ? '😄' : s.mood >= 50 ? '🙂' : s.mood >= 30 ? '😐' : '😟';
+  }
+  function happiness() {   // 0..1, the average mood of the shoppers in the mall
+    const on = shoppers.slice(0, shopperCount()).filter(s => s.state !== 'gone');
+    return on.length ? on.reduce((a, s) => a + s.mood, 0) / on.length / 100 : MOOD_START / 100;
+  }
+  function spendBoost() { return 0.75 + 0.5 * happiness(); }
+  function sendHome(s) {
+    const i = wcQueue.indexOf(s); if (i >= 0) wcQueue.splice(i, 1);
+    s.state = 'leave'; s.inStall = false; s.pause = 0.6; s.path = [];
+    if (s.z < FRONT_Z) s.path.push([s.x, -1.5]);
+    s.path.push(s.f === 0 ? [s.x, 12] : [LIFT_X - 1.2, -0.5]);   // out to the plaza, or into the lift
+    if (creativeOn() && performance.now() - leftTip > 20000) {
+      leftTip = performance.now();
+      toast('😤 A shopper went home', wcQueue.length ? 'The Restrooms are too busy. Add a stall on 1F!' : 'Make the shoppers happier!');
+    }
+  }
+  function updateMoods(dt) {
+    const n = shopperCount();
+    // the stalls: finish, then let the next one in
+    for (let i = wcBusy.length - 1; i >= 0; i--) {
+      const b = wcBusy[i]; b[1] -= dt;
+      if (b[1] <= 0) {
+        const s = b[0]; wcBusy.splice(i, 1);
+        s.state = 'shop'; s.inStall = false; s.need = 0; s.mood = Math.min(100, s.mood + 4); s.pause = 0.5; s.path = [];
+      }
+    }
+    while (wcBusy.length < (shop.stalls || 1)) {
+      const k = wcQueue.findIndex(s => !s.path.length);   // 1F shoppers walk to the Restrooms first
+      if (k < 0) break;
+      const s = wcQueue.splice(k, 1)[0]; s.inStall = true; wcBusy.push([s, WC_TIME]);
+    }
+    shoppers.forEach((s, i) => {
+      if (i >= n) return;
+      if (s.state === 'gone') {
+        s.back -= dt;
+        if (s.back <= 0) {   // a new shopper arrives (not on top of Moku)
+          const nx = s.f === 0 ? -20 + Math.random() * 40 : LIFT_X - 1.2, nz = s.f === 0 ? 11 : -0.5;
+          if (mokuOn(s.f) && Math.hypot(nx - P.x, nz - P.z) < 3) { s.back = 1; return; }
+          s.state = 'shop'; s.mood = MOOD_START; s.need = Math.random() * 0.3; s.path = []; s.pause = 0.5;
+          s.x = nx; s.z = nz; s.g.position.set(s.x, s.f * H, s.z);
+        }
+        return;
+      }
+      if (s.state === 'shop') {
+        s.need += s.needRate * dt;
+        if (s.need >= 1) {
+          s.state = 'wc'; wcQueue.push(s); s.path = [];
+          if (s.f === 0) {   // walk to the Restrooms and wait at the door
+            if (s.z < FRONT_Z) s.path.push([s.x, -1.5]);
+            s.path.push([-10 + (Math.random() - 0.5) * 5, -2.4 - Math.random() * 1.2]);
+          }
+          s.pause = 0;
+        }
+      } else if (s.state === 'wc' && !s.inStall) {
+        s.mood -= MOOD_WAIT * dt;
+      }
+      if (s.state !== 'leave' && s.mood < MOOD_LEAVE) sendHome(s);
+    });
+  }
+  function resetMoods() {
+    wcQueue.length = 0; wcBusy.length = 0;
+    shoppers.forEach(s => { s.state = 'shop'; s.inStall = false; s.mood = MOOD_START + Math.random() * 15; s.need = Math.random() * 0.6; s.g.visible = true; });
   }
   function updateShoppers(dt, t) {
     const n = shopperCount();
-    shoppers.forEach((s, i) => { s.g.visible = i < n; });
+    const moods = creativeOn();
+    if (moods) updateMoods(dt);
+    // a shopper right in front of the camera steps out of the picture (instead of the camera going through them)
+    const camNear = (s) => mode === 'play' && Math.abs(camPos.y - (s.f * H + 1)) < 2.2 && Math.hypot(camPos.x - s.x, camPos.z - s.z) < 1.5;
+    shoppers.forEach((s, i) => { s.g.visible = i < n && s.state !== 'gone' && !camNear(s); });
     for (const s of shoppers.slice(0, n)) {
+      if (s.state === 'gone') continue;
+      // the face over the head (Creative only)
+      const ic = moods ? moodIcon(s) : null;
+      if (ic !== s.ic) { s.ic = ic; s.face.visible = !!ic; if (ic) s.face.material.map = emojiTex(ic); }
+      if (ic) s.face.position.y = 2.45 + Math.sin(t * 3 + s.phase) * 0.06;
+      // if Moku and a shopper ever end up on top of each other (Moku arrived by the lift…), the shopper steps back
+      if (mokuOn(s.f)) {
+        const dx = s.x - P.x, dz = s.z - P.z, d = Math.hypot(dx, dz) || 0.01;
+        if (d < R + 0.6) {
+          const k = Math.min(R + 0.7 - d, 3 * dt), nx = s.x + dx / d * k, nz = s.z + dz / d * k;
+          if (!solidAt(s.f, nx, nz, 0.6)) { s.x = nx; s.z = nz; s.g.position.set(s.x, s.f * H, s.z); }
+        }
+      }
       if (s.pause > 0) { s.pause -= dt; s.body.position.y = 0; continue; }
-      if (!s.path.length) { planShopper(s); }
+      if (!s.path.length) {
+        if (s.state === 'wc') { s.body.position.y = 0; continue; }   // waiting for a stall
+        planShopper(s); continue;
+      }
       const [tx, tz] = s.path[0];
-      const dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz);
-      if (d < 0.2) { s.path.shift(); if (!s.path.length) s.pause = 1.5 + Math.random() * 4; continue; }
-      const sp = 1.9 * dt;
-      s.x += dx / d * Math.min(sp, d); s.z += dz / d * Math.min(sp, d);
+      if (Math.hypot(tx - s.x, tz - s.z) < 0.2) {
+        s.path.shift();
+        if (!s.path.length) {
+          if (s.state === 'leave') { s.state = 'gone'; s.back = BACK_IN; s.g.visible = false; shop.left = (shop.left || 0) + 1; continue; }
+          if (s.visit && moods && isOpen(s.visit) && s.state === 'shop') s.mood = Math.min(100, s.mood + MOOD_VISIT);
+          s.visit = null;
+          if (s.state === 'shop') s.pause = 1.5 + Math.random() * 4;
+        }
+        continue;
+      }
+      if (!stepShopper(s, tx, tz, dt)) {
+        s.blocked = (s.blocked || 0) + dt;
+        if (s.blocked > 1.4 && s.state === 'shop') { s.blocked = 0; s.path = []; s.pause = 0.3; }   // go somewhere else
+        s.body.position.y = 0;
+        continue;
+      }
+      s.blocked = 0;
       s.g.position.set(s.x, s.f * H, s.z);
-      s.g.rotation.y = Math.atan2(dx, dz);
       s.body.position.y = Math.abs(Math.sin(t * 9 + s.phase)) * 0.14;
     }
   }
 
   // ---------- where Moku can walk ----------
-  const R = 0.85;
-  function walkable(f, x, z) {
+  const R = 0.95;              // about the size of Moku (body + wings)
+  // where Moku can be: the floor area, and nothing solid (furniture, the season's tree…) in the way
+  function walkable(f, x, z) { return areaOK(f, x, z) && !solidAt(P.zone === 'room' ? 'room' : f, x, z, R - 0.05); }
+  function areaOK(f, x, z) {
     if (P.zone === 'room') return x >= ROOM.x0 + R && x <= ROOM.x1 - R && z >= ROOM.z0 + R && z <= ROOM.z1 - R;
-    // Story Mode: the road from Moku's home to the mall
-    if (townOpen && f === 0 && z >= 11 && z <= ROAD_END + 3 && Math.abs(x) <= 6 - R) {
+    // Story Mode: the road from Moku's home to the mall (inside the street lamps)
+    if (townOpen && f === 0 && z >= 11 && z <= ROAD_END + 3 && Math.abs(x) <= 5.4 - R) {
       return Math.hypot(x, z - 8.5) >= 2.6 + R;
     }
     // the corridor (1F reaches out into the atrium)
@@ -1146,6 +1478,19 @@
     // the lift car when it is here with the doors open
     if (lift.floor === f && liftReady() && x >= LIFT_X - 1.2 && x <= 37.5 - R && z >= -2.5 + R && z <= 1.5 - R) return true;
     return false;
+  }
+  // Moku is walking around this floor of the mall (not in the lift, the room or the menus)
+  function mokuOn(f) { return (mode === 'play' || mode === 'toPlay') && P.zone === 'mall' && !P.riding && P.f === f; }
+  // the shoppers and CEO Moku: Moku stops at them instead of walking through (a step that moves away is always fine)
+  function crowdOK(nx, nz) {
+    const near = [];
+    if (P.zone === 'mall' && !P.riding) shoppers.slice(0, shopperCount()).forEach(s => { if (s.state !== 'gone' && s.f === P.f) near.push([s.x, s.z, 0.75]); });
+    if (ceo && ceo.root.visible && Math.abs(S.cy - (P.zone === 'room' ? ROOM_Y : P.f * H)) < 1) near.push([S.cx, S.cz, 1.15]);
+    for (const [x, z, r] of near) {
+      const dn = Math.hypot(nx - x, nz - z);
+      if (dn < r + R - 0.1 && dn < Math.hypot(P.x - x, P.z - z)) return false;
+    }
+    return true;
   }
   function placeAt(f, x, z) {
     if (P.zone === 'room') return null;
@@ -1166,9 +1511,9 @@
   buildBalloon();
   moku = buildMoku();
   // shoppers: only a few at first, more as the mall gets busier (parent's call, 2026-11-29).
-  // Stage 2 (opening shops) will raise this with how many shops are open; for now it stays at the start value.
+  // Creative step 1: one more shopper for each shop you open (3 → 13). Story shows a busy mall.
   const SHOPPERS_START = 3, SHOPPERS_MAX = 16;
-  function shopperCount() { return SHOPPERS_START; }
+  function shopperCount() { return Math.min(SHOPPERS_MAX, SHOPPERS_START + (S.on ? SHOP_IDS.length : openCount())); }
   for (let i = 0; i < SHOPPERS_MAX; i++) buildShopper(i);
   loadHat();
 
@@ -1247,6 +1592,7 @@
     xmas() {
       // a big tree in the plaza (between the fountain and the planters)
       const tr = new T.Group(); tr.position.set(-6.5, 0, 8.6); world.add(tr);
+      SOLIDS.push({ f: 0, x: -6.5, z: 8.6, r: 2.4, top: 9 });
       addMesh(tr, G.cyl, M(0xC0392B), 1.3, 0.9, 1.3, 0, 0.45, 0);
       addMesh(tr, G.cyl, M(0x8A5A32), 0.35, 1.2, 0.35, 0, 1.3, 0);
       [[2.6, 1.6], [2.1, 3.6], [1.6, 5.4], [1.05, 7.0]].forEach(([r, y]) => addMesh(tr, G.cone, M(0x2F8F4E), r, 2.8, r, 0, y + 0.9, 0));
@@ -1285,10 +1631,12 @@
       });
       // a pink plum-blossom tree and two mandarin orange trees by the fountain
       const pl = new T.Group(); pl.position.set(-6.5, 0, 8.6); world.add(pl);
+      SOLIDS.push({ f: 0, x: -6.5, z: 8.6, r: 1.3, top: 5 });
       addMesh(pl, G.cyl, M(0xD9B98A), 1.2, 0.8, 1.2, 0, 0.4, 0);
       [[0, 2.2, 0, 0.25], [0.6, 3.6, 0.3, -0.5], [-0.7, 3.8, -0.2, 0.6]].forEach(([x, y, z, r]) => { const b = addMesh(pl, G.cyl, M(0x6B4A2E), 0.14, 2.8, 0.14, x * 0.5, y - 0.6, z * 0.5); b.rotation.z = r; });
       for (let i = 0; i < 26; i++) { const a = i * 2.39, r = 0.6 + (i % 5) * 0.4; addMesh(pl, G.sphereLo, M(i % 3 ? 0xF6A8C4 : 0xFFFFFF), 0.32, 0.32, 0.32, Math.cos(a) * r, 3.4 + (i % 4) * 0.5, Math.sin(a) * r * 0.7); }
       [[5.5, 9.4], [-12.5, 12.4]].forEach(([x, z]) => {
+        SOLIDS.push({ f: 0, x, z, r: 1.0, top: 2.7 });
         addMesh(world, G.cyl, M(0xD23A2E), 0.75, 0.8, 0.75, x, 0.4, z);
         addMesh(world, G.sphereLo, M(0x3E8E3A), 1.0, 1.1, 1.0, x, 1.6, z);
         for (let i = 0; i < 9; i++) { const a = i * 2.1; addMesh(world, G.sphereLo, M(0xF39A2E), 0.17, 0.17, 0.17, x + Math.cos(a) * 0.85, 1.4 + (i % 3) * 0.4, z + Math.sin(a) * 0.85); }
@@ -1428,7 +1776,10 @@
       m.rotation.x = -Math.PI / 2;
     });
     // the mall gate (sketch ②-3: the "Moku Mall" sign at the end of the road)
-    [-1, 1].forEach(sx => { boxAt(town, 0xB8875A, sx * 5.4 - 0.45, sx * 5.4 + 0.45, 0, 6.4, GATE_Z - 0.45, GATE_Z + 0.45); addMesh(town, G.sphereLo, M(0x58B4F0), 0.6, 0.6, 0.6, sx * 5.4, 6.9, GATE_Z); });
+    [-1, 1].forEach(sx => {
+      boxAt(town, 0xB8875A, sx * 5.4 - 0.45, sx * 5.4 + 0.45, 0, 6.4, GATE_Z - 0.45, GATE_Z + 0.45); addMesh(town, G.sphereLo, M(0x58B4F0), 0.6, 0.6, 0.6, sx * 5.4, 6.9, GATE_Z);
+      SOLIDS.push({ f: 0, x0: sx * 5.4 - 0.45, x1: sx * 5.4 + 0.45, z0: GATE_Z - 0.45, z1: GATE_Z + 0.45, top: 6.4, on: () => townOpen });
+    });
     boxAt(town, 0x8A5A32, -6, 6, 5.4, 6.2, GATE_Z - 0.3, GATE_Z + 0.3);
     signPlane(town, signTex('MOKU MALL', '#58B4F0', '🦉'), 9, 2.25, 0, 6.6, GATE_Z + 0.35);
     // the staff door at the back of the Info Desk (always there: it leads to the staff rooms)
@@ -1505,6 +1856,8 @@
     boxAt(g, 0x5B86B5, x0 + 1.3, x0 + 1.36, 0.2, 3.8, LOCKER.z - 0.02, LOCKER.z + 0.02);
     [-0.6, 0.6].forEach(dz => [3.3, 3.45, 3.6].forEach(vy => boxAt(g, 0x5B86B5, x0 + 1.3, x0 + 1.36, vy, vy + 0.06, LOCKER.z + dz - 0.4, LOCKER.z + dz + 0.4)));
     lockerIcon = emojiSprite(g, '👕', 0.9, x0 + 1.8, 4.6, LOCKER.z);
+    [[5.6, 9.9, -7.9, -3.6, 2.2], [-9.8, -6.6, -7.9, -6.4, 2.9], [x0, x0 + 1.36, LOCKER.z - 1.2, LOCKER.z + 1.2, 4]]   // bed, desk, locker
+      .forEach(([a, b, c, d, top]) => SOLIDS.push({ f: 'room', x0: a, x1: b, z0: c, z1: d, top }));
     // a window painted with the evening sky (right wall)
     boxAt(g, 0x8A5A32, x1 - 0.12, x1 - 0.02, 1.8, 4.0, 1.2, 4.4);
     const win = canvasTex(64, 64, (c) => { const gr = c.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#8FC3E8'); gr.addColorStop(1, '#F6A97A'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); c.fillStyle = '#FFF6E6'; c.fillRect(30, 0, 4, 64); c.fillRect(0, 30, 64, 4); });
@@ -1642,13 +1995,14 @@
 
   // ---------- the flow ----------
   function renderStoryBtn() {
-    document.getElementById('storySub').textContent = story.ch1 && story.job ? 'Chapter 1 ✔ · ' + JOBS[story.job].name
+    document.getElementById('storySub').textContent = story.ch2 && story.job ? 'Chapter 2 ✔ · ' + JOBS[story.job].name
+      : story.ch1 && story.job ? 'Chapter 1 ✔ · ' + JOBS[story.job].name
       : story.job ? 'Continue: ' + JOBS[story.job].name : 'Get a job and grow';
   }
   function startStory() {
     audioUnlock(); sfx.click();
     document.body.classList.remove('on-title');
-    S.on = true;
+    S.on = true; resetMoods();
     if (story.ch1 && story.job) storyMenu();
     else if (story.job) cardHome();
     else cardCitizen();
@@ -1743,13 +2097,152 @@
     const first = !story.ch1;
     story.ch1 = true; if (first) story.ch1At = new Date().toISOString(); saveProg();
     sfx.clear(); renderStoryBtn();
-    card({ no: '✨ CHAPTER 1 CLEAR', html: 'You got your job as <b>' + JOBS[story.job].icon + ' ' + JOBS[story.job].name + '</b>!<br>The story continues… (Chapter 2 is coming soon)',
-      buttons: [['🏬 Walk in the mall', walkAsJob], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
+    card({ no: '✨ CHAPTER 1 CLEAR', html: 'You got your job as <b>' + JOBS[story.job].icon + ' ' + JOBS[story.job].name + '</b>!<br>The story continues…',
+      buttons: [['▶ Chapter 2', startCh2], ['🏬 Walk in the mall', walkAsJob, true], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
   }
   function storyMenu() {
     const j = JOBS[story.job];
-    card({ blank: true, no: 'STORY', html: 'Chapter 1 ✔ <b>' + j.icon + ' ' + j.name + '</b><br>The story continues… Chapter 2 is coming soon!',
-      buttons: [['🏬 Walk in the mall', walkAsJob], ['↺ Play Chapter 1 again', () => { story.job = null; cardCitizen(); }, true], ['◀ Title', () => { closeCard(); S.on = false; document.body.classList.add('on-title'); }, true]] });
+    const b = [];
+    if (!story.ch2) b.push(['▶ Chapter 2: First Shift', startCh2]);
+    b.push(['🏬 Walk in the mall', walkAsJob, !story.ch2]);
+    if (story.ch2) b.push(['↺ Play Chapter 2 again', startCh2, true]);
+    b.push(['↺ Play Chapter 1 again', () => { story.job = null; cardCitizen(); }, true], ['◀ Title', () => { closeCard(); S.on = false; document.body.classList.add('on-title'); }, true]);
+    card({ blank: true, no: 'STORY', html: 'Chapter 1 ✔' + (story.ch2 ? ' · Chapter 2 ✔' : '') + ' <b>' + j.icon + ' ' + j.name + '</b><br>' +
+      (story.ch2 ? 'The story continues… Chapter 3 is coming soon!' : 'Your first shift is waiting!'), buttons: b });
+  }
+
+  // ---------- chapter 2: First Shift ----------
+  function startCh2() {
+    const j = JOBS[story.job];
+    S.step = 'cards';
+    card({ blank: true, no: 'CHAPTER 2 · FIRST SHIFT', html: 'The next morning…<br>Today is your first day at work as <b>' + j.icon + ' ' + j.name + '</b>!',
+      buttons: [['▶ Start my shift', beginShift]] });
+  }
+  function beginShift() {
+    closeCard();
+    fadeTo(() => {
+      leaveStory();
+      S.on = true; S.step = 'brief';
+      document.body.classList.remove('on-title');
+      P.zone = 'mall'; P.f = 0; P.x = 12.5; P.z = -3.5; P.riding = false;
+      P.h = Math.atan2(16.5 - P.x, -5.8 - P.z); camYaw = P.h;
+      if (lift.floor !== 0 && !lift.moving) { lift.floor = lift.target = 0; lift.y = 0; }
+      showJobItem(true);
+      S.cx = 16.5; S.cz = -5.8; S.cy = 0; S.ch = Math.atan2(P.x - S.cx, P.z - S.cz); S.path = []; S.faceMoku = true;
+      ceo.root.visible = true; ceoArrow.visible = false;
+      const p = playPose(); camPos.copy(p.pos); camLook.copy(p.look);
+      mode = 'play'; lastPlace = undefined; updateHUD(true);
+      const j = JOBS[story.job], tk = SHIFT[story.job];
+      setTimeout(() => talk([
+        ['ceo', 'Good morning, ' + j.name + '! Your first shift starts now, moku.'],
+        ['ceo', 'Here are your three tasks for today:'],
+        ['ceo', '1. ' + tk[0].q + '  2. ' + tk[1].q + '  3. ' + tk[2].q],
+        ['you', "OK! I'll do my best! " + j.icon],
+        ['ceo', 'Come back to me here at the Info Desk when you are done.'],
+      ], () => { S.faceMoku = false; startTask(0); }), 500);
+    });
+  }
+  let taskG = null, guide = null;
+  const LITTER = ['🥤', '🍌', '📰', '🧃'];
+  function clearTask() {
+    if (taskG) {
+      world.remove(taskG);
+      for (let i = SOLIDS.length - 1; i >= 0; i--) if (SOLIDS[i].g === taskG) SOLIDS.splice(i, 1);
+      taskG = null;
+    }
+    S.spots = [];
+    if (guide) guide.visible = false;
+  }
+  function buildPiano(g) {   // a little upright piano that faces the corridor
+    boxAt(g, 0x5A3A22, -1.1, 1.1, 0, 1.55, -0.5, 0.2);
+    boxAt(g, 0x4A2C17, -1.15, 1.15, 1.55, 1.65, -0.55, 0.25);
+    boxAt(g, 0xFFFDF6, -1.0, 1.0, 0.95, 1.05, 0.2, 0.55);
+    for (let k = 0; k < 7; k++) { if (k === 2 || k === 6) continue; boxAt(g, 0x2A2420, -0.86 + k * 0.29, -0.72 + k * 0.29, 1.05, 1.1, 0.2, 0.4); }
+    boxAt(g, 0x5A3A22, -1.1, 1.1, 0.55, 0.95, 0.2, 0.55);
+  }
+  function startTask(i) {
+    clearTask();
+    const tk = SHIFT[story.job][i];
+    S.step = 'shift'; S.task = i;
+    taskG = new T.Group(); world.add(taskG);
+    const RING = { spill: 0x58B4F0, spark: 0xF2C94C, litter: 0x9CC471, drop: 0xE8A23A, piano: 0xB9A3E8 };
+    S.spots = tk.spots.map(([x, z], k) => {
+      const g = new T.Group(); g.position.set(x, tk.f * H, z); taskG.add(g);
+      const big = tk.kind === 'piano';
+      const ring = addMesh(g, G.circle, new T.MeshBasicMaterial({ color: RING[tk.kind], transparent: true, opacity: 0.5, depthWrite: false }), big ? 2.2 : 1.1, big ? 2.2 : 1.1, 1, 0, 0.05, big ? 0.6 : 0);
+      ring.rotation.x = -Math.PI / 2;
+      let icon;
+      if (big) {
+        buildPiano(g);
+        SOLIDS.push({ f: tk.f, x0: x - 1.15, x1: x + 1.15, z0: z - 0.55, z1: z + 0.55, top: 1.65, g: taskG });
+        icon = emojiSprite(g, '🎵', 0.9, 0, 2.6, 0);
+      } else if (tk.kind === 'spill') {
+        const pd = addMesh(g, G.circle, new T.MeshLambertMaterial({ color: 0x8FCBEA, transparent: true, opacity: 0.85 }), 0.9, 0.65, 1, 0, 0.07, 0); pd.rotation.x = -Math.PI / 2;
+        icon = emojiSprite(g, '💧', 0.7, 0, 0.9, 0);
+      } else if (tk.kind === 'spark') icon = emojiSprite(g, '✨', 0.9, 0, 1.1, 0);
+      else if (tk.kind === 'litter') icon = emojiSprite(g, LITTER[k % LITTER.length], 0.7, 0, 0.45, 0);
+      else icon = emojiSprite(g, '📦', 0.9, 0, 1.3, 0);
+      return { g, icon, ring, x, z, f: tk.f, done: false, y0: icon.position.y };
+    });
+    if (!guide) { guide = emojiSprite(world, '⬇️', 0.9, 0, 0, 0); }
+    shoppers.forEach(sh => { if (nearTask(sh.f, sh.x, sh.z)) { sh.pause = 0; sh.path = []; } });   // step off the new spots
+    shiftQuest(true);
+  }
+  let questKey = '';
+  function shiftQuest(pop) {
+    const tk = SHIFT[story.job][S.task];
+    const left = S.spots.filter(s => !s.done).length, total = S.spots.length;
+    const q = (S.task + 1) + ' / 3 · ' + tk.q;
+    const d = (P.zone === 'mall' && P.f !== tk.f ? '🛗 Take the lift to ' + FLOORS[tk.f].label + ' · ' : '') + tk.d + (total > 1 ? ' · ' + (total - left) + ' / ' + total : '');
+    if (pop) { questKey = q + d; quest(q, d); return; }
+    if (q + d !== questKey) { questKey = q + d; document.getElementById('questQ').textContent = q; document.getElementById('questD').textContent = d; }
+  }
+  function doSpot(sp) {
+    const tk = SHIFT[story.job][S.task];
+    sp.done = true;
+    const y = sp.f * H;
+    if (tk.kind === 'piano') {
+      S.freeze = true; resetJoy();
+      taskG && sp.g.remove(sp.icon); sp.g.remove(sp.ring);
+      const song = [523, 659, 784, 659, 698, 880, 784, 659, 587, 659, 523];
+      song.forEach((f, i) => tone(f, 0.26, 'triangle', 0.08, i * 0.22));
+      song.forEach((f, i) => setTimeout(() => floatUp(emojiSprite(world, i % 2 ? '🎵' : '🎶', 0.8, sp.x - 1 + Math.random() * 2, y + 2.2, sp.z), 1.4, 2.4), i * 220));
+      toast('🎹 What a lovely song!', 'The shoppers are smiling.');
+      setTimeout(() => { S.freeze = false; taskDone(); }, 2700);
+      return;
+    }
+    taskG && taskG.remove(sp.g);
+    if (tk.kind === 'drop') {
+      sfx.found();
+      floatUp(emojiSprite(world, '📦', 1.1, sp.x, y + 1.2, sp.z), 1.2, 1.6);
+      floatUp(emojiSprite(world, '💛', 0.9, sp.x + 0.8, y + 2, sp.z), 1.4, 2);
+      toast('📦 Delivered to ' + tk.shop + '!', '"Thank you, ' + JOBS[story.job].name + '!"');
+    } else {
+      sfx.splash();
+      ['✨', '✨', '⭐'].forEach((ic, i) => floatUp(emojiSprite(world, ic, 0.7, sp.x - 0.7 + i * 0.7, y + 0.8, sp.z), 1.0, 1.6));
+    }
+    if (S.spots.every(s => s.done)) taskDone(); else shiftQuest(false);
+  }
+  function taskDone() {
+    const i = S.task, tk = SHIFT[story.job][i];
+    S.step = 'between'; sfx.clear();
+    if (guide) guide.visible = false;
+    toast('✅ Task ' + (i + 1) + ' done: ' + tk.q, i < 2 ? 'Next: ' + SHIFT[story.job][i + 1].q : 'Go back to CEO Moku at the Info Desk!');
+    setTimeout(() => { if (S.step !== 'between') return; if (i < 2) startTask(i + 1); else reportBack(); }, 1600);
+  }
+  function reportBack() {
+    clearTask();
+    S.step = 'report';
+    S.cx = 16.5; S.cz = -5.8; S.cy = 0; ceo.root.visible = true; ceoArrow.visible = true;
+    quest('Report to CEO Moku', 'He is at the Info Desk on 1F');
+  }
+  function clearChapter2() {
+    const first = !story.ch2;
+    story.ch2 = true; if (first) story.ch2At = new Date().toISOString(); saveProg();
+    sfx.clear(); renderStoryBtn(); quest(null);
+    const j = JOBS[story.job];
+    card({ no: '✨ CHAPTER 2 CLEAR', html: 'Your first shift as <b>' + j.icon + ' ' + j.name + '</b> is done!<br>The story continues… (Chapter 3 is coming soon)',
+      buttons: [['🏬 Walk in the mall', walkAsJob], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
   }
   // after chapter 1: out of the staff door into the mall, carrying your job item
   function walkAsJob() {
@@ -1763,7 +2256,7 @@
       showJobItem(true);
       const p = playPose(); camPos.copy(p.pos); camLook.copy(p.look);
       mode = 'play'; lastPlace = undefined; updateHUD(true);
-      quest('Explore the mall', 'Your first day starts tomorrow!');
+      quest('Explore the mall', story.ch2 ? 'Chapter 3 is coming soon!' : 'Your first shift is in Chapter 2!');
     });
   }
   function leaveStory() {
@@ -1772,7 +2265,7 @@
     if (ceo) { ceo.root.visible = false; ceoArrow.visible = false; }
     if (P.zone === 'room') P.zone = 'mall';
     talkEl.classList.add('hidden'); document.body.classList.remove('talking');
-    closeCard(); quest(null); showJobItem(false);
+    closeCard(); quest(null); showJobItem(false); clearTask();
     J.y = J.vy = J.dash = J.slow = 0;
   }
 
@@ -1796,11 +2289,17 @@
           if (!S.path.length && S.onArrive) { const f = S.onArrive; S.onArrive = null; f(); }
         } else {
           const sp = (S.step === 'meet' ? 4.2 : 3.6) * dt;
-          S.cx += dx / d * Math.min(sp, d); S.cz += dz / d * Math.min(sp, d);
-          S.ch += angDiff(Math.atan2(dx, dz), S.ch) * Math.min(1, dt * 8);
-          moving = true;
+          const nx = S.cx + dx / d * Math.min(sp, d), nz = S.cz + dz / d * Math.min(sp, d);
+          const mc = Math.abs(S.cy - (P.zone === 'room' ? ROOM_Y : P.f * H)) < 1;
+          if (mc && Math.hypot(nx - P.x, nz - P.z) < R + 1.25 && Math.hypot(nx - P.x, nz - P.z) < Math.hypot(S.cx - P.x, S.cz - P.z)) {
+            S.ch += angDiff(Math.atan2(P.x - S.cx, P.z - S.cz), S.ch) * Math.min(1, dt * 5);   // wait for Moku to step aside
+          } else {
+            S.cx = nx; S.cz = nz;
+            S.ch += angDiff(Math.atan2(dx, dz), S.ch) * Math.min(1, dt * 8);
+            moving = true;
+          }
         }
-      } else if (S.faceMoku || S.step === 'follow' || S.step === 'locker') {
+      } else if (S.faceMoku || S.step === 'follow' || S.step === 'locker' || S.step === 'report' || S.step === 'shift') {
         S.ch += angDiff(Math.atan2(P.x - S.cx, P.z - S.cz), S.ch) * Math.min(1, dt * 5);
       }
       ceo.root.position.set(S.cx, S.cy, S.cz);
@@ -1810,10 +2309,38 @@
       if (ceoArrow.visible) ceoArrow.position.y = 3.6 + Math.abs(Math.sin(t * 4)) * 0.3;
     }
     // Moku turns toward CEO Moku while they talk
-    if (S.freeze && ceo.root.visible) P.h += angDiff(Math.atan2(S.cx - P.x, S.cz - P.z), P.h) * Math.min(1, dt * 6);
+    if (talkOpen() && ceo.root.visible) P.h += angDiff(Math.atan2(S.cx - P.x, S.cz - P.z), P.h) * Math.min(1, dt * 6);
+    // chapter 2: the task spots bob, the arrow shows the nearest one on this floor
+    if (S.step === 'shift') {
+      let near = null, nd = 1e9;
+      for (const sp of S.spots) {
+        if (sp.done) continue;
+        sp.icon.position.y = sp.y0 + Math.abs(Math.sin(t * 3 + sp.x)) * 0.25;
+        sp.ring.material.opacity = 0.35 + Math.sin(t * 4) * 0.15;
+        const d = Math.hypot(sp.x - P.x, sp.z - P.z);
+        if (sp.f === P.f && d < nd) { nd = d; near = sp; }
+      }
+      guide.visible = !!near && P.zone === 'mall' && !P.riding && nd > 3;
+      if (guide.visible) guide.position.set(near.x, near.f * H + 3.6 + Math.abs(Math.sin(t * 4)) * 0.3, near.z);
+      shiftQuest(false);
+    }
     if (mode !== 'play') return;
+    if (S.step === 'shift' && !S.freeze && P.zone === 'mall' && !P.riding) {
+      const kind = SHIFT[story.job][S.task].kind;
+      const sp = S.spots.find(sp => !sp.done && sp.f === P.f && Math.hypot(sp.x - P.x, sp.z - P.z) < (kind === 'piano' ? 2.5 : 1.8));
+      if (sp) doSpot(sp);
+    }
+    if (S.step === 'report' && !S.freeze && P.zone === 'mall' && P.f === 0 && !P.riding && Math.hypot(S.cx - P.x, S.cz - P.z) < 3.4) {
+      S.step = 'reported'; ceoArrow.visible = false; quest(null);
+      const j = JOBS[story.job];
+      talk([
+        ['ceo', 'You did it! Your first shift is done, moku.'],
+        ['you', 'That was fun! ' + j.icon],
+        ['ceo', 'The shoppers loved it. Keep working hard, and one day you will get a better job!'],
+      ], clearChapter2);
+    }
     if (S.step === 'walk' && P.z < GATE_Z - 1) meetCeo();
-    if (S.step === 'follow' && !S.path.length && Math.hypot(P.x - STAFF_DOOR.x, P.z - STAFF_DOOR.z) < 2.6) enterRoom();
+    if (S.step === 'follow' && !S.path.length && Math.hypot(P.x - STAFF_DOOR.x, P.z - STAFF_DOOR.z) < 3.0) enterRoom();
     if (S.step === 'locker' && Math.hypot(P.x - LOCKER.x, P.z - LOCKER.z) < 2.3) openLocker();
   }
 
@@ -1822,7 +2349,7 @@
   ceo = buildCeo();
   renderStoryBtn();
   // dev only (a file opened directly): lets a test script move Moku along the story
-  if (location.protocol === 'file:') window.__mall3d = { P, S, J, story };
+  if (location.protocol === 'file:') window.__mall3d = { P, S, J, story, shop, shoppers, wcQueue, happiness: () => happiness(), cam: camPos, SOLIDS, setYaw: (y) => { camYaw = y; } };
 
   // ---------- camera poses ----------
   function homePose(t) {
@@ -1844,33 +2371,69 @@
       look: new T.Vector3(cx + sway * 0.3, cy, -4),
     };
   }
+  // the camera stays behind Moku, but never inside a wall, a tall shelf or Moku itself:
+  // it looks along the line from Moku backwards and stops before anything in the way, rising a little when it has
+  // to come closer, so it looks down over Moku instead of through Moku (2026-12-18)
+  const CAM_DIST = 6.4, CAM_H = 3.1;
+  function camHeight(d) { return CAM_H + (CAM_DIST - d) * 0.45; }
+  function camClear(x, z, h, mokuPlace) {
+    if (P.zone === 'room') {
+      if (x < ROOM.x0 + 0.5 || x > ROOM.x1 - 0.5 || z < ROOM.z0 + 0.5 || z > ROOM.z1 - 0.5) return false;
+      return !solidAt('room', x, z, 0.35, h - 0.6);
+    }
+    const zmax = P.f === 0 ? (townOpen ? HOME_Z - 3.6 : 16) : 18;
+    if (x < -30.4 || x > LIFT_X - 0.6 || z < BACK_Z + 0.4 || z > zmax) return false;
+    if (townOpen && z > 13 && Math.abs(x) > 9.5) return false;          // the houses along the road
+    if (z < FRONT_Z + 0.3) {
+      const cp = PLACES.find(p => p.f === P.f && x >= p.x0 && x <= p.x1);
+      if (cp && cp.walls && (x < cp.x0 + 0.5 || x > cp.x1 - 0.5)) return false;   // in or next to a side wall
+      if (cp !== mokuPlace && ((cp && cp.walls) || (mokuPlace && mokuPlace.walls))) return false;   // through a wall into the next shop
+    }
+    return !solidAt(P.f, x, z, 0.35, h - 0.6);
+  }
+  // how far back the camera can be when it looks along this direction
+  function camReach(yaw) {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const mp = P.z < FRONT_Z + 0.3 ? PLACES.find(p => p.f === P.f && P.x >= p.x0 && P.x <= p.x1) : null;
+    let d = 0;
+    for (let k = 0.3; k <= CAM_DIST + 0.01; k += 0.3) {
+      const kk = Math.min(k, CAM_DIST);
+      if (!camClear(P.x - fx * kk, P.z - fz * kk, camHeight(kk), mp)) break;
+      d = kk;
+    }
+    return d;
+  }
+  // when a wall is right behind Moku, the camera slowly swings round to where there is room
+  function camAvoid(dt) {
+    if (mode !== 'play' || P.riding || P.x > LIFT_X + 0.6 || lookId !== null) return;
+    const here = camReach(camYaw);
+    if (here >= 3.2) return;
+    let best = camYaw, bestD = here;
+    for (const o of [0.45, -0.45, 0.9, -0.9, 1.35, -1.35]) {
+      const d = camReach(camYaw + o);
+      if (d > bestD + 0.6) { best = camYaw + o; bestD = d; }
+    }
+    camYaw += angDiff(best, camYaw) * Math.min(1, dt * 2.2);
+  }
   function playPose() {
     const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
     const base = moku.root.position.y;
-    const dist = 6.4;
     // in the lift: watch Moku ride up and down from outside the glass shaft
     if (P.riding || P.x > LIFT_X + 0.6) {
       return { pos: new T.Vector3(P.x - 3, base + 3.6, 12), look: new T.Vector3(P.x, base + 1.6, P.z) };
     }
-    let cx = P.x - fx * dist, cz = P.z - fz * dist, cy = base + 3.1;
-    if (P.zone === 'room') {
-      cx = Math.max(ROOM.x0 + 0.5, Math.min(ROOM.x1 - 0.5, cx));
-      cz = Math.max(ROOM.z0 + 0.5, Math.min(ROOM.z1 - 0.5, cz));
-      return { pos: new T.Vector3(cx, base + 3.4, cz), look: new T.Vector3(P.x + fx * 2.2, base + 1.4, P.z + fz * 2.2) };
-    }
-    // stay inside the mall so walls do not hide Moku
-    cx = Math.max(-30.4, Math.min(LIFT_X - 0.6, cx));
-    cz = Math.max(BACK_Z + 0.4, Math.min(P.f === 0 ? (townOpen ? HOME_Z - 3.6 : 16) : 18, cz));
-    const pl = P.z < FRONT_Z ? placeAt(P.f, P.x, P.z) : null;
-    if (pl && pl.walls && cz < FRONT_Z + 0.5) cx = Math.max(pl.x0 + 0.6, Math.min(pl.x1 - 0.6, cx));
-    return { pos: new T.Vector3(cx, cy, cz), look: new T.Vector3(P.x + fx * 2.2, base + 1.5, P.z + fz * 2.2) };
+    const d = Math.max(0.9, camReach(camYaw));
+    const ceil = P.zone === 'room' ? 4.4 : H - 1.0;
+    const cy = base + Math.min(ceil, camHeight(d)) - J.y;
+    const ahead = 2.2 * Math.max(0.25, d / CAM_DIST);    // close up: look nearer, so Moku stays in the picture
+    return { pos: new T.Vector3(P.x - fx * d, cy, P.z - fz * d), look: new T.Vector3(P.x + fx * ahead, base + 1.5 - J.y * 0.5, P.z + fz * ahead), d };
   }
 
   // ---------- home ⇄ play ----------
   const fadeEl = document.getElementById('fade');
   function startPlay(floor) {
     audioUnlock(); sfx.click();
-    leaveStory();
+    leaveStory(); resetMoods();
     if (floor == null) { P.f = 0; P.x = 18; P.z = 7; P.h = Math.PI * 1.25; }
     else if (floor === 0) { P.f = 0; P.x = 20; P.z = 0; P.h = -Math.PI / 2; }
     else { P.f = floor; P.x = 26; P.z = 0; P.h = -Math.PI / 2; }
@@ -1910,11 +2473,20 @@
       : townOpen && P.f === 0 && P.z > GATE_Z ? '🏡 Moku Town · 🏬 ' + Math.max(0, Math.round(P.z - GATE_Z)) + ' m'
       : '🏬 ' + FLOORS[P.f].label + ' · 📍 ' + visitedCount() + ' / ' + TOTAL_PLACES;
     const pl = placeAt(P.f, P.x, P.z);
-    if (pl !== lastPlace || force) {
+    if (pl !== lastPlace || force || (pl && pl.id === 'wc' && creativeOn())) {
       lastPlace = pl;
-      if (pl) {
+      const rent = pl && SHOPS[pl.id] && !S.on && !isOpen(pl.id);
+      placeCard.classList.toggle('rent', !!rent);
+      if (rent) {
+        // an empty unit in Creative: what can open here, and the Open button
+        document.getElementById('placeName').textContent = '🔑 For Rent';
+        document.getElementById('placeLine').textContent = 'A spot for ' + pl.icon + ' ' + pl.name + ', a ' + SHOPS[pl.id].kind + '.';
+        placeCard.classList.add('show');
+      } else if (pl) {
         document.getElementById('placeName').textContent = pl.icon + ' ' + pl.name;
-        document.getElementById('placeLine').textContent = pl.line;
+        document.getElementById('placeLine').textContent = pl.id === 'wc' && !S.on
+          ? '🚽 ' + shop.stalls + (shop.stalls > 1 ? ' stalls' : ' stall') + ' · 🚻 ' + wcQueue.length + ' waiting'
+          : pl.line + (SHOPS[pl.id] && !S.on ? ' (+' + money(SHOPS[pl.id].rate) + ' a second)' : '');
         placeCard.classList.add('show');
         if (!prog.visited[pl.id]) {
           prog.visited[pl.id] = 1; saveProg();
@@ -1925,6 +2497,7 @@
         }
       } else placeCard.classList.remove('show');
     }
+    refreshCreative();
     const inCar = P.x > LIFT_X + 0.6;
     liftPanel.classList.toggle('hidden', !(inCar && mode === 'play' && liftReady() && P.zone !== 'room'));
     document.getElementById('hud').classList.toggle('inlift', inCar && P.zone !== 'room');
@@ -1960,16 +2533,168 @@
   }
   function renderVisits() {
     document.getElementById('visits').textContent = '📍 Places found: ' + visitedCount() + ' / ' + TOTAL_PLACES;
+    document.getElementById('shopsLine').textContent = '🏪 Shops open: ' + openCount() + ' / ' + SHOP_IDS.length + ' · 💰 ' + money(shop.cash);
   }
+
+  // ---------- Creative step 1: save up and open shops ----------
+  const cashPill = document.getElementById('cashPill'), openBtn = document.getElementById('openBtn');
+  const shopListEl = document.getElementById('shopList');
+  function creativeOn() { return !S.on && (mode === 'play' || mode === 'toPlay'); }
+  function rentHere() {
+    const pl = lastPlace;
+    return pl && SHOPS[pl.id] && !S.on && !isOpen(pl.id) ? pl : null;
+  }
+  function nextShop() {   // the cheapest shop that is not open yet
+    return SHOP_IDS.filter(id => !isOpen(id)).sort((a, b) => SHOPS[a].price - SHOPS[b].price)[0] || null;
+  }
+  function refreshCreative() {
+    const on = creativeOn();
+    cashPill.classList.toggle('hidden', !on);
+    if (on) {
+      document.getElementById('cashNum').textContent = money(shop.cash);
+      const r = incomeRate();
+      document.getElementById('cashRate').textContent = (r ? '+' + money(r * spendBoost()) + ' a second · 🏪 ' + openCount() + ' / ' + SHOP_IDS.length : 'Open a shop to earn') +
+        ' · ' + moodWord();
+    }
+    const pl = on ? rentHere() : null;
+    const wc = on && !pl && lastPlace && lastPlace.id === 'wc' && shop.stalls < 4 ? STALL_PRICES[shop.stalls - 1] : 0;
+    openBtn.classList.toggle('hidden', !pl && !wc);
+    if (pl || wc) {
+      const price = pl ? SHOPS[pl.id].price : wc, ok = shop.cash >= price;
+      openBtn.classList.toggle('save', !ok);
+      const txt = !ok ? '💰 Save ' + money(price - shop.cash) + ' more (' + money(price) + ')'
+        : pl ? '🔑 Open ' + pl.name + ' · ' + money(price) : '🚽 Add a stall · ' + money(price);
+      if (openBtn.textContent !== txt) openBtn.textContent = txt;
+    }
+  }
+  function moodWord() {
+    const h = happiness();
+    return (h >= 0.75 ? '😄 ' : h >= 0.5 ? '🙂 ' : h >= 0.3 ? '😐 ' : '😟 ') + Math.round(h * 100) + '%';
+  }
+  // Creative step 3: one more stall in the Restrooms
+  function buyStall() {
+    if (shop.stalls >= 4) return;
+    const price = STALL_PRICES[shop.stalls - 1];
+    audioUnlock();
+    if (shop.cash < price) { sfx.blip(); toast('Save ' + money(price - shop.cash) + ' more', 'Then add a stall here.'); return; }
+    shop.cash -= price; shop.stalls++; shop.lastAt = Date.now(); saveProg(); sfx.clear();
+    ['✨', '🧻', '✨'].forEach((ic, i) => floatUp(emojiSprite(world, ic, 1.2, -12 + i * 2, 2.4 + (i % 2), FRONT_Z + 0.5), 1.4, 2.6));
+    toast('🚽 ' + shop.stalls + ' stalls in the Restrooms', 'Shoppers wait less and stay happy!');
+    cashPill.classList.remove('bump'); void cashPill.offsetWidth; cashPill.classList.add('bump');
+    lastPlace = undefined; updateHUD(true);
+  }
+  function tryOpen() {
+    if (!rentHere() && lastPlace && lastPlace.id === 'wc' && creativeOn()) { buyStall(); return; }
+    const pl = rentHere(); if (!pl) return;
+    const s = SHOPS[pl.id];
+    audioUnlock();
+    if (shop.cash < s.price) {
+      sfx.blip();
+      const r = incomeRate();
+      toast('Save ' + money(s.price - shop.cash) + ' more', r ? 'Your shops earn ' + money(r) + ' every second.' : 'Open a cheaper shop first!');
+      return;
+    }
+    shop.cash -= s.price; shop.open[pl.id] = new Date().toISOString(); shop.lastAt = Date.now(); saveProg();
+    applyShopLooks(); sfx.clear();
+    const cx = (pl.x0 + pl.x1) / 2, y = pl.f * H;
+    ['🎉', '✨', '🎊', '✨', '🎉'].forEach((ic, i) => floatUp(emojiSprite(world, ic, 1.3, cx - 3 + i * 1.5, y + 2 + (i % 2), FRONT_Z + 0.5), 1.6, 3));
+    const left = SHOP_IDS.length - openCount();
+    toast('🎉 ' + pl.name + ' is open!', left ? '+' + money(s.rate) + ' a second · More shoppers are coming!' : 'Every shop in Moku Mall is open! 🏆');
+    cashPill.classList.remove('bump'); void cashPill.offsetWidth; cashPill.classList.add('bump');
+    prog.visited[pl.id] = 1; saveProg();   // the shop counts as found (no second "New place!" toast over this one)
+    lastPlace = undefined; updateHUD(true);
+  }
+  openBtn.addEventListener('click', (e) => { e.stopPropagation(); tryOpen(); });
+  function renderShopList() {
+    const nx = nextShop();
+    shopListEl.innerHTML = '<div class="box"><h2>🏪 Shops in Moku Mall</h2><div class="sub">💰 ' + money(shop.cash) + ' · Walk into a 🔑 For Rent spot to open a shop.</div>' +
+      '<div class="mood"><b>' + moodWord() + ' happy shoppers</b><small>Happy shoppers spend more (×' + spendBoost().toFixed(2) + ' now).</small>' +
+      '<b>🚽 Restrooms: ' + shop.stalls + ' / 4 stalls · 🚻 ' + wcQueue.length + ' waiting</b><small>' +
+      (shop.stalls < 4 ? 'Too few stalls and shoppers go home. Add one at the Restrooms on 1F (' + money(STALL_PRICES[shop.stalls - 1]) + ').' : 'Every stall is built!') + '</small></div>' +
+      SHOP_IDS.slice().sort((a, b) => SHOPS[a].price - SHOPS[b].price).map(id => {
+        const p = PLACES.find(q => q.id === id), s = SHOPS[id], o = isOpen(id);
+        return '<div class="row' + (o ? ' open' : id === nx ? ' next' : '') + '"><span class="ic">' + p.icon + '</span><span class="nm">' + p.name +
+          '<small>' + FLOORS[p.f].label + ' · ' + s.kind + ' · +' + money(s.rate) + ' a second</small></span><span class="pr">' + (o ? '✅ Open' : (id === nx ? 'Next · ' : '') + money(s.price)) + '</span></div>';
+      }).join('') + '<button class="nextBtn alt close">Close</button></div>';
+    shopListEl.querySelector('.close').addEventListener('click', () => { sfx.click(); shopListEl.classList.add('hidden'); });
+  }
+  cashPill.addEventListener('click', () => { audioUnlock(); sfx.click(); renderShopList(); shopListEl.classList.remove('hidden'); });
+  shopListEl.addEventListener('click', (e) => { if (e.target === shopListEl) shopListEl.classList.add('hidden'); });
+  // money comes in while you play Creative; while you are away the shops earn a quarter, for up to 30 minutes
+  let saveTimer = 0, coinTimer = 0;
+  function earn(dt) {
+    const r = incomeRate();
+    if (r) { const e = r * spendBoost() * dt; shop.cash += e; shop.earned += e; }
+    saveTimer -= dt;
+    if (saveTimer <= 0) { saveTimer = 5; shop.lastAt = Date.now(); saveProg(); }
+    // a coin pops out of an open shop on this floor now and then
+    coinTimer -= dt;
+    if (coinTimer <= 0) {
+      coinTimer = 1.3 + Math.random() * 0.8;
+      const here = PLACES.filter(p => p.f === P.f && SHOPS[p.id] && isOpen(p.id));
+      if (here.length && P.zone === 'mall') {
+        const p = here[Math.floor(Math.random() * here.length)];
+        const x = p.x0 + 1.5 + Math.random() * (p.x1 - p.x0 - 3);
+        floatUp(coinSprite(x, p.f * H + 2.4, FRONT_Z + 0.6), 1.1, 1.6);
+      }
+    }
+  }
+  function awayEarnings() {
+    const r = incomeRate(), now = Date.now();
+    let got = 0;
+    if (r && shop.lastAt) {
+      const sec = Math.min(AWAY_MAX_SEC, Math.max(0, (now - shop.lastAt) / 1000));
+      if (sec >= 60) { got = Math.floor(r * sec * AWAY_SHARE); shop.cash += got; shop.earned += got; }
+    }
+    shop.lastAt = now; saveProg();
+    return got;
+  }
+  let coinTexture = null;
+  function coinSprite(x, y, z) {
+    if (!coinTexture) coinTexture = canvasTex(128, 128, (g) => {
+      g.fillStyle = '#4A2C17'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#F2B632'; g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFD86A'; g.beginPath(); g.arc(58, 58, 38, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#8A5A12'; g.font = '700 64px Fredoka, ui-rounded, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 64, 68);
+    });
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: coinTexture, transparent: true, depthWrite: false }));
+    sp.scale.set(0.9, 0.9, 1); sp.position.set(x, y, z); world.add(sp); return sp;
+  }
+  // sprites that rise and fade, then are removed
+  const floaters = [];
+  function floatUp(sp, life, rise) { floaters.push({ sp, t: 0, life, rise, y0: sp.position.y }); }
+  function updateFloaters(dt) {
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i]; f.t += dt;
+      const u = f.t / f.life;
+      f.sp.position.y = f.y0 + f.rise * (1 - Math.pow(1 - Math.min(1, u), 2));
+      f.sp.material.opacity = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
+      if (u >= 1) { world.remove(f.sp); f.sp.material.dispose(); floaters.splice(i, 1); }
+    }
+  }
+  function saveNow() { if (creativeOn()) { shop.lastAt = Date.now(); saveProg(); } }   // only while Creative is running (other saves happen as they change)
+  addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { saveNow(); return; }
+    if (creativeOn()) { const got = awayEarnings(); if (got) toast('💰 While you were away: +' + money(got), 'Your shops kept working!'); }
+  });
 
   // floor buttons on the home screen
   const floorPick = document.getElementById('floorPick');
   floorPick.innerHTML = [3, 2, 1, 0].map(f => '<button class="fbtn" data-f="' + f + '"><b>' + FLOORS[f].label + '</b><span>' + FLOORS[f].sub + '<small>' +
     PLACES.filter(p => p.f === f).map(p => p.icon).join(' ') + '</small></span></button>').join('');
-  floorPick.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => startPlay(+b.dataset.f)));
+  floorPick.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => { startPlay(+b.dataset.f); creativeHello(); }));
+  function creativeHello() {
+    const got = awayEarnings();
+    setTimeout(() => {
+      if (got) toast('💰 While you were away: +' + money(got), 'Your shops kept working!');
+      else if (!openCount()) toast('🎨 Creative Mode', 'Save up and open shops! Find a 🔑 For Rent spot.');
+      else { const nx = nextShop(); toast('🎨 Creative Mode', nx ? 'Next shop: ' + PLACES.find(p => p.id === nx).name + ' · ' + money(SHOPS[nx].price) : 'Every shop is open! More fun is coming.'); }
+    }, 900);
+  }
   document.getElementById('creativeBtn').addEventListener('click', () => {
     startPlay(null);
-    setTimeout(() => toast('🎨 Creative Mode', 'Make Moku Mall better: more shoppers, happy staff! Building comes soon. Walk around for now.'), 900);
+    creativeHello();
   });
   document.getElementById('storyBtn').addEventListener('click', startStory);
   document.getElementById('backBtn').addEventListener('click', backHome);
@@ -1987,7 +2712,7 @@
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(floorPicks)[0];
-    if (hit) startPlay(hit.object.userData.f);
+    if (hit) { startPlay(hit.object.userData.f); creativeHello(); }
   });
 
   // ---------- input: joystick, keys, drag to look ----------
@@ -2012,6 +2737,7 @@
   addEventListener('keydown', (e) => {
     keys[e.key.toLowerCase()] = true;
     if (e.key === 'Escape' && mode === 'play' && !talkOpen()) backHome();
+    if ((e.key === 'Enter' || e.key.toLowerCase() === 'e') && !talkOpen() && mode === 'play' && rentHere() && !e.repeat) { e.preventDefault(); tryOpen(); return; }
     if (e.key === ' ' || e.key === 'Enter') {
       if (talkOpen()) { e.preventDefault(); if (!e.repeat) talkNext(); }
       else if (e.key === ' ' && mode === 'play') { e.preventDefault(); doJump(); }
@@ -2044,8 +2770,11 @@
       const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl;
       const sp = 6.5 * mag * dt * (J.dash > 0 ? 1.9 : 1) * (J.slow > 0 ? 0.45 : 1);
       const nx = P.x + dx * sp, nz = P.z + dz * sp;
-      if (walkable(P.f, nx, P.z)) P.x = nx;
-      if (walkable(P.f, P.x, nz)) P.z = nz;
+      // if Moku is already inside something (a shop just opened around Moku), let Moku walk out of it
+      const stuck = !!solidAt(P.zone === 'room' ? 'room' : P.f, P.x, P.z, R - 0.05);
+      const ok = (x, z) => (stuck ? areaOK(P.f, x, z) : walkable(P.f, x, z)) && crowdOK(x, z);
+      if (ok(nx, P.z)) P.x = nx;
+      if (ok(P.x, nz)) P.z = nz;
       const want = Math.atan2(dx, dz);
       P.h += angDiff(want, P.h) * Math.min(1, dt * 12);
       // the camera slowly turns to follow (not when walking toward the camera)
@@ -2083,6 +2812,9 @@
     updateMoku(dt, t);
     updateShoppers(dt, t);
     updateStory(dt, t);
+    applyShopLooks();
+    if (creativeOn()) earn(dt);
+    updateFloaters(dt);
     for (const a of anim) a(t);
     // the King Moku balloon drifts around the atrium
     balloon.position.set(Math.sin(t * 0.07) * 14, 17 + Math.sin(t * 0.11) * 6, 9 + Math.sin(t * 0.13) * 1.5);
@@ -2106,13 +2838,16 @@
       camLook.lerpVectors(flyFrom.look, to.look, u);
       if (flyT >= 1) mode = mode === 'toPlay' ? 'play' : 'home';
     } else {
+      camAvoid(dt);
       const p = playPose();
-      const k = Math.min(1, dt * 7);
+      // follow smoothly, but come in fast when something gets between the camera and Moku
+      const k = Math.min(1, dt * (p.d != null && p.d < CAM_DIST - 0.2 && camPos.distanceTo(p.pos) > 0.4 ? 16 : 7));
       camPos.lerp(p.pos, k); camLook.lerp(p.look, Math.min(1, dt * 10));
     }
     camera.position.copy(camPos); camera.lookAt(camLook);
     hudTimer -= dt;
     if (mode !== 'home' && hudTimer <= 0) { hudTimer = 0.15; updateHUD(false); }
+    if (mode === 'home') cashPill.classList.add('hidden');
     renderer.render(scene, camera);
   }
 
