@@ -119,7 +119,7 @@ async function devSession() {
   const res = await fetch(BASE + '/auth/register', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ inviteCode: process.env.MOKU_INVITE_CODE || 'moku-dev', loginId, pin: '2468', displayName: 'UX Smoke' }),
+    body: JSON.stringify({ inviteCode: process.env.MOKU_INVITE_CODE || 'moku-dev', loginId, pin: '246813', displayName: 'UX Smoke' }),
   });
   if (!res.ok) throw new Error('mock register failed: ' + res.status + ' ' + (await res.text()));
   return res.json();
