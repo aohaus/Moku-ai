@@ -41,7 +41,7 @@
 | Moku Word Riddles | `moku-word-riddles.html` | 英語のレバス・パズル(問題は `data/riddles-db.md` に Markdown で追記するだけ)+早押しの Riddle Race |
 | Moku Dropper | `moku-dropper.html` | 3Dドロッパー(大きな木の幹の中を落ちてポータルへ。ライバルとレース) |
 | Moku Mall | `moku-mall.html` | モール経営+泥棒退治(店を開いて稼ぎ、ATM をねらう泥棒をつかまえる。4つのモール) |
-| Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。Story Mode(第2章まで)と Creative Mode。ハブ未公開で、Moku Mall のタイトル画面の「🏬 Moku Mall 3D · NEW · PLAY NOW」から開く。2026-12-18 に保護者「もう遊べるので COMING SOON をやめる」) |
+| Moku Mall 3D | `moku-mall-3d.html` | 4階建てのモールを 3D で歩く(子どもの下書きから。Story Mode(第2章まで+仕事のランク)と Creative Mode。ハブ未公開で、Moku Mall のタイトル画面の「🏬 Moku Mall 3D · NEW · PLAY NOW」から開く。2026-12-18 に保護者「もう遊べるので COMING SOON をやめる」) |
 | Mokuball | `mokuball.html` | サッカー/ピンボール風(ハブ未公開) |
 | Moku Badminton | `moku-badminton.html` | ダブルスのバドミントン(遊んでいる子どもが YOU として初登場し、Moku とペア。東南アジアの Masters から始まり、2026-12-07 に BWF の大会がある地域の 20 大会を足して全部で 24 の World Tour。戦術の振り返りと Tactics Book。2026-12-07 からシングルスの部(Moku はベンチのコーチ、進み具合はダブルスと別。v0.14.0 で試合の前のスカウティングと作戦えらび・8 点のインターバルのひとこと。v0.16.0 で Review と Tactics Book にシングルスのレッスン3つ(Open court / Buy time / Keep it in)。2026-12-08 から部はハブの詳細シートの Doubles / Singles の2つのボタンで選ぶ)。2026-11-27 16:00 マレーシア時間にハブの Action & Sports で公開) |
 | Moku Funny Bowl | `moku-funny-bowl.html` | ボウリング(玉もピンもプレイヤーもみんな Moku。5 フレームで最高点の人の勝ち。ときどき Moku が自分で転がる。2026-12-09〜、ハブの Action & Sports) |
@@ -70,7 +70,7 @@
     2. 📖 第2章「初めてのシフト」(選んだ仕事の最初のクエスト3つ)— ✅ v0.6.0(2026-12-18)。クエストの中身(`SHIFT`)は Claude のたたき台で、**子どもたちが変えてよい**(Janitor = こぼれた水・トイレ・2F のごみ / Delivery = Pets・Books・Sushi に箱を届ける / Piano = 1F・2F・4F のピアノで弾く。最後に Info Desk の CEO に報告)。
     3. 🎨 お客さんの満足度(頭の上の顔。WC が足りないと帰る)— ✅ v0.6.0(2026-12-18)。お客さんの機嫌の顔・WC の個室(最初は1つ、$400 / $1,200 / $2,500 で4つまで)が足りないと待って不機嫌になり帰る・満足度で売り上げ ×0.75〜1.25。数字はたたき台。
     - **ぶつかる**(2026-12-18、保護者「Moku がお客さん・CEO・机などと重なって、バーチャル酔いを誘発しかねない」): Moku は家具・お客さん・CEO を通りぬけない(お客さんと CEO も Moku の前で止まる)。カメラも壁・高い棚・Moku の中に入らない。**新しく物を置く時は、床に立つ物なら自動でぶつかる箱になる**(`collectSolids`。動く物は `userData.solid` か `SOLIDS` に円を足す)。
-    4. 📖 仕事で育つ(仕事の経験値とランク・制服・2つ目の仕事)
+    4. 📖 仕事で育つ(仕事の経験値とランク・制服・2つ目の仕事)— ✅ v0.7.0(2026-12-19)。第2章のあとの「🧰 Work a shift」(仕事ごとに 6 つのお題から 3 つ。`SHIFT` + `SHIFT_MORE`)で XP(お題 +10・報告 +10)がたまり、ランク(`RANKS`: Trainee → Helper 40 → Pro 100 → Star 180 → Chief 300)が上がると CEO Moku から制服(帽子 → エプロン → 金の星 → 金の帯)。Pro になると2つ目の仕事を覚えられ(どちらも Pro なら3つ目)、仕事ごとに XP とランクを持つ。お題・ランクの名前・数字は Claude のたたき台で、**子どもたちが変えてよい**。
     5. 🎨 従業員(スタッフを雇う・従業員の満足度・Rest Area)
     6. 📖 第3章「静かな近所の謎」(第1章の伏線の回収)
     7. 🎨 泥棒とセキュリティ(ATM の泥棒がエレベーターで逃げる追いかけっこ・警備員)
