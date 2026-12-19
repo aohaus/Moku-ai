@@ -31,6 +31,9 @@
   お客さんと CEO は円で、Moku も相手も通りぬけない。カメラは壁・高い棚・Moku の中に入らず、近づく時は上から見下ろす。
   ②Story 第2章「First Shift」(バックログの段の2。SHIFT は子どもたちが変えてよいたたき台)。
   ③Creative のお客さんの満足度(段の3。頭の上の顔・WC の個室が足りないと帰る・満足度で売り上げ ×0.75〜1.25)。
+  v0.7.0(2026-12-19): Story の段の4「仕事で育つ」。🧰 Work a shift(仕事ごとに 6 つのお題から 3 つ。SHIFT + SHIFT_MORE)、
+  仕事の XP(お題 +10・報告 +10)とランク(RANKS: Trainee → Helper → Pro → Star → Chief)、ランクで増える制服
+  (帽子 → エプロン → 金の星 → 金の帯)、Pro になると2つ目の仕事(どちらも Pro で3つ目)。数字はたたき台。
 -->
 <style>
   :root {
@@ -237,6 +240,12 @@
   .job b { display: block; font-size: 15px; }
   .job small { display: block; font-size: 11.5px; color: var(--ink-soft); font-weight: 600; line-height: 1.2; margin-top: 2px; }
   .job:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74,44,23,.3); }
+  .job em { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--btn-dk); margin-top: 3px; }
+  /* job XP (Story, step 4) */
+  .xpbar { display: block; width: min(300px, 70vw); height: 14px; margin: 8px auto 2px; border-radius: 999px; background: #EADBC4;
+    border: 2px solid var(--ink); overflow: hidden; }
+  .xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #FFC45E, #F2994A); border-radius: 999px; }
+  .xpnote { display: block; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
   #storyCard .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .nextBtn {
     background: linear-gradient(180deg, #FFC45E, var(--btn)); color: #fff; font-size: 18px; font-weight: 700;
@@ -345,7 +354,7 @@
 <style>/* 外枠(#title-frame)は出さない(2026-11-26、保護者の声。SPEC.md §4) */ #title-frame { display: none !important; }</style>
 <div id="title-frame"></div>
 <a id="hub-link" href="hub.html">🦉 Home ▶</a>
-<div id="buildInfo">v0.6.0 · Updated Dec 18, 2026</div>
+<div id="buildInfo">v0.7.0 · Updated Dec 19, 2026</div>
 
 <!-- home: the cross-section of the mall (sketch 1) -->
 <div id="home">
@@ -470,6 +479,35 @@
       { q: 'Lunch-time music', d: 'Play the piano at the Food Court (4F)', kind: 'piano', f: 3, spots: [[27.5, -8.5]] },
     ],
   };
+  // backlog step 4 "grow with your job" (2026-12-19): "🧰 Work a shift" picks 3 of these 6 tasks (the 3 above + 3 more).
+  // The first shift of a job is always the 3 starter tasks above (chapter 2 for the first job). A first draft the kids can change.
+  const SHIFT_MORE = {
+    janitor: [
+      { q: 'Mop the 3F hallway', d: 'Find 3 spills on 3F', kind: 'spill', f: 2, spots: [[-20, 1], [-2, -2], [14, 1.5]] },
+      { q: 'Tidy the Food Court', d: 'Find 3 bits of litter on 4F', kind: 'litter', f: 3, spots: [[8, -1.5], [18, 1], [25, -2]] },
+      { q: 'Polish the railing', d: 'Make 3 spots on the 2F glass railing sparkle', kind: 'spark', f: 1, spots: [[-18, 1.6], [0, 1.6], [20, 1.6]] },
+    ],
+    delivery: [
+      { q: 'Deliver to Moku Ramen', d: 'Take the box up to 3F', kind: 'drop', f: 2, spots: [[-3, -5]], shop: 'Moku Ramen' },
+      { q: 'Deliver to Tech Nest', d: 'Take the box up to 3F', kind: 'drop', f: 2, spots: [[10, -5]], shop: 'Tech Nest' },
+      { q: 'Deliver to Game Zone', d: 'Bring the box into Game Zone (1F)', kind: 'drop', f: 0, spots: [[-23, -5]], shop: 'Game Zone' },
+    ],
+    piano: [
+      { q: 'Movie music', d: 'Play the piano by Hootflix (3F)', kind: 'piano', f: 2, spots: [[-16, 1.2]] },
+      { q: 'A game-time tune', d: 'Play the piano by Game Zone (1F)', kind: 'piano', f: 0, spots: [[-23, 1.6]] },
+      { q: 'Story-time music', d: 'Play the piano by Woodland Books (2F)', kind: 'piano', f: 1, spots: [[9, 1.2]] },
+    ],
+  };
+  // job XP and ranks: +10 XP for each task, +10 more when you report the shift to CEO Moku (40 a shift).
+  // Each rank gives a new piece of the uniform (Moku wears it in Story). At Pro, CEO Moku lets you learn one more job.
+  const RANKS = [
+    { name: 'Trainee', xp: 0 },
+    { name: 'Helper',  xp: 40,  gift: '🧢 your work cap' },
+    { name: 'Pro',     xp: 100, gift: '🎽 your work apron' },
+    { name: 'Star',    xp: 180, gift: '⭐ a gold star badge' },
+    { name: 'Chief',   xp: 300, gift: '👑 a gold band on your cap' },
+  ];
+  const XP_TASK = 10, XP_SHIFT = 10, PRO = 2;
 
   // ---------- save ----------
   function loadJSON(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
@@ -480,6 +518,27 @@
   if (!prog.story || typeof prog.story !== 'object') prog.story = {};
   const story = prog.story;   // { job, ch1 (chapter 1 cleared), ch1At }
   if (story.job && !JOBS[story.job]) story.job = null;   // also ch2 / ch2At (chapter 2 cleared)
+  // step 4: xp { job: XP }, jobs [the jobs you have, in order], shifts { job: shifts done }, last { job: 'task|task|task' }
+  if (!story.xp || typeof story.xp !== 'object') story.xp = {};
+  for (const id in story.xp) { if (!JOBS[id]) delete story.xp[id]; else story.xp[id] = Math.max(0, Math.floor(+story.xp[id] || 0)); }
+  story.jobs = Array.isArray(story.jobs) ? story.jobs.filter((id, i, a) => JOBS[id] && a.indexOf(id) === i) : [];
+  if (story.job && story.jobs.indexOf(story.job) < 0) story.jobs.push(story.job);
+  if (!story.shifts || typeof story.shifts !== 'object') story.shifts = {};
+  if (!story.last || typeof story.last !== 'object') story.last = {};
+  if (story.ch2 && story.job && !story.xp[story.job]) {   // chapter 2 was cleared before XP existed: that first shift counts
+    story.xp[story.job] = XP_TASK * 3 + XP_SHIFT; story.shifts[story.job] = Math.max(1, story.shifts[story.job] || 0);
+  }
+  function xpOf(id) { return story.xp[id] || 0; }
+  function rankOf(id) { let r = 0; RANKS.forEach((k, i) => { if (xpOf(id) >= k.xp) r = i; }); return r; }
+  function jobTitle(id) { return RANKS[rankOf(id)].name + ' ' + JOBS[id].name; }
+  // a second job when your first job is Pro; a third when both are Pro
+  function canLearn() { return story.jobs.length < Object.keys(JOBS).length && story.jobs.length > 0 && story.jobs.every(id => rankOf(id) >= PRO); }
+  function xpBar(id) {
+    const r = rankOf(id), x = xpOf(id), nx = RANKS[r + 1];
+    const pct = nx ? Math.round((x - RANKS[r].xp) / (nx.xp - RANKS[r].xp) * 100) : 100;
+    return '<span class="xpbar"><i style="width:' + pct + '%"></i></span><small class="xpnote">' +
+      (nx ? x + ' / ' + nx.xp + ' XP · next: ' + nx.name : x + ' XP · the top rank! 👑') + '</small>';
+  }
   if (!prog.creative || typeof prog.creative !== 'object') prog.creative = {};
   const shop = prog.creative;  // { cash, open: { shop id: opened at }, earned, lastAt, stalls, left }
   if (typeof shop.cash !== 'number' || !isFinite(shop.cash) || shop.cash < 0) shop.cash = START_CASH;
@@ -1886,11 +1945,36 @@
   const CEO_OUTFIT = { head: 'top-hat', face: 'monocle', neck: 'moint-medallion' };
 
   // ---------- the job item Moku carries ----------
-  let jobSprite = null;
+  let jobSprite = null, uniformG = null;
+  // the uniform grows with the rank (step 4): Helper = a cap in the job color, Pro = an apron, Star = a gold star,
+  // Chief = a gold band and brim on the cap. It is drawn in the plush's own size (the head top is y 2.5, the face looks to +z).
+  function buildUniform(id, r) {
+    if (r < 1) return null;
+    const g = new T.Group(), col = M(JOBS[id].color), gold = M(0xF2C94C);
+    addMesh(g, G.sphere, col, 1.78, 0.98, 1.74, 0, 2.02, 0);                       // the cap
+    addMesh(g, G.cyl, r >= 4 ? gold : col, 1.25, 0.1, 1.05, 0, 2.0, 1.45);          // the brim, over the eyebrows
+    addMesh(g, G.sphereLo, M(0xFFF6E6), 0.22, 0.22, 0.22, 0, 3.0, 0);               // the button on top
+    if (r >= 4) addMesh(g, G.torus, gold, 1.74, 1.74, 1.4, 0, 2.08, 0).rotation.x = Math.PI / 2;
+    if (r >= 2) {
+      addMesh(g, G.sphere, col, 1.75, 1.15, 0.5, 0, -1.25, 2.05);                  // the apron
+      addMesh(g, G.box, M(0xFFF6E6), 0.9, 0.42, 0.2, 0, -1.55, 2.45);              // its pocket
+    }
+    if (r >= 3) {
+      const st = addMesh(g, G.cyl, gold, 0.34, 0.08, 0.34, 0.85, -0.85, 2.45); st.rotation.x = Math.PI / 2 - 0.25;
+      emojiSprite(g, '⭐', 0.7, 0.85, -0.85, 2.62);
+    }
+    return g;
+  }
   function showJobItem(on) {
     if (jobSprite) { moku.body.remove(jobSprite); jobSprite = null; }
+    if (uniformG) { moku.plush.remove(uniformG); uniformG = null; }
+    if (hatSprite) hatSprite.visible = true;
     if (!on || !story.job) return;
     jobSprite = emojiSprite(moku.body, JOBS[story.job].icon, 0.8, 1.1, 0.85, 0.25);
+    const r = rankOf(story.job);
+    uniformG = buildUniform(story.job, r);
+    if (uniformG) moku.plush.add(uniformG);
+    if (hatSprite && r >= 1) hatSprite.visible = false;    // the work cap takes the place of the Closet hat at work
   }
 
   // ---------- overlays: story cards, talk box, quest ----------
@@ -1902,9 +1986,10 @@
     const p = document.createElement('p'); p.innerHTML = o.html; box.appendChild(p);
     if (o.jobs) {
       const row = document.createElement('div'); row.className = 'jobs';
-      Object.keys(JOBS).forEach((id, i) => {
+      (o.jobIds || Object.keys(JOBS)).forEach((id, i) => {
         const j = JOBS[id], b = document.createElement('button'); b.className = 'job';
-        b.innerHTML = '<span class="ic">' + j.icon + '</span><b>' + (i + 1) + '. ' + j.name + '</b><small>' + j.line + '</small>';
+        b.innerHTML = '<span class="ic">' + j.icon + '</span><b>' + (o.jobIds ? '' : (i + 1) + '. ') + j.name + '</b><small>' + j.line + '</small>' +
+          (o.jobNote ? '<em>' + o.jobNote(id) + '</em>' : '');
         b.addEventListener('click', () => { audioUnlock(); sfx.found(); o.jobs(id); });
         row.appendChild(b);
       });
@@ -1995,7 +2080,7 @@
 
   // ---------- the flow ----------
   function renderStoryBtn() {
-    document.getElementById('storySub').textContent = story.ch2 && story.job ? 'Chapter 2 ✔ · ' + JOBS[story.job].name
+    document.getElementById('storySub').textContent = story.ch2 && story.job ? JOBS[story.job].icon + ' ' + jobTitle(story.job)
       : story.ch1 && story.job ? 'Chapter 1 ✔ · ' + JOBS[story.job].name
       : story.job ? 'Continue: ' + JOBS[story.job].name : 'Get a job and grow';
   }
@@ -2010,7 +2095,7 @@
   function cardCitizen() {
     S.step = 'cards';
     card({ blank: true, no: 'STORY · 1', html: 'You are a citizen of <b>Moku Town</b>.<br>Choose a starter job to work for <b>Moku Mall</b>!',
-      jobs: (id) => { story.job = id; saveProg(); cardChosen(); } });
+      jobs: (id) => { story.job = id; story.jobs = [id]; saveProg(); cardChosen(); } });
   }
   function cardChosen() {
     const j = JOBS[story.job];
@@ -2098,17 +2183,36 @@
     story.ch1 = true; if (first) story.ch1At = new Date().toISOString(); saveProg();
     sfx.clear(); renderStoryBtn();
     card({ no: '✨ CHAPTER 1 CLEAR', html: 'You got your job as <b>' + JOBS[story.job].icon + ' ' + JOBS[story.job].name + '</b>!<br>The story continues…',
-      buttons: [['▶ Chapter 2', startCh2], ['🏬 Walk in the mall', walkAsJob, true], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
+      buttons: [story.ch2 ? ['🧰 Work a shift', startWork] : ['▶ Chapter 2', startCh2], ['🏬 Walk in the mall', walkAsJob, true], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
   }
   function storyMenu() {
-    const j = JOBS[story.job];
+    const id = story.job, j = JOBS[id];
     const b = [];
     if (!story.ch2) b.push(['▶ Chapter 2: First Shift', startCh2]);
-    b.push(['🏬 Walk in the mall', walkAsJob, !story.ch2]);
-    if (story.ch2) b.push(['↺ Play Chapter 2 again', startCh2, true]);
-    b.push(['↺ Play Chapter 1 again', () => { story.job = null; cardCitizen(); }, true], ['◀ Title', () => { closeCard(); S.on = false; document.body.classList.add('on-title'); }, true]);
-    card({ blank: true, no: 'STORY', html: 'Chapter 1 ✔' + (story.ch2 ? ' · Chapter 2 ✔' : '') + ' <b>' + j.icon + ' ' + j.name + '</b><br>' +
-      (story.ch2 ? 'The story continues… Chapter 3 is coming soon!' : 'Your first shift is waiting!'), buttons: b });
+    else b.push(['🧰 Work a shift', startWork]);
+    if (story.ch2 && canLearn()) b.push(['✨ Learn a new job', () => offerJob(storyMenu)]);
+    if (story.jobs.length > 1) b.push(['🔁 Change job', chooseJob, true]);
+    b.push(['🏬 Walk in the mall', walkAsJob, true]);
+    b.push(['↺ Play Chapter 1 again', cardHome, true], ['◀ Title', () => { closeCard(); S.on = false; document.body.classList.add('on-title'); }, true]);
+    card({ blank: true, no: 'STORY · Chapter 1 ✔' + (story.ch2 ? ' · Chapter 2 ✔' : ''), html: '<b>' + j.icon + ' ' + jobTitle(id) + '</b>' + (story.ch2 ? xpBar(id) : '') +
+      (story.ch2 ? (RANKS[rankOf(id) + 1] ? 'Work shifts to get XP and a better rank!' : 'You are the boss of your job! Keep the mall happy.') +
+        '<br><small>Chapter 3 is coming soon.</small>' : '<br>Your first shift is waiting!'), buttons: b });
+  }
+  // step 4: change between the jobs you have (each job keeps its own XP and rank)
+  function chooseJob() {
+    card({ blank: true, no: 'CHANGE JOB', html: 'Which job will you do today?', jobIds: story.jobs,
+      jobNote: (id) => RANKS[rankOf(id)].name + ' · ' + xpOf(id) + ' XP' + (id === story.job ? ' · now' : ''),
+      jobs: (id) => { story.job = id; saveProg(); renderStoryBtn(); storyMenu(); }, buttons: [['◀ Back', storyMenu, true]] });
+  }
+  // step 4: at Pro, CEO Moku lets you learn one more job (the first job stays yours)
+  function offerJob(later) {
+    const ids = Object.keys(JOBS).filter(id => story.jobs.indexOf(id) < 0);
+    card({ blank: true, no: '✨ A NEW JOB', html: 'You are a <b>Pro</b> now! CEO Moku says you can learn one more job.<br>Your other job stays yours, and you can change jobs any time.',
+      jobIds: ids, jobs: (id) => {
+        story.jobs.push(id); story.job = id; saveProg(); renderStoryBtn();
+        card({ blank: true, no: '✨ NEW JOB', html: 'Now you are <b>' + JOBS[id].icon + ' ' + jobTitle(id) + '</b> too!<br>Your first shift has the starter tasks.',
+          buttons: [['🧰 Start my first shift', startWork], ['📖 Story menu', storyMenu, true]] });
+      }, buttons: [['Maybe later', later, true]] });
   }
 
   // ---------- chapter 2: First Shift ----------
@@ -2116,9 +2220,26 @@
     const j = JOBS[story.job];
     S.step = 'cards';
     card({ blank: true, no: 'CHAPTER 2 · FIRST SHIFT', html: 'The next morning…<br>Today is your first day at work as <b>' + j.icon + ' ' + j.name + '</b>!',
-      buttons: [['▶ Start my shift', beginShift]] });
+      buttons: [['▶ Start my shift', () => beginShift('ch2')]] });
   }
-  function beginShift() {
+  // step 4: a shift you can play again and again (3 of the 6 tasks of your job)
+  function pickShift(id) {
+    if (!story.shifts[id]) return SHIFT[id].slice();
+    const pool = SHIFT[id].concat(SHIFT_MORE[id]);
+    let pick;
+    for (let k = 0; k < 8; k++) {   // not the very same three as last time
+      pick = pool.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      if (pick.map(t => t.q).sort().join('|') !== story.last[id]) break;
+    }
+    return pick.sort((a, b) => a.f - b.f);   // low floors first, so the lift goes one way
+  }
+  function startWork() {
+    const j = JOBS[story.job];
+    S.step = 'cards';
+    card({ blank: true, no: '🧰 WORK A SHIFT', html: 'A new day at Moku Mall!<br><b>' + j.icon + ' ' + jobTitle(story.job) + '</b>' + xpBar(story.job),
+      buttons: [['▶ Start my shift', () => beginShift('shift')], ['◀ Back', storyMenu, true]] });
+  }
+  function beginShift(kind) {
     closeCard();
     fadeTo(() => {
       leaveStory();
@@ -2132,13 +2253,19 @@
       ceo.root.visible = true; ceoArrow.visible = false;
       const p = playPose(); camPos.copy(p.pos); camLook.copy(p.look);
       mode = 'play'; lastPlace = undefined; updateHUD(true);
-      const j = JOBS[story.job], tk = SHIFT[story.job];
-      setTimeout(() => talk([
+      const j = JOBS[story.job];
+      const tk = S.tasks = kind === 'ch2' ? SHIFT[story.job].slice() : pickShift(story.job);
+      S.kind = kind; S.rank0 = rankOf(story.job); S.gotXp = 0;
+      const list = ['ceo', '1. ' + tk[0].q + '  2. ' + tk[1].q + '  3. ' + tk[2].q];
+      setTimeout(() => talk(kind === 'ch2' ? [
         ['ceo', 'Good morning, ' + j.name + '! Your first shift starts now, moku.'],
-        ['ceo', 'Here are your three tasks for today:'],
-        ['ceo', '1. ' + tk[0].q + '  2. ' + tk[1].q + '  3. ' + tk[2].q],
+        ['ceo', 'Here are your three tasks for today:'], list,
         ['you', "OK! I'll do my best! " + j.icon],
         ['ceo', 'Come back to me here at the Info Desk when you are done.'],
+      ] : [
+        ['ceo', 'Good morning, ' + jobTitle(story.job) + '! Ready for work, moku?'],
+        ['ceo', "Today's tasks:"], list,
+        ['you', "Let's go! " + j.icon],
       ], () => { S.faceMoku = false; startTask(0); }), 500);
     });
   }
@@ -2162,7 +2289,7 @@
   }
   function startTask(i) {
     clearTask();
-    const tk = SHIFT[story.job][i];
+    const tk = S.tasks[i];
     S.step = 'shift'; S.task = i;
     taskG = new T.Group(); world.add(taskG);
     const RING = { spill: 0x58B4F0, spark: 0xF2C94C, litter: 0x9CC471, drop: 0xE8A23A, piano: 0xB9A3E8 };
@@ -2190,15 +2317,15 @@
   }
   let questKey = '';
   function shiftQuest(pop) {
-    const tk = SHIFT[story.job][S.task];
+    const tk = S.tasks[S.task];
     const left = S.spots.filter(s => !s.done).length, total = S.spots.length;
-    const q = (S.task + 1) + ' / 3 · ' + tk.q;
+    const q = (S.task + 1) + ' / ' + S.tasks.length + ' · ' + tk.q;
     const d = (P.zone === 'mall' && P.f !== tk.f ? '🛗 Take the lift to ' + FLOORS[tk.f].label + ' · ' : '') + tk.d + (total > 1 ? ' · ' + (total - left) + ' / ' + total : '');
     if (pop) { questKey = q + d; quest(q, d); return; }
     if (q + d !== questKey) { questKey = q + d; document.getElementById('questQ').textContent = q; document.getElementById('questD').textContent = d; }
   }
   function doSpot(sp) {
-    const tk = SHIFT[story.job][S.task];
+    const tk = S.tasks[S.task];
     sp.done = true;
     const y = sp.f * H;
     if (tk.kind === 'piano') {
@@ -2224,11 +2351,18 @@
     if (S.spots.every(s => s.done)) taskDone(); else shiftQuest(false);
   }
   function taskDone() {
-    const i = S.task, tk = SHIFT[story.job][i];
+    const i = S.task, tk = S.tasks[i], last = i >= S.tasks.length - 1;
     S.step = 'between'; sfx.clear();
     if (guide) guide.visible = false;
-    toast('✅ Task ' + (i + 1) + ' done: ' + tk.q, i < 2 ? 'Next: ' + SHIFT[story.job][i + 1].q : 'Go back to CEO Moku at the Info Desk!');
-    setTimeout(() => { if (S.step !== 'between') return; if (i < 2) startTask(i + 1); else reportBack(); }, 1600);
+    addXp(XP_TASK);
+    toast('✅ Task ' + (i + 1) + ' done · +' + XP_TASK + ' XP', last ? 'Go back to CEO Moku at the Info Desk!' : 'Next: ' + S.tasks[i + 1].q);
+    setTimeout(() => { if (S.step !== 'between') return; if (!last) startTask(i + 1); else reportBack(); }, 1600);
+  }
+  // job XP is saved at once, so a shift you stop halfway still counts the tasks you did
+  function addXp(n) {
+    const id = story.job;
+    story.xp[id] = xpOf(id) + n; S.gotXp = (S.gotXp || 0) + n; saveProg();
+    floatUp(emojiSprite(world, '⭐', 0.8, P.x, moku.root.position.y + 3.2, P.z), 1.2, 1.8);
   }
   function reportBack() {
     clearTask();
@@ -2236,13 +2370,42 @@
     S.cx = 16.5; S.cz = -5.8; S.cy = 0; ceo.root.visible = true; ceoArrow.visible = true;
     quest('Report to CEO Moku', 'He is at the Info Desk on 1F');
   }
+  // the end of a shift: the bonus XP, then a promotion (new uniform) when the rank went up
+  function finishShift() {
+    const id = story.job, kind = S.kind;
+    story.xp[id] = xpOf(id) + XP_SHIFT; S.gotXp = (S.gotXp || 0) + XP_SHIFT;
+    story.shifts[id] = (story.shifts[id] || 0) + 1;
+    story.last[id] = S.tasks.map(t => t.q).sort().join('|');
+    if (kind === 'ch2') { const first = !story.ch2; story.ch2 = true; if (first) story.ch2At = new Date().toISOString(); }
+    saveProg(); renderStoryBtn();
+    const next = kind === 'ch2' ? clearChapter2 : shiftClear;
+    const r = rankOf(id);
+    if (r > S.rank0) promote(id, r, () => (r >= PRO && canLearn() ? offerJob(next) : next()));
+    else next();
+  }
+  function promote(id, r, next) {
+    S.rank0 = r;
+    showJobItem(true); sfx.found();
+    ['✨', '⭐', '✨', '🎉'].forEach((ic, i) => setTimeout(() => floatUp(emojiSprite(world, ic, 0.9, P.x - 1.2 + i * 0.8, moku.root.position.y + 2.6, P.z), 1.4, 2.2), i * 150));
+    toast('🎉 Promoted! ' + JOBS[id].icon + ' ' + jobTitle(id), 'You got ' + RANKS[r].gift + '!');
+    talk([
+      ['ceo', 'Wait, moku! You have worked so hard…'],
+      ['ceo', 'You are now ' + jobTitle(id) + '! Here is ' + RANKS[r].gift.replace(/^\S+ /, '') + '.'],
+      ['you', 'Wow! Thank you! ' + RANKS[r].gift.split(' ')[0]],
+    ].concat(r >= PRO && canLearn() ? [['ceo', 'A Pro can learn one more job. Think about it, moku!']] : []), next);
+  }
   function clearChapter2() {
-    const first = !story.ch2;
-    story.ch2 = true; if (first) story.ch2At = new Date().toISOString(); saveProg();
     sfx.clear(); renderStoryBtn(); quest(null);
-    const j = JOBS[story.job];
-    card({ no: '✨ CHAPTER 2 CLEAR', html: 'Your first shift as <b>' + j.icon + ' ' + j.name + '</b> is done!<br>The story continues… (Chapter 3 is coming soon)',
-      buttons: [['🏬 Walk in the mall', walkAsJob], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
+    const id = story.job, j = JOBS[id];
+    card({ no: '✨ CHAPTER 2 CLEAR', html: 'Your first shift as <b>' + j.icon + ' ' + j.name + '</b> is done! +' + S.gotXp + ' XP' + xpBar(id) +
+      'Work more shifts to get a better rank!<br><small>Chapter 3 is coming soon.</small>',
+      buttons: [['🧰 Work a shift', startWork], ['🏬 Walk in the mall', walkAsJob, true], ['◀ Title', () => { closeCard(); backHome(); }, true]] });
+  }
+  function shiftClear() {
+    sfx.clear(); quest(null);
+    const id = story.job;
+    card({ no: '✅ SHIFT DONE', html: 'Great work, <b>' + JOBS[id].icon + ' ' + jobTitle(id) + '</b>! +' + S.gotXp + ' XP' + xpBar(id),
+      buttons: [['🧰 Work another shift', startWork], ['📖 Story menu', storyMenu, true], ['🏬 Walk in the mall', walkAsJob, true]] });
   }
   // after chapter 1: out of the staff door into the mall, carrying your job item
   function walkAsJob() {
@@ -2256,7 +2419,8 @@
       showJobItem(true);
       const p = playPose(); camPos.copy(p.pos); camLook.copy(p.look);
       mode = 'play'; lastPlace = undefined; updateHUD(true);
-      quest('Explore the mall', story.ch2 ? 'Chapter 3 is coming soon!' : 'Your first shift is in Chapter 2!');
+      quest(story.ch2 ? JOBS[story.job].icon + ' ' + jobTitle(story.job) : 'Explore the mall',
+        story.ch2 ? (RANKS[rankOf(story.job) + 1] ? xpOf(story.job) + ' / ' + RANKS[rankOf(story.job) + 1].xp + ' XP · work shifts from the Story menu' : xpOf(story.job) + ' XP · the top rank!') : 'Your first shift is in Chapter 2!');
     });
   }
   function leaveStory() {
@@ -2326,18 +2490,21 @@
     }
     if (mode !== 'play') return;
     if (S.step === 'shift' && !S.freeze && P.zone === 'mall' && !P.riding) {
-      const kind = SHIFT[story.job][S.task].kind;
+      const kind = S.tasks[S.task].kind;
       const sp = S.spots.find(sp => !sp.done && sp.f === P.f && Math.hypot(sp.x - P.x, sp.z - P.z) < (kind === 'piano' ? 2.5 : 1.8));
       if (sp) doSpot(sp);
     }
     if (S.step === 'report' && !S.freeze && P.zone === 'mall' && P.f === 0 && !P.riding && Math.hypot(S.cx - P.x, S.cz - P.z) < 3.4) {
       S.step = 'reported'; ceoArrow.visible = false; quest(null);
       const j = JOBS[story.job];
-      talk([
+      talk(S.kind === 'ch2' ? [
         ['ceo', 'You did it! Your first shift is done, moku.'],
         ['you', 'That was fun! ' + j.icon],
         ['ceo', 'The shoppers loved it. Keep working hard, and one day you will get a better job!'],
-      ], clearChapter2);
+      ] : [
+        ['ceo', ['Great work today, moku!', 'The mall looks happy. Well done, moku!', 'Thank you! The shoppers are smiling, moku.'][Math.floor(Math.random() * 3)]],
+        ['you', 'Thank you, CEO Moku! ' + j.icon],
+      ], finishShift);
     }
     if (S.step === 'walk' && P.z < GATE_Z - 1) meetCeo();
     if (S.step === 'follow' && !S.path.length && Math.hypot(P.x - STAFF_DOOR.x, P.z - STAFF_DOOR.z) < 3.0) enterRoom();
@@ -2349,7 +2516,7 @@
   ceo = buildCeo();
   renderStoryBtn();
   // dev only (a file opened directly): lets a test script move Moku along the story
-  if (location.protocol === 'file:') window.__mall3d = { P, S, J, story, shop, shoppers, wcQueue, happiness: () => happiness(), cam: camPos, SOLIDS, setYaw: (y) => { camYaw = y; } };
+  if (location.protocol === 'file:') window.__mall3d = { P, S, J, story, shop, shoppers, wcQueue, happiness: () => happiness(), cam: camPos, SOLIDS, setYaw: (y) => { camYaw = y; }, walkable: (f, x, z) => walkable(f, x, z), rankOf, SHIFT, SHIFT_MORE };
 
   // ---------- camera poses ----------
   function homePose(t) {
